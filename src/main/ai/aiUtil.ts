@@ -17,7 +17,7 @@ import { getActiveModel } from './aiModel';
 import { DEFAULT_AI_REWRITE_PERSONA, AI_REWRITE_PROMPT, AI_REWRITE_SELECTION_PROMPT, AI_REWRITE_CONTEXT_NOTE } from '../../shared/ai/aiPrompts';
 import { preprocessPrompt, type PreprocessResult } from './promptPreprocess';
 import { ALLOW_DEEP_AGENTS, invokeDeepAgent, streamDeepAgent } from './deepAgent';
-import { readIndexYaml } from '../indexUtil';
+import { readIndexYaml } from '../indexFile';
 import { splitFrontMatter, assembleFrontMatter } from '../../shared/frontMatterUtil';
 import { HUMAN_FILENAME, AI_FILENAME, THINK_FILENAME } from '../../shared/specialFiles';
 import { invokeAI, streamAI, resolveActivePersona, hasScriptedAnswer, type AIUsageInfo, type AIInvokeResult, type StreamCallbacks } from './langGraph';

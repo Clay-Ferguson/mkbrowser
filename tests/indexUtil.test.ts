@@ -5,9 +5,9 @@ import path from 'node:path';
 import os from 'node:os';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as yaml from 'js-yaml';
+import { readIndexYaml, readIndexYamlChecked, CURRENT_INDEX_VERSION } from '../src/main/indexFile';
+import type { IndexEntry, IndexOptions } from '../src/main/indexFile';
 import {
-  readIndexYaml,
-  readIndexYamlChecked,
   reconcileIndexedFiles,
   reconcileEntries,
   appendNewEntries,
@@ -18,9 +18,7 @@ import {
   getSortedDirEntries,
   ensureFrontMatterId,
   recordFrontMatterIdInIndex,
-  CURRENT_INDEX_VERSION,
 } from '../src/main/indexUtil';
-import type { IndexEntry, IndexOptions } from '../src/main/indexUtil';
 import { readDirectory } from '../src/main/fileUtil';
 import { parseFrontMatter } from '../src/shared/frontMatterUtil';
 import { INDEX_FILENAME } from '../src/shared/specialFiles';

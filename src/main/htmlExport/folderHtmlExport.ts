@@ -27,7 +27,8 @@ import { EXPORTS_FOLDER_ERROR, isUnderExportsFolder } from '../../shared/shared'
 import { buildExcludePredicate } from '../../shared/pathPattern';
 import { mapWithConcurrency } from '../../shared/asyncUtil';
 import { toErrorMessage } from '../../shared/logUtil';
-import { getSortedDirEntries, readIndexYaml, realAncestorsWith } from '../indexUtil';
+import { readIndexYaml } from '../indexFile';
+import { getSortedDirEntries, realAncestorsWith } from '../indexUtil';
 import { frontMatterIdOf } from '../findById';
 import { INDEX_PAGE_NAME, isInsideOrEqual, isMarkdownPath, outputSegments, toOutputPath } from './exportPaths';
 import type { ExportManifest } from './exportPaths';

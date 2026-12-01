@@ -11,7 +11,9 @@ import { takeScreenshot, writeNarration, demoClick, insertText, logScreenshotSum
  * letting the agent rewrite their draft in the persona's voice.
  *
  * This file is built up across several phases. Phase 1 covers selecting the
- * "Hemingway" persona in AI Settings, enabling AI Rewrite mode, creating a new
+ * "Hemingway" persona in AI Settings, taking a detour through "Configure
+ * Personas" to show the Hemingway persona's instructions on the AI Personas
+ * tab, returning to AI Settings to enable AI Rewrite mode, creating a new
  * file, typing a rough draft, and kicking off an AI Rewrite of the whole file.
  *
  * NOTE: This is a work-in-progress demo. Narrations are written assuming more
@@ -112,11 +114,75 @@ test.describe('AI Rewrite Persona Demo', () => {
     writeNarration(
       screenshotDir,
       step++,
-      `We now have a persona selected that tells the AI to write in the spare, punchy style of Ernest Hemingway.
-      Whatever text we hand it will come back sounding like Hemingway wrote it.`
+      `We now have the Hemingway persona selected.
+      But what exactly does this persona tell the AI to do?
+      Let's take a quick detour and look at how it's defined.`
     );
 
-    // ── 6. Enable AI Rewrite, and full-document context ───────────────
+    // ── 6. Detour: open the AI Personas tab via "Configure Personas" ──
+    const configurePersonasButton = mainWindow.getByTestId('ai-settings-configure-personas-button');
+    await expect(configurePersonasButton).toBeVisible({ timeout: 5000 });
+    await configurePersonasButton.scrollIntoViewIfNeeded();
+    await mainWindow.waitForTimeout(300);
+    await takeScreenshot(mainWindow, configurePersonasButton, screenshotDir, step++, 'highlight-configure-personas');
+    writeNarration(
+      screenshotDir,
+      step++,
+      `Right next to the persona dropdown is the "Configure Personas" button.
+      We will click it to open the AI Personas tab, where personas are defined.`
+    );
+
+    await demoClick(configurePersonasButton);
+
+    const personasView = mainWindow.getByTestId('view-ai-personas');
+    await expect(personasView).toHaveAttribute('data-active-view', 'true', { timeout: 5000 });
+    const personaRows = personasView.locator('[data-testid^="ai-personas-select-button-"]');
+    const hemingwayRow = personaRows.filter({ hasText: 'Hemingway' });
+    await expect(hemingwayRow).toBeVisible({ timeout: 5000 });
+    await mainWindow.waitForTimeout(300);
+
+    await takeScreenshot(mainWindow, hemingwayRow, screenshotDir, step++, 'highlight-hemingway-persona');
+    writeNarration(
+      screenshotDir,
+      step++,
+      `This is the AI Personas tab.
+      On the left is the list of personas we have defined, and Hemingway is marked as the active one.
+      We will click on Hemingway to display its definition.`
+    );
+
+    // ── 7. Show the Hemingway persona's instructions ──────────────────
+    await demoClick(hemingwayRow);
+    await expect(hemingwayRow).toHaveAttribute('aria-pressed', 'true');
+    const personaPrompt = personasView.getByTestId('ai-personas-prompt-textarea');
+    await expect(personaPrompt).toHaveValue(/Ernest Hemingway/, { timeout: 5000 });
+    await mainWindow.waitForTimeout(300);
+
+    await takeScreenshot(mainWindow, personaPrompt, screenshotDir, step++, 'hemingway-persona-instructions');
+    writeNarration(
+      screenshotDir,
+      step++,
+      `On the right we can see the Persona Instructions for Hemingway.
+      They tell the AI to rewrite text in the spare, punchy style of Ernest Hemingway,
+      using short declarative sentences, plain words, and no ornamentation.
+      These instructions get added to the AI's system prompt whenever this persona is active.`
+    );
+
+    // ── 8. Switch back to the AI Settings tab ─────────────────────────
+    const aiSettingsTab = mainWindow.getByTestId('tab-button-ai-settings');
+    await expect(aiSettingsTab).toBeVisible({ timeout: 5000 });
+    await takeScreenshot(mainWindow, aiSettingsTab, screenshotDir, step++, 'highlight-ai-settings-tab');
+    writeNarration(
+      screenshotDir,
+      step++,
+      `Now that we know what our persona does, we'll click the "AI Settings" tab to go back and finish setting things up.`
+    );
+
+    await demoClick(aiSettingsTab);
+    await expect(mainWindow.getByTestId('view-ai-settings')).toHaveAttribute('data-active-view', 'true', { timeout: 5000 });
+    await expect(personaCombobox).toHaveValue('Hemingway');
+    await mainWindow.waitForTimeout(500);
+
+    // ── 9. Enable AI Rewrite, and full-document context ───────────────
     // These two settings may already be on from a previous session, so rather
     // than blindly toggling them (which would turn them OFF if already on) we
     // make sure they each END UP checked, only clicking when needed.
@@ -164,7 +230,7 @@ test.describe('AI Rewrite Persona Demo', () => {
       `Both options are switched on now, so AI Rewrite is ready to use with our full document as context.`
     );
 
-    // ── 7. Switch back to the Browse view ─────────────────────────────
+    // ── 10. Switch back to the Browse view ─────────────────────────────
     const tabBar = mainWindow.getByTestId('app-tab-buttons');
     const browseTab = tabBar.getByTestId('tab-button-browser');
     await expect(browseTab).toBeVisible({ timeout: 5000 });
@@ -187,7 +253,7 @@ test.describe('AI Rewrite Persona Demo', () => {
       This is what we mean by writing a document together with AI.`
     );
 
-    // ── 8. Create a new file named "scary-novel" ──────────────────────
+    // ── 11. Create a new file named "scary-novel" ──────────────────────
     const createButton = mainWindow.getByTestId('create-file-button');
     await expect(createButton).toBeVisible({ timeout: 5000 });
     await takeScreenshot(mainWindow, createButton, screenshotDir, step++, 'highlight-create-file');
@@ -222,7 +288,7 @@ test.describe('AI Rewrite Persona Demo', () => {
     await demoClick(createDialogButton);
     await mainWindow.waitForTimeout(1000);
 
-    // ── 9. Type our rough draft into the editor ───────────────────────
+    // ── 12. Type our rough draft into the editor ───────────────────────
     const cmEditor = mainWindow.locator('.cm-editor').first();
     await expect(cmEditor).toBeVisible({ timeout: 10000 });
     await takeScreenshot(mainWindow, null, screenshotDir, step++, 'editor-open');
@@ -256,7 +322,7 @@ Slowly he got up from the chair reaching for his...`;
       This is the text we want the AI to rewrite for us.`
     );
 
-    // ── 10. Kick off the AI Rewrite of the whole document ─────────────
+    // ── 13. Kick off the AI Rewrite of the whole document ─────────────
     // Queue a scripted (mocked) answer so the rewrite LLM call returns this
     // fixed Hemingway-style passage instead of hitting a real model. The full
     // -document rewrite returns this text verbatim as the "modified" side of
@@ -288,7 +354,7 @@ With a deliberate, agonizing slowness, he rose from the chair. His movements wer
 
     await demoClick(aiRewriteButton);
 
-    // ── 11. The diff review appears — original vs the AI's rewrite ────
+    // ── 14. The diff review appears — original vs the AI's rewrite ────
     // Entering review mode swaps CodeMirror's unified merge view into the live
     // editor (via a compartment), showing the original text struck through and
     // the rewritten text inline, with the review button bar below the editor.
@@ -315,7 +381,7 @@ With a deliberate, agonizing slowness, he rose from the chair. His movements wer
       From here we can accept or reject the changes before anything is saved.`
     );
 
-    // ── 12. Accept every change at once with "Accept All" ─────────────
+    // ── 15. Accept every change at once with "Accept All" ─────────────
     // "Accept All" applies all of the agent's changes and returns us straight
     // to the editor in a single click. We use it (rather than accepting each
     // chunk and then clicking "Done") so there's only one click in this step —
@@ -335,7 +401,7 @@ With a deliberate, agonizing slowness, he rose from the chair. His movements wer
     await demoClick(acceptAllButton);
     await mainWindow.waitForTimeout(1000);
 
-    // ── 14. Back in the editor — save the rewritten document ──────────
+    // ── 16. Back in the editor — save the rewritten document ──────────
     // Editing state is tracked per file, and clicking a file's body opens it
     // for editing. During the demo an automated click can occasionally land on
     // a background file (e.g. if the page scrolls between Playwright computing

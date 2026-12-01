@@ -44,6 +44,8 @@ This document covers the implementation. For the user-facing description of Docu
 - **`files`** — an ordered list of entries. Each entry has at minimum a `name` field (the exact filename or folder name as it appears on disk). A markdown file whose front matter has an `id` also carries that `id` — a 9-character uppercase hex string used as a stable identity across renames. Every other file (non-markdown files, and markdown files without an `id`) carries `create_time` and `size` fields instead, forming a best-effort `createTime:size:ext` fingerprint for rename detection (see [Stable Identity](#stable-identity-via-front-matter-ids)).
 - **`options`** _(optional)_ — a map of directory-level settings. It is reserved for future per-directory settings and is preserved across reconciliation. Nothing currently writes it.
 
+How the file is encoded on disk is known to exactly one module, `src/main/indexFile.ts`: `parseIndexContent` (text → `IndexYaml`) and `serializeIndex` (`IndexYaml` → text) are the only two functions that touch YAML. All other code reads through `readIndexYaml` / `readIndexYamlChecked`, writes through `writeIndex`, and works only with the in-memory `IndexYaml` object.
+
 ### Example
 
 ```yaml
@@ -145,11 +147,12 @@ Importantly, reconciliation does **not** run on every file-operation refresh (cr
 Located in `src/main/indexUtil.ts`.
 
 ```
-1. Read .INDEX.yaml from disk (raw text — the verbatim bytes are needed for step 9).
+1. Read .INDEX.yaml from disk (`readIndexYamlChecked`, which also returns the verbatim
+   text needed for step 9).
    - If it does not exist and createIfMissing = false → return immediately.
    - If it does not exist and createIfMissing = true → start with an empty files list.
    - If it exists but is unreadable / malformed / declares a newer `version`
-     → refuse with corruptIndex: true. Never rebuild over it.
+     → refuse with corruptIndex: true, before touching anything. Never rebuild over it.
 
 2. Read all non-hidden directory entries (files + folders).
 
@@ -202,7 +205,7 @@ Located in `src/main/indexUtil.ts`.
    be appended at the end in step 7 and render at the bottom of the document.
    An orphaned attach folder (its file is gone) keeps its position.
 
-9. Dump `{ version, files, options }` and write it back — but only if the result
+9. Write `{ version, files, options }` back (`writeIndex`) — but only if the result
    differs from the verbatim text read in step 1, so an unchanged reconcile does
    no disk write at all.
 ```
@@ -272,6 +275,7 @@ Because a wrong re-point silently corrupts the index (an entry bound to the wron
 
 | Concern                                                             | File |
 |---|---|
+| On-disk format: schema, parse, serialize, read, write               | `src/main/indexFile.ts` |
 | Reconcile, insert-into-index, move, rename, and identity logic      | `src/main/indexUtil.ts` |
 | `.INDEX.yaml` filename constant (`INDEX_FILENAME`)                  | `src/shared/specialFiles.ts` |
 | IPC handlers (`reconcile-indexed-files`, `insert-into-index-yaml`)  | `src/main.ts` |

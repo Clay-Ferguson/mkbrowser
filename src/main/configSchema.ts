@@ -4,8 +4,8 @@
  * `~/.config/mk-browser/config.yaml` is plain text on the user's disk that can be
  * hand-edited, synced, merged, or corrupted by external tools, so its parsed
  * contents are untrusted and `js-yaml`'s `load()` returns `unknown`. This mirrors
- * the trust model already applied to `.INDEX.yaml` in `utils/indexUtil.ts`
- * (`IndexYamlSchema` / `parseIndexYaml`).
+ * the trust model already applied to `.INDEX.yaml` in `indexFile.ts`
+ * (`IndexYamlSchema` / `parseIndexContent`).
  *
  * Unlike the index schema, the public `AppConfig` / `AppSettings` types in
  * `shared/shared.ts` are imported by renderer code, so we do NOT derive them via

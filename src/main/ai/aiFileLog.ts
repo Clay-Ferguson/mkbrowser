@@ -225,6 +225,15 @@ function enqueueLogWrite(task: () => Promise<void>, label: string): void {
 }
 
 /**
+ * Resolves once every log write queued so far has fully finished. Exported for
+ * tests: polling the directory isn't enough, because `writeFile` creates the
+ * file before its contents land, so a listing can show a still-empty file.
+ */
+export function flushAiFileLogWrites(): Promise<void> {
+  return logWriteQueue;
+}
+
+/**
  * Write `body` to `<stamp>-<suffix>.md`, creating the log dir as needed.
  *
  * Uses the `wx` flag so an existing file is never clobbered; on collision

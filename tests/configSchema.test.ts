@@ -44,7 +44,7 @@ describe('coerceNonNegativeNumber', () => {
 });
 
 // ---------------------------------------------------------------------------
-// parseConfigYaml — the untrusted-config equivalent of parseIndexYaml.
+// parseConfigYaml — the untrusted-config equivalent of parseIndexContent.
 // These exercise the per-field tolerance rules documented in configSchema.ts.
 // ---------------------------------------------------------------------------
 

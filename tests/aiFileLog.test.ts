@@ -18,7 +18,7 @@ const { tmpLogs } = vi.hoisted(() => {
 
 vi.mock('electron', () => ({ app: { getPath: () => tmpLogs } }));
 
-import { AiFileLogHandler, formatStamp, renderMessages } from '../src/main/ai/aiFileLog';
+import { AiFileLogHandler, flushAiFileLogWrites, formatStamp, renderMessages } from '../src/main/ai/aiFileLog';
 
 // aiFileLog appends 'ai' to app.getPath('logs').
 const LOG_DIR = path.join(tmpLogs, 'ai');
@@ -34,14 +34,12 @@ function cleanLogDir() {
 
 /**
  * Writes are queued and fire-and-forget, so tests must wait for them to land
- * rather than reading the directory immediately.
+ * rather than reading the directory immediately. We await the write queue
+ * itself instead of polling the directory: a file appears in a listing as soon
+ * as `writeFile` creates it, before its contents are written, so polling races.
  */
-async function waitForFiles(count: number): Promise<string[]> {
-  for (let i = 0; i < 100; i++) {
-    const files = listLogs();
-    if (files.length >= count) return files;
-    await new Promise((resolve) => { setTimeout(resolve, 10); });
-  }
+async function settledLogs(): Promise<string[]> {
+  await flushAiFileLogWrites();
   return listLogs();
 }
 
@@ -130,7 +128,7 @@ describe('AiFileLogHandler', () => {
     handler.handleChatModelStart({}, [[new SystemMessage('sys'), new HumanMessage('question?')]], 'run-1');
     handler.handleLLMEnd(makeResult('the answer'), 'run-1');
 
-    const files = await waitForFiles(2);
+    const files = await settledLogs();
     expect(files).toHaveLength(2);
 
     const [promptFile, responseFile] = files.slice().sort();
@@ -156,7 +154,7 @@ describe('AiFileLogHandler', () => {
       spy.mockRestore();
     }
 
-    const files = await waitForFiles(3);
+    const files = await settledLogs();
     expect(files).toHaveLength(3);
     expect(new Set(files).size).toBe(3);
     // Still chronologically ordered despite the identical clock reading.
@@ -168,7 +166,7 @@ describe('AiFileLogHandler', () => {
     handler.handleChatModelStart({}, [[new HumanMessage('boom?')]], 'run-err');
     handler.handleLLMError(new Error('rate limited'), 'run-err');
 
-    const files = await waitForFiles(2);
+    const files = await settledLogs();
     expect(files.some((f) => f.endsWith('-error.md'))).toBe(true);
     expect(files.some((f) => f.endsWith('-response.md'))).toBe(false);
 
@@ -192,7 +190,7 @@ describe('AiFileLogHandler', () => {
     );
     handler.handleLLMEnd(makeResult('it says hi'), 'run-2');
 
-    const files = await waitForFiles(4);
+    const files = await settledLogs();
     expect(files).toHaveLength(4);
 
     // The second prompt must carry the first round-trip's tool result.
