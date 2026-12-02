@@ -65,6 +65,7 @@ export const defaultSettings: AppSettings = {
   enableThesaurus: false,
   wordWrap: true,
   pasteToAttachmentsFolder: false,
+  showSearchContent: false,
 };
 
 /**

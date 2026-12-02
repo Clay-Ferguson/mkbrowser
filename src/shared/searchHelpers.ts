@@ -8,6 +8,7 @@ import type { SearchDefinition, SearchSortBy, SearchSortDirection, SortKey, Sort
 import { sameTypeName } from './objects/genericObject';
 import { datePrefixTimestamp, formatDateTime12 } from './timeUtil';
 import { isAllTagCategory } from './tagUtil';
+import { splitFrontMatter } from './frontMatterUtil';
 
 /** The fields of a search result that the result ordering reads. */
 interface SortableSearchResult {
@@ -668,4 +669,47 @@ export function buildReplaceResultMessage(results: Array<{ success: boolean; rep
   }
 
   return message;
+}
+
+/** The longest Content column text, in characters, counting the `...` a cut line ends with. */
+export const CONTENT_PREVIEW_MAX_CHARS = 80;
+/** Marks a Content column line that was cut short (see contentPreviewLine). */
+const CONTENT_PREVIEW_ELLIPSIS = '...';
+/** A line's leading characters that are neither letters nor digits, in any script. */
+const LEADING_NON_ALPHANUMERIC = /^[^\p{L}\p{N}]+/u;
+
+/**
+ * Whether a file gets a Content column value in Search Results: only `.md` and
+ * `.txt` files (ignoring case).
+ *
+ * See: (USER_GUIDE.md#search-results)
+ */
+export function isContentPreviewFile(filePath: string): boolean {
+  const lower = filePath.toLowerCase();
+  return lower.endsWith('.md') || lower.endsWith('.txt');
+}
+
+/**
+ * The Search Results Content column's text for a file whose contents are
+ * `content`: its first line of real text. A leading front matter block is
+ * skipped; then each line loses its leading non-alphanumeric characters (so
+ * `# My Heading`, `> My Heading` and `  My Heading` all become `My Heading`),
+ * and the first line with anything left wins — blank lines and lines of only
+ * punctuation (`---`, `***`) are passed over. A line longer than
+ * CONTENT_PREVIEW_MAX_CHARS is cut to fit, ending in `...`. Counts code points,
+ * so a cut never splits an emoji. Empty when the file has no such line.
+ *
+ * See: (USER_GUIDE.md#search-results)
+ */
+export function contentPreviewLine(content: string): string {
+  const text = content.startsWith('﻿') ? content.slice(1) : content;
+  const body = splitFrontMatter(text)?.body ?? text;
+  for (const rawLine of body.split(/\r?\n/)) {
+    const line = rawLine.replace(LEADING_NON_ALPHANUMERIC, '').trimEnd();
+    if (line === '') continue;
+    const chars = Array.from(line);
+    if (chars.length <= CONTENT_PREVIEW_MAX_CHARS) return line;
+    return chars.slice(0, CONTENT_PREVIEW_MAX_CHARS - CONTENT_PREVIEW_ELLIPSIS.length).join('').trimEnd() + CONTENT_PREVIEW_ELLIPSIS;
+  }
+  return '';
 }

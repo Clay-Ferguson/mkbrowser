@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { MagnifyingGlassIcon, TrashIcon, ShareIcon, CalendarDaysIcon, ArrowPathIcon } from '@heroicons/react/24/outline';
 import { FolderIcon } from '@heroicons/react/24/solid';
 import { ChevronDownIcon, ChevronUpIcon } from '@heroicons/react/16/solid';
@@ -19,17 +19,19 @@ import {
   setCalendarTargetDate,
   setAppError,
   setSearchColumnSort,
+  setShowSearchContent,
   useAS,
 } from '../../store';
+import { saveSettings } from '../../renderer/config';
 import { getFileName, getParentPath } from '../../renderer/pathUtil';
 import { executeSearch } from '../../renderer/searchUtil';
 import { buildFolderGraphFromSearchResults } from '../../shared/searchTreeBuilder';
-import { ALL_PROPERTIES, discoverPropertyNames, formatOrderValue, formatPropertyValue, parsePropertyCols, parseTagCategoryCols, propertyValue, sortByText, tagCategoryCellValue, tagCategoryLookup, priorityHighlight, type PriorityHighlight } from '../../shared/searchHelpers';
+import { ALL_PROPERTIES, discoverPropertyNames, isContentPreviewFile, formatOrderValue, formatPropertyValue, parsePropertyCols, parseTagCategoryCols, propertyValue, sortByText, tagCategoryCellValue, tagCategoryLookup, priorityHighlight, type PriorityHighlight } from '../../shared/searchHelpers';
 import { toCalendarEvents } from '../../shared/calendarUtil';
 import { datePrefixDaysFromToday, datePrefixDeltaString } from '../../shared/timeUtil';
 import { setCalendarEventsIfCurrent } from '../../renderer/calendarNav';
 import type { CalendarSource, SearchColumnSort, SearchResultItem, SearchSortBy, SearchSortDirection } from '../../shared/types';
-import { BUTTON_CLASS_ICON_NEUTRAL, BUTTON_CLASS_LINK, BUTTON_CLASS_LINK_BLUE, BUTTON_CLASS_RED, BUTTON_CLASS_SM_NEUTRAL, HOVER_REVEAL, getContentWidthClasses } from '../../renderer/styles';
+import { BUTTON_CLASS_ICON_NEUTRAL, BUTTON_CLASS_LINK, BUTTON_CLASS_LINK_BLUE, BUTTON_CLASS_RED, BUTTON_CLASS_SM_NEUTRAL, CHECKBOX_FIELD_CLASS, HOVER_REVEAL, getContentWidthClasses } from '../../renderer/styles';
 import ConfirmDialog from '../dialogs/ConfirmDialog';
 import FileTypeIcon from '../FileTypeIcon';
 
@@ -45,13 +47,14 @@ const TABLE_WIDTH = 'w-max min-w-full';
 /**
  * The table's `grid-template-columns`. Path fits its widest folder path; Name is
  * at least its widest name (and takes any spare width, so the name sits right
- * next to its path); the sort-value column (absent for a file-name sort), one
- * column per tag category, one per property, and Actions fit their contents.
- * An inline style, not a Tailwind class, because the number of tag and property
- * columns is only known at runtime.
+ * next to its path); the Content column (only while showSearchContent is on),
+ * the sort-value column (absent for a file-name sort), one column per tag
+ * category, one per property, and Actions fit their contents. An inline style,
+ * not a Tailwind class, because the number of tag and property columns is only
+ * known at runtime.
  */
-function tableColumnTracks(showSortColumn: boolean, extraColumnCount: number): string {
-  const fitted = (showSortColumn ? 1 : 0) + extraColumnCount + 1;
+function tableColumnTracks(showContentColumn: boolean, showSortColumn: boolean, extraColumnCount: number): string {
+  const fitted = (showContentColumn ? 1 : 0) + (showSortColumn ? 1 : 0) + extraColumnCount + 1;
   return ['max-content', 'minmax(max-content,1fr)', ...Array<string>(fitted).fill('max-content')].join(' ');
 }
 /** Vertical padding of a result row's cells: the same `py-0.5` as a Browse-view
@@ -63,6 +66,10 @@ const COLUMN_DIVIDER = 'border-l border-slate-600';
 const CELL_PATH = 'flex items-center px-2 whitespace-nowrap';
 const CELL_NAME = `flex items-center gap-2 px-2 whitespace-nowrap ${COLUMN_DIVIDER}`;
 const CELL_ORDER = `flex items-center px-3 whitespace-nowrap ${COLUMN_DIVIDER}`;
+/** The Content column's cell (a file's first line of text); laid out like the sort-value column. */
+const CELL_CONTENT = CELL_ORDER;
+/** A Content cell's text color. */
+const CONTENT_CELL_TEXT = 'text-slate-400';
 /** A tag category column's cell; laid out like the sort-value column. */
 const CELL_TAG_CATEGORY = CELL_ORDER;
 /** A tag category cell with no tags in that category. */
@@ -180,6 +187,7 @@ function describeSortOrder(sortBy: SearchSortBy, direction: SearchSortDirection)
 const COL_PATH = 'path';
 const COL_NAME = 'name';
 const COL_SORT = 'sort';
+const COL_CONTENT = 'content';
 function tagColumnId(name: string): string {
   return `tag:${name}`;
 }
@@ -194,6 +202,13 @@ function propertyCellText(result: SearchResultItem, name: string): string {
   return formatPropertyValue(propertyValue(result.frontMatter, name)) ?? NO_VALUE;
 }
 
+/** A Content cell's text: the file's first line of text (see contentPreviewLine),
+ * or NO_VALUE for a folder, a file that isn't `.md`/`.txt`, or one with no text.
+ * See: (USER_GUIDE.md#search-results) */
+function contentCellText(result: SearchResultItem, contentPreviews: Readonly<Record<string, string>>): string {
+  return contentPreviews[result.path] || NO_VALUE;
+}
+
 /** A tag category cell's text: its tags, comma-separated, or NO_TAGS. */
 function tagCellText(tags: readonly string[]): string {
   return tags.length > 0 ? tags.join(', ') : NO_TAGS;
@@ -203,7 +218,8 @@ function tagCellText(tags: readonly string[]): string {
  * The text a click-to-sort column orders a result by: the cell's text as shown,
  * except a Created/Modified column, whose shown time is 12-hour
  * (`hh:mm AM/PM`) and so would not sort as text — it uses the timestamp itself
- * (blank when missing, so those sort first ascending).
+ * (blank when missing, so those sort first ascending), and the Content column,
+ * whose rows without text sort as blank (first ascending) rather than as `—`.
  *
  * See: (USER_GUIDE.md#sorting-by-a-column)
  */
@@ -212,9 +228,11 @@ function columnSortText(
   column: string,
   sortBy: SearchSortBy,
   tagLookup: ReadonlyMap<string, string>,
+  contentPreviews: Readonly<Record<string, string>>,
 ): string {
   if (column === COL_PATH) return getParentPath(result.relativePath);
   if (column === COL_NAME) return getFileName(result.path);
+  if (column === COL_CONTENT) return contentPreviews[result.path] ?? '';
   if (column === COL_SORT) {
     const time = sortBy === 'created-time' ? result.createdTime : sortBy === 'modified-time' ? result.modifiedTime : null;
     if (time === null) return formatOrderValue(result, sortBy);
@@ -271,7 +289,10 @@ function SortableHeading({ className, column, columnSort, title, testId, childre
 /**
  * Displays the results of the most recent folder search as a sorted table with
  * columns: Path (the folder part of the relative path, blank for a result
- * directly in the searched folder), Name (icon and file or folder name), the
+ * directly in the searched folder), Name (icon and file or folder name),
+ * Content (only while the header's Content checkbox — the showSearchContent
+ * setting — is on: each `.md`/`.txt` file's first line of text, see
+ * contentPreviewLine, read on demand through readContentPreviews), the
  * sort value (the value the results were sorted by, headed Created, Modified or
  * Custom — or a custom sort's own Column title — to match the Sort By choice — see formatOrderValue; left out of a
  * file-name sort, whose value the Name column already shows), one column per
@@ -316,9 +337,41 @@ function SearchResultsView() {
   const searchColumnSort = useAS(s => s.searchColumnSort);
   const tagCategoryByTag = useAS(s => s.tagCategoryByTag);
   const tagCategoryNames = useAS(s => s.tagCategoryNames);
+  const showSearchContent = useAS(s => s.settings.showSearchContent);
   const [deleteTarget, setDeleteTarget] = useState<{ path: string; name: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  // The Content column's text, keyed by path (see readContentPreviews).
+  const [contentPreviews, setContentPreviews] = useState<Record<string, string>>({});
+
+  // Reads the Content column's text whenever the column is turned on or the
+  // results change (a new search, a refresh, a delete). The previous text stays
+  // shown until the new text arrives, so a refresh or delete doesn't flicker;
+  // a reply that a newer request has overtaken is dropped.
+  // See: (USER_GUIDE.md#search-results)
+  useEffect(() => {
+    if (!showSearchContent) return;
+    const paths = searchResults.filter(r => !r.isDirectory && isContentPreviewFile(r.path)).map(r => r.path);
+    if (paths.length === 0) return;
+    let stale = false;
+    void api.readContentPreviews(paths)
+      .then((previews) => {
+        if (!stale) setContentPreviews(previews);
+      })
+      .catch((err: unknown) => {
+        logger.error('Failed to read content previews:', err);
+      });
+    return () => {
+      stale = true;
+    };
+  }, [showSearchContent, searchResults]);
+
+  // The header's Content checkbox: shows or hides the Content column, and
+  // remembers the choice across restarts. See: (USER_GUIDE.md#search-results)
+  const handleShowContentChange = (show: boolean) => {
+    setShowSearchContent(show);
+    saveSettings();
+  };
 
   // Results arrive already in the chosen order: the main process sorts them
   // (with compareSearchResults) before applying the result cap, and deleting a
@@ -388,12 +441,12 @@ function SearchResultsView() {
   // See: (USER_GUIDE.md#property-columns)
   const parsedPropertyCols = parsePropertyCols(lastSearchDefinition?.propertyCols);
   const propertyColumns = parsedPropertyCols === ALL_PROPERTIES ? discoverPropertyNames(searchResults) : parsedPropertyCols;
-  const gridTemplateColumns = tableColumnTracks(showSortColumn, tagColumns.length + propertyColumns.length);
+  const gridTemplateColumns = tableColumnTracks(showSearchContent, showSortColumn, tagColumns.length + propertyColumns.length);
 
   // The rows in display order: the search's own order, or sorted by the clicked
   // column's text. See: (USER_GUIDE.md#sorting-by-a-column)
   const displayedResults = searchColumnSort
-    ? sortByText(searchResults, r => columnSortText(r, searchColumnSort.column, searchSortBy, tagLookup), searchColumnSort.direction)
+    ? sortByText(searchResults, r => columnSortText(r, searchColumnSort.column, searchSortBy, tagLookup, contentPreviews), searchColumnSort.direction)
     : searchResults;
 
   // The Tags and Type filters the search applied (they only apply to contents searches).
@@ -531,6 +584,21 @@ function SearchResultsView() {
               <span className="text-sm font-mono text-folder truncate">{folderName}</span>
             </button>
             <div className="ml-auto flex-shrink-0 flex items-center gap-2">
+              {/* Content: shows each .md/.txt file's first line of text in a
+                  column right of Name. See: (USER_GUIDE.md#search-results) */}
+              <label
+                className="flex items-center gap-1.5 text-sm text-slate-300 cursor-pointer select-none"
+                title="Show the first line of text of each .md and .txt file"
+              >
+                <input
+                  type="checkbox"
+                  className={CHECKBOX_FIELD_CLASS}
+                  checked={showSearchContent}
+                  onChange={(e) => handleShowContentChange(e.target.checked)}
+                  data-testid="search-content-toggle"
+                />
+                Content
+              </label>
               <button
                 type="button"
                 onClick={handleShowGraph}
@@ -637,8 +705,8 @@ function SearchResultsView() {
             </p>
           </div>
         ) : (
-          // Results table: Path | Name | sort value | tag categories… | properties… | Actions
-          // (no sort value for a file-name sort). One grid owns the column tracks and every row
+          // Results table: Path | Name | Content | sort value | tag categories… | properties… | Actions
+          // (Content only while its checkbox is on; no sort value for a file-name sort). One grid owns the column tracks and every row
           // (heading and results) is a subgrid spanning them all, so the columns
           // line up across rows while each row stays its own element (click
           // target, hover background, highlight outline).
@@ -653,6 +721,11 @@ function SearchResultsView() {
               {/* Every heading but Actions sorts the table by its column. */}
               <SortableHeading className={`${CELL_PATH} py-1.5`} column={COL_PATH} columnSort={searchColumnSort}>Path</SortableHeading>
               <SortableHeading className={`${CELL_NAME} py-1.5`} column={COL_NAME} columnSort={searchColumnSort}>Name</SortableHeading>
+              {showSearchContent && (
+                <SortableHeading className={`${CELL_CONTENT} py-1.5`} column={COL_CONTENT} columnSort={searchColumnSort} testId="search-content-column-title">
+                  Content
+                </SortableHeading>
+              )}
               {showSortColumn && (
                 <SortableHeading className={`${CELL_ORDER} py-1.5`} column={COL_SORT} columnSort={searchColumnSort} testId="search-sort-column-title">
                   {sortColumnTitle(searchSortBy, lastSearchDefinition?.sortTitle)}
@@ -722,6 +795,15 @@ function SearchResultsView() {
                     : <FileTypeIcon fileName={fileName} />}
                   <span className="text-slate-200" title={result.path} data-testid="search-result-name">{fileName}</span>
                 </div>
+
+                {/* Content: the file's first line of text, cut to 80 characters */}
+                {showSearchContent && (
+                  <div className={`${CELL_CONTENT} ${RESULT_CELL_PAD}`} role="cell">
+                    <span className={CONTENT_CELL_TEXT} data-testid="search-result-content-cell">
+                      {contentCellText(result, contentPreviews)}
+                    </span>
+                  </div>
+                )}
 
                 {/* Sort value: the value this result was sorted by, shown whole
                     on one line (the column widens to fit it) */}

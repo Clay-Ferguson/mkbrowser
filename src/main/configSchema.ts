@@ -52,6 +52,7 @@ export const defaultSettings: AppSettings = {
   enableThesaurus: false,
   wordWrap: true,
   pasteToAttachmentsFolder: false,
+  showSearchContent: false,
 };
 
 /** Returns a fresh `AppSettings` with independent copies of all mutable arrays. */
@@ -256,6 +257,7 @@ const AppSettingsSchema = z
     enableThesaurus: z.boolean().catch(defaultSettings.enableThesaurus),
     wordWrap: z.boolean().catch(defaultSettings.wordWrap),
     pasteToAttachmentsFolder: z.boolean().catch(defaultSettings.pasteToAttachmentsFolder),
+    showSearchContent: z.boolean().catch(defaultSettings.showSearchContent),
   })
   .loose();
 

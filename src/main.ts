@@ -22,6 +22,7 @@ import { getAdvancedQuerySyntaxError } from './main/advancedQuery';
 import { createExclusiveSearchRunner, SearchCancelledError } from './main/searchRunner';
 import { analyzeFolderHashtags } from './main/folderAnalysis';
 import { loadCalendarEvents, loadCalendarEventsForFiles, type CalendarEventResult } from './main/calendarLoader';
+import { readContentPreviews } from './main/contentPreview';
 import { startCalendarWatcher, stopCalendarWatcher } from './main/calendarWatcher';
 import { scanFolderTree, type FolderGraphLinkData, type FolderGraphResult } from './main/folderGraph';
 import { scanFolderGraphLinks } from './main/folderGraphLinks';
@@ -830,6 +831,17 @@ function setupIpcHandlers(): void {
     } catch (error) {
       logger.error('Error loading calendar events for files:', error);
       return [];
+    }
+  });
+
+  // First text line of each .md/.txt search result, for the Search Results Content column.
+  // See: (USER_GUIDE.md#search-results)
+  ipcMain.handle('read-content-previews', async (_event, filePaths: string[]): Promise<Record<string, string>> => {
+    try {
+      return await readContentPreviews(filePaths);
+    } catch (error) {
+      logger.error('Error reading content previews:', error);
+      return {};
     }
   });
 

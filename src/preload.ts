@@ -68,6 +68,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // See: (USER_GUIDE.md#opening-the-calendar)
   loadCalendarEvents: (folderPath: string) => ipcRenderer.invoke('load-calendar-events', folderPath),
   loadCalendarEventsForFiles: (filePaths: string[]) => ipcRenderer.invoke('load-calendar-events-for-files', filePaths),
+  // Search Results Content column. See: (USER_GUIDE.md#search-results)
+  readContentPreviews: (filePaths: string[]) => ipcRenderer.invoke('read-content-previews', filePaths),
   // Folder Graph: tree scan and the Links overlay's file-to-file scan. See: (folder_graph.md#ipc-surface)
   // See: (USER_GUIDE.md#folder-graph)
   scanFolderTree: (folderPath: string, markdownOnly?: boolean) => ipcRenderer.invoke('scan-folder-tree', folderPath, markdownOnly),

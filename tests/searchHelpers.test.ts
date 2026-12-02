@@ -5,7 +5,7 @@
  * src/shared/searchHelpers.ts) and the search store slice (src/store/search.ts).
  */
 import { describe, it, expect, beforeEach } from 'vitest';
-import { compareSearchResults, formatOrderValue, parseTagFilter, matchesTagFilter, parseTypeFilter, matchesTypeFilter, newSearchDefinition, recentFilesSearchDefinition, initialSearchDefinition, isSearchDefinitionDirty, validateSearchDefinitionName, parseTagCategoryCols, unknownTagCategories, tagCategoryLookup, tagCategoryCellValue, priorityHighlight, sortByText, parsePropertyCols, invalidPropertyCols, propertyValue, formatPropertyValue, discoverPropertyNames, ALL_PROPERTIES } from '../src/shared/searchHelpers';
+import { compareSearchResults, formatOrderValue, parseTagFilter, matchesTagFilter, parseTypeFilter, matchesTypeFilter, newSearchDefinition, recentFilesSearchDefinition, initialSearchDefinition, isSearchDefinitionDirty, validateSearchDefinitionName, parseTagCategoryCols, unknownTagCategories, tagCategoryLookup, tagCategoryCellValue, priorityHighlight, sortByText, parsePropertyCols, invalidPropertyCols, propertyValue, formatPropertyValue, discoverPropertyNames, ALL_PROPERTIES, contentPreviewLine, isContentPreviewFile, CONTENT_PREVIEW_MAX_CHARS } from '../src/shared/searchHelpers';
 import { useAS } from '../src/store/core';
 import { setSearchOutcome, removeSearchResult, clearSearchResults, setSearchColumnSort } from '../src/store/search';
 import type { SearchDefinition, SortKey } from '../src/shared/shared';
@@ -637,5 +637,65 @@ describe('formatOrderValue', () => {
     expect(formatOrderValue({ relativePath: 'x.md', createdTime: 0 }, 'created-time')).toBe('—');
     expect(formatOrderValue({ relativePath: 'x.md' }, 'custom')).toBe('—');
     expect(formatOrderValue({ relativePath: 'x.md', sortLabel: '' }, 'custom')).toBe('—');
+  });
+});
+
+describe('isContentPreviewFile', () => {
+  it('accepts .md and .txt files, ignoring case', () => {
+    expect(isContentPreviewFile('/a/notes.md')).toBe(true);
+    expect(isContentPreviewFile('/a/README.TXT')).toBe(true);
+    expect(isContentPreviewFile('/a/Doc.Md')).toBe(true);
+  });
+
+  it('rejects other file types', () => {
+    expect(isContentPreviewFile('/a/report.pdf')).toBe(false);
+    expect(isContentPreviewFile('/a/image.png')).toBe(false);
+    expect(isContentPreviewFile('/a/md')).toBe(false);
+  });
+});
+
+describe('contentPreviewLine', () => {
+  it('strips leading non-alphanumeric characters', () => {
+    expect(contentPreviewLine('# My Heading\nbody')).toBe('My Heading');
+    expect(contentPreviewLine('> My Heading')).toBe('My Heading');
+    expect(contentPreviewLine('  My Heading')).toBe('My Heading');
+    expect(contentPreviewLine('- [ ] **task** one')).toBe('task** one');
+  });
+
+  it('skips front matter, blank lines and punctuation-only lines', () => {
+    expect(contentPreviewLine('---\ntitle: x\ntags: [a]\n---\n\n***\n## First real line\nmore')).toBe('First real line');
+    expect(contentPreviewLine('\n\n   \n---\nHello')).toBe('Hello');
+  });
+
+  it('handles CRLF line endings and a BOM', () => {
+    expect(contentPreviewLine('\uFEFF---\r\nid: 1\r\n---\r\n# Title  \r\nbody')).toBe('Title');
+  });
+
+  it('keeps non-ASCII letters and digits', () => {
+    expect(contentPreviewLine('## Élan vital')).toBe('Élan vital');
+    expect(contentPreviewLine('* 2026 plan')).toBe('2026 plan');
+  });
+
+  it('returns empty for a file with no text line', () => {
+    expect(contentPreviewLine('')).toBe('');
+    expect(contentPreviewLine('   \n\n---\n***')).toBe('');
+    expect(contentPreviewLine('---\ntitle: only front matter\n---\n')).toBe('');
+  });
+
+  it('leaves a line of exactly the maximum length untouched', () => {
+    const line = 'a'.repeat(CONTENT_PREVIEW_MAX_CHARS);
+    expect(contentPreviewLine(line)).toBe(line);
+  });
+
+  it('cuts a longer line to the maximum length, ending in ...', () => {
+    const result = contentPreviewLine('# ' + 'b'.repeat(CONTENT_PREVIEW_MAX_CHARS + 1));
+    expect(result).toBe('b'.repeat(CONTENT_PREVIEW_MAX_CHARS - 3) + '...');
+    expect(result.length).toBe(CONTENT_PREVIEW_MAX_CHARS);
+  });
+
+  it('never splits an emoji when cutting', () => {
+    const result = contentPreviewLine('x' + '😀'.repeat(100));
+    expect(Array.from(result)).toHaveLength(CONTENT_PREVIEW_MAX_CHARS);
+    expect(result.endsWith('😀...')).toBe(true);
   });
 });

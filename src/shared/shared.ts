@@ -292,6 +292,14 @@ export interface AppSettings {
    * See: (USER_GUIDE.md#inserting-links-to-other-files)
    */
   pasteToAttachmentsFolder: boolean;
+  /**
+   * Whether the Search Results table shows its Content column: the first line of
+   * text of each `.md`/`.txt` result (see contentPreviewLine). Toggled by the
+   * Content checkbox in the results header; off by default.
+   *
+   * See: (USER_GUIDE.md#search-results)
+   */
+  showSearchContent: boolean;
 }
 
 /** Command-line switch main passes to the renderer (via `additionalArguments`) when unpackaged; see ElectronAPI.testHooksEnabled. */
@@ -937,6 +945,14 @@ export interface ElectronAPI {
    * See: (USER_GUIDE.md#search-results)
    */
   loadCalendarEventsForFiles: (filePaths: string[]) => Promise<CalendarEventResult[]>;
+  /**
+   * The Search Results Content column's text for each `.md`/`.txt` file among
+   * `filePaths` (see contentPreviewLine), keyed by path. Files of other types,
+   * files with no text, and unreadable files have no entry.
+   *
+   * See: (USER_GUIDE.md#search-results)
+   */
+  readContentPreviews: (filePaths: string[]) => Promise<Record<string, string>>;
   /**
    * Scans `folderPath` for the folder graph; `markdownOnly` limits files to `.md` and prunes folders without any.
    *

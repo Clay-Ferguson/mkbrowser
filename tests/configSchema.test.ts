@@ -485,6 +485,24 @@ describe('parseConfigYaml — showPropsInEditor default', () => {
   });
 });
 
+describe('parseConfigYaml — showSearchContent', () => {
+  it('defaults to off when absent', () => {
+    const cfg = parseConfigYaml({ browseFolder: '/x', settings: {} });
+    expect(defaultSettings.showSearchContent).toBe(false);
+    expect(cfg?.settings?.showSearchContent).toBe(false);
+  });
+
+  it('preserves an explicit true value', () => {
+    const cfg = parseConfigYaml({ browseFolder: '/x', settings: { showSearchContent: true } });
+    expect(cfg?.settings?.showSearchContent).toBe(true);
+  });
+
+  it('falls back to default when it is a non-boolean', () => {
+    const cfg = parseConfigYaml({ browseFolder: '/x', settings: { showSearchContent: 'yes' } });
+    expect(cfg?.settings?.showSearchContent).toBe(false);
+  });
+});
+
 describe('parseConfigYaml — imageCols', () => {
   it('defaults to 1 when imageCols is absent', () => {
     const cfg = parseConfigYaml({ browseFolder: '/x', settings: {} });
