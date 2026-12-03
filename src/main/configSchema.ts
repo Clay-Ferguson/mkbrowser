@@ -53,6 +53,7 @@ export const defaultSettings: AppSettings = {
   wordWrap: true,
   pasteToAttachmentsFolder: false,
   showSearchContent: false,
+  showFileTimesInSearch: false,
 };
 
 /** Returns a fresh `AppSettings` with independent copies of all mutable arrays. */
@@ -258,6 +259,7 @@ const AppSettingsSchema = z
     wordWrap: z.boolean().catch(defaultSettings.wordWrap),
     pasteToAttachmentsFolder: z.boolean().catch(defaultSettings.pasteToAttachmentsFolder),
     showSearchContent: z.boolean().catch(defaultSettings.showSearchContent),
+    showFileTimesInSearch: z.boolean().catch(defaultSettings.showFileTimesInSearch),
   })
   .loose();
 

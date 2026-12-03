@@ -300,6 +300,15 @@ export interface AppSettings {
    * See: (USER_GUIDE.md#search-results)
    */
   showSearchContent: boolean;
+  /**
+   * Whether the Search Results table's Modified and Created columns show the
+   * time as well as the date (`YYYY-MM-DD hh:mm AM/PM`); when off they show
+   * just `YYYY-MM-DD`. Toggled by the Show File Times checkbox in the results
+   * header; off by default.
+   *
+   * See: (USER_GUIDE.md#search-results)
+   */
+  showFileTimesInSearch: boolean;
 }
 
 /** Command-line switch main passes to the renderer (via `additionalArguments`) when unpackaged; see ElectronAPI.testHooksEnabled. */

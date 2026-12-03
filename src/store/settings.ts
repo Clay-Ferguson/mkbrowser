@@ -36,6 +36,8 @@ export interface SettingsSlice {
   setPasteToAttachmentsFolder: (pasteToAttachmentsFolder: boolean) => void;
   // Search Results' Content checkbox. See: (USER_GUIDE.md#search-results)
   setShowSearchContent: (showSearchContent: boolean) => void;
+  // Search Results' Show File Times checkbox. See: (USER_GUIDE.md#search-results)
+  setShowFileTimesInSearch: (showFileTimesInSearch: boolean) => void;
   // Bookmarks (the Index Tree's Bookmarks menu and the entry menu's Add/Remove Bookmark). See: (USER_GUIDE.md#bookmarks)
   toggleBookmark: (filePath: string) => boolean;
   addBookmark: (filePath: string, name: string, isDirectory: boolean) => void;
@@ -134,6 +136,10 @@ export function createSettingsSlice(set: StoreSet, get: StoreGet): SettingsSlice
     /** Show or hide the Search Results table's Content column. */
     setShowSearchContent: (showSearchContent) =>
       patchSettings('showSearchContent', showSearchContent),
+
+    /** Show or hide the time in the Search Results table's Modified and Created columns. */
+    setShowFileTimesInSearch: (showFileTimesInSearch) =>
+      patchSettings('showFileTimesInSearch', showFileTimesInSearch),
 
     /**
      * Toggle bookmark for a file path.
@@ -267,6 +273,10 @@ export function setPasteToAttachmentsFolder(pasteToAttachmentsFolder: boolean): 
 
 export function setShowSearchContent(showSearchContent: boolean): void {
   getState().setShowSearchContent(showSearchContent);
+}
+
+export function setShowFileTimesInSearch(showFileTimesInSearch: boolean): void {
+  getState().setShowFileTimesInSearch(showFileTimesInSearch);
 }
 
 export function toggleBookmark(filePath: string): boolean {

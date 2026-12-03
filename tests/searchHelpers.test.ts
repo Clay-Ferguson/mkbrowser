@@ -628,6 +628,13 @@ describe('formatOrderValue', () => {
     expect(formatOrderValue(res, 'created-time')).toBe('2026-06-01 04:05 PM');
   });
 
+  it('shows just the date for time sorts when showTimes is off', () => {
+    expect(formatOrderValue(res, 'modified-time', false)).toBe('2026-01-15');
+    expect(formatOrderValue(res, 'created-time', false)).toBe('2026-06-01');
+    expect(formatOrderValue({ relativePath: 'x.md' }, 'modified-time', false)).toBe('—');
+    expect(formatOrderValue({ ...res, sortLabel: '2026-03-01 10:00 AM' }, 'custom', false)).toBe('2026-03-01 10:00 AM');
+  });
+
   it('shows the custom sort label', () => {
     expect(formatOrderValue({ ...res, sortLabel: '1 · 2026-03-01' }, 'custom')).toBe('1 · 2026-03-01');
   });

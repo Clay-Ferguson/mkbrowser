@@ -20,6 +20,7 @@ import {
   setAppError,
   setSearchColumnSort,
   setShowSearchContent,
+  setShowFileTimesInSearch,
   useAS,
 } from '../../store';
 import { saveSettings } from '../../renderer/config';
@@ -48,13 +49,13 @@ const TABLE_WIDTH = 'w-max min-w-full';
  * The table's `grid-template-columns`. Path fits its widest folder path; Name is
  * at least its widest name (and takes any spare width, so the name sits right
  * next to its path); the Content column (only while showSearchContent is on),
- * the sort-value column (absent for a file-name sort), one column per tag
- * category, one per property, and Actions fit their contents. An inline style,
- * not a Tailwind class, because the number of tag and property columns is only
- * known at runtime.
+ * the sort-value column (absent for a file-name sort), the Created column (only
+ * for a modified-time sort), one column per tag category, one per property, and
+ * Actions fit their contents. An inline style, not a Tailwind class, because the
+ * number of tag and property columns is only known at runtime.
  */
-function tableColumnTracks(showContentColumn: boolean, showSortColumn: boolean, extraColumnCount: number): string {
-  const fitted = (showContentColumn ? 1 : 0) + (showSortColumn ? 1 : 0) + extraColumnCount + 1;
+function tableColumnTracks(showContentColumn: boolean, showSortColumn: boolean, showCreatedColumn: boolean, extraColumnCount: number): string {
+  const fitted = (showContentColumn ? 1 : 0) + (showSortColumn ? 1 : 0) + (showCreatedColumn ? 1 : 0) + extraColumnCount + 1;
   return ['max-content', 'minmax(max-content,1fr)', ...Array<string>(fitted).fill('max-content')].join(' ');
 }
 /** Vertical padding of a result row's cells: the same `py-0.5` as a Browse-view
@@ -70,6 +71,9 @@ const CELL_ORDER = `flex items-center px-3 whitespace-nowrap ${COLUMN_DIVIDER}`;
 const CELL_CONTENT = CELL_ORDER;
 /** A Content cell's text color. */
 const CONTENT_CELL_TEXT = 'text-slate-400';
+/** A header checkbox's label (Show File Times, Content). `mr-3` adds room on
+ * its right so it isn't crowded against the next control. */
+const HEADER_CHECKBOX_LABEL = 'flex items-center gap-1.5 mr-3 text-sm text-slate-300 cursor-pointer select-none';
 /** A tag category column's cell; laid out like the sort-value column. */
 const CELL_TAG_CATEGORY = CELL_ORDER;
 /** A tag category cell with no tags in that category. */
@@ -110,6 +114,8 @@ const DATE_CELL_CLASSES: Record<DateTense, { cell: string; text: string }> = {
 };
 /** The plain text color of a sort-value cell that holds no date. */
 const ORDER_CELL_TEXT = 'text-slate-400';
+/** The Created column's cell (shown beside a Modified sort-value column); laid out like the sort-value column. */
+const CELL_CREATED = CELL_ORDER;
 const CELL_ACTIONS = `flex items-center px-2 ${COLUMN_DIVIDER}`;
 /** Horizontal lines between result rows, drawn as inset shadows rather than
  * borders so they take no layout space (keeping each row the height of a
@@ -146,6 +152,16 @@ const SORT_COLUMN_TITLES: Record<Exclude<SearchSortBy, 'file-name'>, string> = {
   'modified-time': 'Modified',
   custom: 'Custom',
 };
+
+/** How a date-valued cell (the sort value or the Created column) is shown: its
+ * hover text (the value, plus how far away it is when it's a date — see
+ * datePrefixDeltaString), its tense, and the colors for that tense (null when
+ * the value isn't a date). */
+function dateCellDisplay(value: string): { title: string; tense: DateTense | undefined; colors: { cell: string; text: string } | null } {
+  const delta = datePrefixDeltaString(value);
+  const tense = dateTense(value);
+  return { title: delta ? `${value}\n${delta}` : value, tense, colors: tense ? DATE_CELL_CLASSES[tense] : null };
+}
 
 /** The sort-value column's heading for a sort other than by file name: a custom
  * sort's Column title from the Search dialog, else the Sort By choice's default. */
@@ -188,6 +204,7 @@ const COL_PATH = 'path';
 const COL_NAME = 'name';
 const COL_SORT = 'sort';
 const COL_CONTENT = 'content';
+const COL_CREATED = 'created';
 function tagColumnId(name: string): string {
   return `tag:${name}`;
 }
@@ -233,6 +250,7 @@ function columnSortText(
   if (column === COL_PATH) return getParentPath(result.relativePath);
   if (column === COL_NAME) return getFileName(result.path);
   if (column === COL_CONTENT) return contentPreviews[result.path] ?? '';
+  if (column === COL_CREATED) return result.createdTime ? String(result.createdTime).padStart(16, '0') : '';
   if (column === COL_SORT) {
     const time = sortBy === 'created-time' ? result.createdTime : sortBy === 'modified-time' ? result.modifiedTime : null;
     if (time === null) return formatOrderValue(result, sortBy);
@@ -295,7 +313,11 @@ function SortableHeading({ className, column, columnSort, title, testId, childre
  * contentPreviewLine, read on demand through readContentPreviews), the
  * sort value (the value the results were sorted by, headed Created, Modified or
  * Custom — or a custom sort's own Column title — to match the Sort By choice — see formatOrderValue; left out of a
- * file-name sort, whose value the Name column already shows), one column per
+ * file-name sort, whose value the Name column already shows), Created (only for
+ * a modified-time sort such as Tools → Timeline: each result's creation time,
+ * just right of the Modified column; the Modified and Created times show just
+ * the date unless the header's Show File Times checkbox — the
+ * showFileTimesInSearch setting, shown only for a time sort — is on), one column per
  * tag category listed in the search's Tag Category Columns (each result's front
  * matter tags in that category, or for ALL, its tags in no other category —
  * see tagCategoryCellValue; worked out here from the live tag definitions, so
@@ -338,6 +360,7 @@ function SearchResultsView() {
   const tagCategoryByTag = useAS(s => s.tagCategoryByTag);
   const tagCategoryNames = useAS(s => s.tagCategoryNames);
   const showSearchContent = useAS(s => s.settings.showSearchContent);
+  const showFileTimesInSearch = useAS(s => s.settings.showFileTimesInSearch);
   const [deleteTarget, setDeleteTarget] = useState<{ path: string; name: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -370,6 +393,14 @@ function SearchResultsView() {
   // remembers the choice across restarts. See: (USER_GUIDE.md#search-results)
   const handleShowContentChange = (show: boolean) => {
     setShowSearchContent(show);
+    saveSettings();
+  };
+
+  // The header's Show File Times checkbox: whether the Modified and Created
+  // columns show the time as well as the date, remembered across restarts.
+  // See: (USER_GUIDE.md#search-results)
+  const handleShowFileTimesChange = (show: boolean) => {
+    setShowFileTimesInSearch(show);
     saveSettings();
   };
 
@@ -430,6 +461,12 @@ function SearchResultsView() {
   // A file-name sort gets no sort-value column: its value, the file name, is
   // already in the Name column. See: (USER_GUIDE.md#search-results)
   const showSortColumn = searchSortBy !== 'file-name';
+  // A modified-time sort (e.g. Tools → Timeline) also shows each result's
+  // creation time, just right of the Modified column. See: (USER_GUIDE.md#search-results)
+  const showCreatedColumn = searchSortBy === 'modified-time';
+  // Show File Times only affects the Modified and Created columns, so its
+  // checkbox appears only while one of them is shown (a time sort).
+  const showFileTimesToggle = searchSortBy === 'modified-time' || searchSortBy === 'created-time';
 
   // Tag category columns, between the sort-value column and Actions.
   // See: (USER_GUIDE.md#tag-category-columns)
@@ -441,7 +478,7 @@ function SearchResultsView() {
   // See: (USER_GUIDE.md#property-columns)
   const parsedPropertyCols = parsePropertyCols(lastSearchDefinition?.propertyCols);
   const propertyColumns = parsedPropertyCols === ALL_PROPERTIES ? discoverPropertyNames(searchResults) : parsedPropertyCols;
-  const gridTemplateColumns = tableColumnTracks(showSearchContent, showSortColumn, tagColumns.length + propertyColumns.length);
+  const gridTemplateColumns = tableColumnTracks(showSearchContent, showSortColumn, showCreatedColumn, tagColumns.length + propertyColumns.length);
 
   // The rows in display order: the search's own order, or sorted by the clicked
   // column's text. See: (USER_GUIDE.md#sorting-by-a-column)
@@ -584,10 +621,27 @@ function SearchResultsView() {
               <span className="text-sm font-mono text-folder truncate">{folderName}</span>
             </button>
             <div className="ml-auto flex-shrink-0 flex items-center gap-2">
+              {/* Show File Times: the Modified and Created columns show the time
+                  as well as the date. See: (USER_GUIDE.md#search-results) */}
+              {showFileTimesToggle && (
+                <label
+                  className={HEADER_CHECKBOX_LABEL}
+                  title="Show the time as well as the date in the Modified and Created columns"
+                >
+                  <input
+                    type="checkbox"
+                    className={CHECKBOX_FIELD_CLASS}
+                    checked={showFileTimesInSearch}
+                    onChange={(e) => handleShowFileTimesChange(e.target.checked)}
+                    data-testid="search-file-times-toggle"
+                  />
+                  Show File Times
+                </label>
+              )}
               {/* Content: shows each .md/.txt file's first line of text in a
                   column right of Name. See: (USER_GUIDE.md#search-results) */}
               <label
-                className="flex items-center gap-1.5 text-sm text-slate-300 cursor-pointer select-none"
+                className={HEADER_CHECKBOX_LABEL}
                 title="Show the first line of text of each .md and .txt file"
               >
                 <input
@@ -705,8 +759,8 @@ function SearchResultsView() {
             </p>
           </div>
         ) : (
-          // Results table: Path | Name | Content | sort value | tag categories… | properties… | Actions
-          // (Content only while its checkbox is on; no sort value for a file-name sort). One grid owns the column tracks and every row
+          // Results table: Path | Name | Content | sort value | Created | tag categories… | properties… | Actions
+          // (Content only while its checkbox is on; no sort value for a file-name sort; Created only for a modified-time sort). One grid owns the column tracks and every row
           // (heading and results) is a subgrid spanning them all, so the columns
           // line up across rows while each row stays its own element (click
           // target, hover background, highlight outline).
@@ -729,6 +783,11 @@ function SearchResultsView() {
               {showSortColumn && (
                 <SortableHeading className={`${CELL_ORDER} py-1.5`} column={COL_SORT} columnSort={searchColumnSort} testId="search-sort-column-title">
                   {sortColumnTitle(searchSortBy, lastSearchDefinition?.sortTitle)}
+                </SortableHeading>
+              )}
+              {showCreatedColumn && (
+                <SortableHeading className={`${CELL_CREATED} py-1.5`} column={COL_CREATED} columnSort={searchColumnSort} testId="search-created-column-title">
+                  Created
                 </SortableHeading>
               )}
               {tagColumns.map((name) => {
@@ -758,13 +817,13 @@ function SearchResultsView() {
               const highlightClass = highlighted
                 ? 'outline-2 -outline-offset-2 outline-purple-500' : '';
               // The value these results were sorted by — never blank.
-              const orderValue = formatOrderValue(result, searchSortBy);
-              // Hover text: the value, plus how far away it is when it's a date.
-              const orderDelta = datePrefixDeltaString(orderValue);
-              const orderTitle = orderDelta ? `${orderValue}\n${orderDelta}` : orderValue;
-              // Date values are colored by whether they're past, today, or future.
-              const orderTense = dateTense(orderValue);
-              const orderColors = orderTense ? DATE_CELL_CLASSES[orderTense] : null;
+              const orderValue = formatOrderValue(result, searchSortBy, showFileTimesInSearch);
+              // Hover text adds how far away a date is; date values are colored
+              // by whether they're past, today, or future.
+              const { title: orderTitle, tense: orderTense, colors: orderColors } = dateCellDisplay(orderValue);
+              // The Created column's time, shown the same way as the sort value.
+              const createdValue = showCreatedColumn ? formatOrderValue(result, 'created-time', showFileTimesInSearch) : '';
+              const created = dateCellDisplay(createdValue);
               const isLastRow = index === displayedResults.length - 1;
 
               return (
@@ -815,6 +874,19 @@ function SearchResultsView() {
                       data-testid="search-result-sort-value"
                     >
                       {orderValue}
+                    </span>
+                  </div>
+                )}
+
+                {/* Created: the result's creation time, beside a Modified sort value */}
+                {showCreatedColumn && (
+                  <div className={`${CELL_CREATED} ${RESULT_CELL_PAD} ${filledCellClass(created.colors?.cell, isLastRow)}`} role="cell" data-date-tense={created.tense}>
+                    <span
+                      className={`text-sm font-mono ${created.colors?.text ?? ORDER_CELL_TEXT}`}
+                      title={created.title}
+                      data-testid="search-result-created-value"
+                    >
+                      {createdValue}
                     </span>
                   </div>
                 )}

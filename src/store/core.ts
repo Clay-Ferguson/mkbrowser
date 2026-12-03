@@ -66,6 +66,7 @@ export const defaultSettings: AppSettings = {
   wordWrap: true,
   pasteToAttachmentsFolder: false,
   showSearchContent: false,
+  showFileTimesInSearch: false,
 };
 
 /**

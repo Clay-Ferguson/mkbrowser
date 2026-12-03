@@ -417,6 +417,13 @@ export function generateTimestampFileName(): string {
 // two stay in sync.
 export const TIMESTAMP_FILENAME_RE = /^\d{4}-\d{2}-\d{2}--\d{2}-\d{2}-\d{2}-(AM|PM)\.md$/;
 
+/** Formats a timestamp as just its local date, `YYYY-MM-DD`. See: (USER_GUIDE.md#search-results) */
+export function formatDateYmd(ms: number): string {
+  const d = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+}
+
 /**
  * Formats a timestamp as a local `YYYY-MM-DD hh:mm AM/PM` (12-hour, zero-padded
  * so values line up in a monospace column). With `omitMidnightTime`, a time of
@@ -428,7 +435,7 @@ export const TIMESTAMP_FILENAME_RE = /^\d{4}-\d{2}-\d{2}--\d{2}-\d{2}-\d{2}-(AM|
 export function formatDateTime12(ms: number, omitMidnightTime = false): string {
   const d = new Date(ms);
   const pad = (n: number) => String(n).padStart(2, '0');
-  const date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const date = formatDateYmd(ms);
   const hours = d.getHours();
   const minutes = d.getMinutes();
   if (omitMidnightTime && hours === 0 && minutes === 0) return date;
