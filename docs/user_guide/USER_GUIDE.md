@@ -2197,7 +2197,7 @@ Your current view mode and the date you are viewing are both remembered automati
 
 ## Jumping to a File
 
-Click any event on the calendar to jump directly to that file in the Browse View. MkBrowser will switch to the Browse tab and scroll the file into view, making it easy to open and edit the corresponding Markdown file.
+Click any event on the calendar to jump directly to that file in the Browse View. MkBrowser will switch to the Browse tab and show that file by itself (the same single-file view you get when clicking a file in Search Results), making it easy to read and edit the corresponding Markdown file.
 
 ## Jumping to a Date from a File
 

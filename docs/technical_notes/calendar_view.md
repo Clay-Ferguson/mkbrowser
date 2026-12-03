@@ -240,8 +240,9 @@ reads the state fields above via `useAS` selectors, and:
   makes the library re-measure through its own listeners.
 - Writes back to state (and, for the view type, to config) when the user changes the view
   type or navigates to a different date range.
-- **Clicking an event** → `setHighlightItem` + `navigateToBrowserPath(parent, filePath)`,
-  the same "jump to file in BrowseView" behavior SearchResultsView uses.
+- **Clicking an event** → `setHighlightItem` + `setBrowseFile(parent, fileName)`, opening
+  the file by itself in BrowseView (single-file mode) — the same behavior as clicking a
+  file result in SearchResultsView.
 - **Clicking or drag-selecting an empty slot** → builds a front-matter block (`due:`, plus
   `start:`/`duration:` when the slot isn't a whole-day multiple starting at midnight) and
   opens `NewCalendarFileDialog`. The new file is created in `settings.calendarItemsFolder`

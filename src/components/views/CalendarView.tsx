@@ -5,7 +5,7 @@ import { format, parse, startOfWeek, getDay, isSameDay } from 'date-fns';
 import { enUS } from 'date-fns/locale/en-US';
 import { api } from '../../renderer/api';
 import 'react-big-calendar/lib/css/react-big-calendar.css';
-import { setAppError, setCalendarViewType, setCalendarViewTime, setCalendarWatcherWarning, setHighlightItem, navigateToBrowserPath, setPendingEditFile, requestDirectoryRefresh, setCurrentView, useAS, useIsActiveView } from '../../store';
+import { setAppError, setCalendarViewType, setCalendarViewTime, setCalendarWatcherWarning, setHighlightItem, navigateToBrowserPath, setBrowseFile, setPendingEditFile, requestDirectoryRefresh, setCurrentView, useAS, useIsActiveView } from '../../store';
 import type { CalendarEvent, CalendarSource, CalendarViewType } from '../../shared/types';
 import { logger } from '../../shared/logUtil';
 import { getFileName, getParentPath, joinPath } from '../../renderer/pathUtil';
@@ -247,14 +247,15 @@ export default function CalendarView() {
     })();
   };
 
-  // Jumps to the event's file in BrowseView, highlighted. See: (calendar_view.md#calendarview-component)
+  // Opens the event's file by itself in BrowseView (single-file mode, the same as
+  // clicking a file in SearchResultsView), highlighted. No scroll-to-file needed
+  // since it is the only thing on screen. See: (calendar_view.md#calendarview-component)
   // See: (USER_GUIDE.md#jumping-to-a-file)
-  // See: (scroll_management.md#pendingscrolltofile)
+  // See: (single_file_browsing.md#why-browsefilemode)
   const handleSelectEvent = (event: CalendarEvent) => {
     if (!event.filePath) return;
-    const folderPath = getParentPath(event.filePath);
     setHighlightItem(event.filePath);
-    navigateToBrowserPath(folderPath, event.filePath);
+    setBrowseFile(getParentPath(event.filePath), getFileName(event.filePath));
   };
 
   return (
