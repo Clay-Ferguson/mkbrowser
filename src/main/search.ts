@@ -570,9 +570,9 @@ export type SearchFolderOptions = Partial<Omit<SearchDefinition, 'name' | 'searc
  * Search a folder for files matching the given query.
  *
  * Empty-query contract: an empty/whitespace `query` is a deliberate "match every
- * searchable entry" request (used by the "Recent Files" feature and to gather a
+ * searchable entry" request (used by the "Timeline" feature and to gather a
  * file list for sorting). It is normally paired with `mostRecent` — the Search
- * dialog disables searching on an empty query unless Recent Files is checked.
+ * dialog disables searching on an empty query unless Timeline is checked.
  *
  * Results are always bounded: the returned array is capped at SEARCH_RESULT_LIMIT
  * and when `mostRecent` is set the candidate set is first reduced to the
@@ -597,7 +597,7 @@ export type SearchFolderOptions = Partial<Omit<SearchDefinition, 'name' | 'searc
  *   images with searchImageExif), and both name and content matching run inside
  *   that set; in a names-only search, the 500 newest files and folders.
  * - `excludeFolders` — in a names-only search, leave folders out entirely (used
- *   by Tools → Recent Files). No effect on contents searches, which never
+ *   by Tools → Timeline). No effect on contents searches, which never
  *   return folders.
  * - `sortBy` — result order (see compareSearchResults); decides which
  *   results survive the cap

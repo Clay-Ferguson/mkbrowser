@@ -231,7 +231,7 @@ describe('initialSearchDefinition', () => {
 
   it("keeps a saved search's empty query instead of the highlight", () => {
     // Regression: `searchQuery || highlight` treated '' as missing, so editing a
-    // saved Recent Files search showed (and on save, stored) the last highlight.
+    // saved Timeline search showed (and on save, stored) the last highlight.
     expect(initialSearchDefinition(saved(''), 'highlighted').searchText).toBe('');
   });
 
@@ -590,12 +590,12 @@ describe('validateSearchDefinitionName', () => {
 });
 
 describe('recentFilesSearchDefinition', () => {
-  it('is an internal, empty-query, names-only Recent Files search, newest first', () => {
+  it('is an internal, empty-query, names-only Timeline search, newest first', () => {
     // Names-only so the listing covers every file type, not just the .md/.txt
     // content candidates; excludeFolders keeps folders out of it.
-    // See: (USER_GUIDE.md#recent-files)
+    // See: (USER_GUIDE.md#timeline)
     expect(recentFilesSearchDefinition()).toMatchObject({
-      name: 'Recent Files',
+      name: 'Timeline',
       searchText: '',
       searchContents: false,
       searchNames: true,

@@ -412,7 +412,7 @@ function SearchResultsView() {
     }
   };
 
-  // A search has run (even one that found nothing, or a Recent Files search
+  // A search has run (even one that found nothing, or a Timeline search
   // with an empty query) whenever its definition is recorded.
   const hasSearched = lastSearchDefinition !== null;
 

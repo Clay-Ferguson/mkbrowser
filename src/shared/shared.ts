@@ -175,17 +175,17 @@ export interface SearchDefinition {
   /**
    * Leave folders out of a names-only search (`searchNames` without
    * `searchContents`), which otherwise lists folders as well as files. Not
-   * exposed in the Search dialog; set by Tools → Recent Files.
+   * exposed in the Search dialog; set by Tools → Timeline.
    *
-   * See: (USER_GUIDE.md#recent-files)
+   * See: (USER_GUIDE.md#timeline)
    */
   excludeFolders?: boolean;
   /**
-   * Built into the app (e.g. Tools → Recent Files) rather than one of the
+   * Built into the app (e.g. Tools → Timeline) rather than one of the
    * user's saved searches. Code that persists search definitions must refuse
    * one with this set, so it can never end up in the config file.
    *
-   * See: (USER_GUIDE.md#recent-files)
+   * See: (USER_GUIDE.md#timeline)
    */
   internal?: boolean;
 }

@@ -929,7 +929,7 @@ describe('the f file object', () => {
     expect(names(await searchFolder(dir, '/^# Summary/m.test(f.content)', { matchType: 'advanced' }))).toEqual(['big.md']);
   });
 
-  it('filters by modification time, with and without the Recent Files window', async () => {
+  it('filters by modification time, with and without the Timeline window', async () => {
     for (const mostRecent of [false, true]) {
       const recent = await searchFolder(dir, "$('FILE_OBJ') && past(f.modified, 1)", { matchType: 'advanced', mostRecent });
       expect(names(recent).sort()).toEqual(['2026-notes.txt', 'big.md', 'small.md']);
@@ -1633,7 +1633,7 @@ describe('Tags filter (searchFolder tags option)', () => {
       .toEqual(['lamp.md']);
   });
 
-  it('applies within the Recent Files window', async () => {
+  it('applies within the Timeline window', async () => {
     expect(names(await searchFolder(dir, '', { mostRecent: true, tags: 'p1' }))).toEqual(['laptop.md']);
   });
 
@@ -2087,7 +2087,7 @@ describe('mostRecent window is the same for name and content matches', () => {
     fs.rmSync(dir, { recursive: true, force: true });
   });
 
-  it('without Recent Files, every name and content match is found (including other file types)', async () => {
+  it('without Timeline, every name and content match is found (including other file types)', async () => {
     const results = await searchFolder(dir, 'TARGET', { matchType: 'literal', searchNames: true });
     expect(names(results)).toEqual([
       ...Array.from({ length: NAME_HITS }, (_, i) => `new-TARGET-${i}.md`),
@@ -2097,17 +2097,17 @@ describe('mostRecent window is the same for name and content matches', () => {
     ].sort());
   });
 
-  it('with Recent Files, an old file matching by name is outside the window', async () => {
+  it('with Timeline, an old file matching by name is outside the window', async () => {
     const results = await searchFolder(dir, 'TARGET', { matchType: 'literal', searchNames: true, mostRecent: true });
     expect(names(results)).not.toContain('old-TARGET.md');
   });
 
-  it('with Recent Files, name matches count toward the 500 (no content match from rank 501)', async () => {
+  it('with Timeline, name matches count toward the 500 (no content match from rank 501)', async () => {
     const results = await searchFolder(dir, 'TARGET', { matchType: 'literal', searchNames: true, mostRecent: true });
     expect(names(results)).toEqual(Array.from({ length: NAME_HITS }, (_, i) => `new-TARGET-${i}.md`).sort());
   });
 
-  it('with Recent Files, non-content file types are outside the window', async () => {
+  it('with Timeline, non-content file types are outside the window', async () => {
     const results = await searchFolder(dir, 'TARGET', { matchType: 'literal', searchNames: true, mostRecent: true });
     expect(names(results)).not.toContain('report-TARGET.pdf');
   });

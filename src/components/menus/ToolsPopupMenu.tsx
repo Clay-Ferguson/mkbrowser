@@ -5,7 +5,7 @@ import { useAS } from '../../store';
 interface ToolsPopupMenuProps {
   anchorRef: RefObject<HTMLElement | null>;
   onClose: () => void;
-  // Runs the built-in Recent Files search. See: (USER_GUIDE.md#recent-files)
+  // Runs the built-in Timeline search. See: (USER_GUIDE.md#timeline)
   onRecentFiles: () => void;
   onFolderAnalysis: () => void;
   // Graph All (`menu-folder-graph`) and Graph Markdown (`menu-markdown-graph`).
@@ -19,11 +19,11 @@ interface ToolsPopupMenuProps {
 
 /**
  * Popup menu for the Tools toolbar button. Exposes advanced folder operations:
- * the built-in Recent Files listing, then (each group below a divider) AI chat
+ * the built-in Timeline listing, then (each group below a divider) AI chat
  * (when AI is enabled) and folder analysis, the folder graph of all files or of
  * Markdown files only, and the export options.
  *
- * See: (USER_GUIDE.md#recent-files)
+ * See: (USER_GUIDE.md#timeline)
  * See: (ai_chat.md#starting-a-conversation)
  * See: (folder_graph.md#overview)
  * See: (USER_GUIDE.md#folder-analysis)
@@ -48,8 +48,8 @@ export default function ToolsPopupMenu({
   return (
     <PopupMenu anchorRef={anchorRef} onClose={onClose}>
       <PopupMenuItem
-        label="Recent Files"
-        data-testid="menu-recent-files"
+        label="Timeline"
+        data-testid="menu-timeline"
         onClick={() => { onRecentFiles(); onClose(); }}
       />
       <PopupMenuDivider />

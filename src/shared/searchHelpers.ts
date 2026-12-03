@@ -465,23 +465,23 @@ export function discoverPropertyNames(results: readonly { frontMatter?: Record<s
 }
 
 /**
- * The built-in "Recent Files" search (Tools → Recent Files): the 500 most
+ * The built-in "Timeline" search (Tools → Timeline): the 500 most
  * recently modified entries under the folder, newest first, with no query.
  *
  * It searches names only (`searchContents: false`) on purpose. With File
- * Contents on, the Recent Files window is drawn only from content candidates
+ * Contents on, the Timeline window is drawn only from content candidates
  * (.md/.txt), whereas the names-only path takes the newest entries of every
  * file type, which is what this listing is meant to show. `excludeFolders`
  * keeps folders (which the names-only path would otherwise include) out of it.
  *
  * `internal` marks it as never-to-be-saved; see saveSearchDefinitionToConfig.
  *
- * See: (USER_GUIDE.md#recent-files)
+ * See: (USER_GUIDE.md#timeline)
  */
 export function recentFilesSearchDefinition(): SearchDefinition {
   return {
     ...newSearchDefinition(),
-    name: 'Recent Files',
+    name: 'Timeline',
     searchContents: false,
     searchNames: true,
     mostRecent: true,
@@ -494,7 +494,7 @@ export function recentFilesSearchDefinition(): SearchDefinition {
 
 /**
  * The search the Search dialog starts with. Editing a saved search always shows
- * that search's own query — even an empty one (a Recent Files search with no
+ * that search's own query — even an empty one (a Timeline search with no
  * text) — never the global highlight, or saving from the dialog would quietly
  * replace the stored query with unrelated text. Only a brand-new search (no
  * initial definition) is prefilled with the current highlight text. The

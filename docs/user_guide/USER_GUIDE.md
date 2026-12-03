@@ -67,7 +67,7 @@ MkBrowser is a file explorer and Markdown editor that helps you manage Markdown 
   * [Search Highlight](#search-highlight)
   * [Searching the Help Tab](#searching-the-help-tab)
   * [Saving Search Definitions](#saving-search-definitions)
-  * [Recent Files](#recent-files)
+  * [Timeline](#timeline)
   * [Search Tips](#search-tips)
     * [Find Recent Edits](#find-recent-edits)
     * [Find Upcoming Calendar Items](#find-upcoming-calendar-items)
@@ -774,7 +774,7 @@ MkBrowser includes a powerful search feature to help you find content across you
 A search always covers the folder you are currently browsing **and all of its subfolders**. Anything matching your [Files to Ignore](#files-to-ignore) setting is skipped.
 
 1. Click the **Search** button in the Browse view toolbar.
-2. Enter your search query. Literal and wildcard searches ignore upper/lower case. The **Search** button stays disabled while the query is empty, unless **Tags** or **Types** are entered or **Recent Files** is checked (see [Find Recent Edits](#find-recent-edits)).
+2. Enter your search query. Literal and wildcard searches ignore upper/lower case. The **Search** button stays disabled while the query is empty, unless **Tags** or **Types** are entered or **Timeline** is checked (see [Find Recent Edits](#find-recent-edits)).
     - **Tags**: Optionally, list front matter tags (the ones the [Tag Picker](#tag-picker) adds) separated by commas, such as `purchased, p1, important`. Only files that have **every** listed tag are found. Put `!` in front of a tag to find only files that **don't** have it: `purchased, !returned` finds purchased files that were not returned. Upper/lower case and a leading `#` are ignored, but the whole tag name must match (`todo` doesn't match a `todos` tag). Tags are combined with everything else in the dialog — a file must match the query (in any Search Mode) *and* the tags — and you can leave the query empty to search by tags alone. Tags are read from the file contents, so this box is disabled unless **File Contents** is checked; when **File Names** is also checked, a file that matches by name must still have the tags.
     - **Types**: Optionally, enter one or more [object type](#objects-and-custom-types) names separated by commas, such as `todo` or `todo, person`, to find only Markdown files whose front matter `type` property is **any** of those types (`todo, person` finds both todos and people). Upper/lower case is ignored (`Todo` finds `type: todo`). When a type is entered, only `.md` files are searched (not `.txt` files or images). Like **Tags**, it is combined with the query and the tags, the query can be left empty, and it needs **File Contents** checked.
 3. Choose your search options:
@@ -787,7 +787,7 @@ A search always covers the folder you are currently browsing **and all of its su
         - **Wildcard**: Use `*` to match any characters (e.g., `intro*duction`); in file contents each `*` spans up to 25 characters. With only **File Names** checked, the pattern must match the **whole** name, like a file glob: `*.md` finds names ending in `.md` (but not `notes.md.bak`), and `note-*` finds names starting with `note-`.
         - **Advanced**: Use custom predicate functions (see below). Note that Advanced expressions are evaluated against file **contents only** — they never match on file names.
     - **Search Image EXIF**: Also searches the EXIF metadata (camera details, descriptions, and so on) of image files — `.png`, `.jpg`, `.jpeg`, `.gif`, `.webp`, `.bmp`, `.ico`, `.tiff`, `.tif` and `.avif`. Only available when **File Contents** is checked.
-    - **Recent Files**: Searches only the 500 most recently modified files. With **File Contents** checked, those are the 500 newest `.md` and `.txt` files (plus images when **Search Image EXIF** is checked), and any name and contents matching happen within them — so other file types, like a `.pdf`, aren't matched by name while this option is on. With only **File Names** checked, they are the 500 most recently modified files and folders of any type.
+    - **Timeline**: Searches only the 500 most recently modified files. With **File Contents** checked, those are the 500 newest `.md` and `.txt` files (plus images when **Search Image EXIF** is checked), and any name and contents matching happen within them — so other file types, like a `.pdf`, aren't matched by name while this option is on. With only **File Names** checked, they are the 500 most recently modified files and folders of any type.
     - **Order**: **Sort By** (File Modification Time, File Creation Time, File Name, or Custom) and **Direction** (DESC or ASC) set the order of the results. The order also decides which results are kept when a search finds more than 500 files (see [Search Results](#search-results)).
         - **Custom**: Shows a **Sort expression** box where you enter a JavaScript expression, such as `ts(p.due)`, and the results are ordered by its value for each file, plus an optional **Column title** box for the heading of that value's column in the results. Custom works with every Search Mode, not just Advanced. See [Custom Sort Order](#custom-sort-order).
     - **Columns**: Extra columns for the results table.
@@ -1040,21 +1040,21 @@ Once saved, your search definitions appear in the **Search** menu on the applica
 
 **Tip:** You can right-click a search menu item to open the Search dialog with that definition selected. This lets you review the search parameters before running it, or edit and save the definition.
 
-## Recent Files
-**Tools → Recent Files** lists the 500 most recently modified files under the current folder (including subfolders), newest first. It's a built-in search, so there's nothing to set up: the results open on the **Search Results** tab, labeled *Recent Files*, and the refresh button there re-runs it.
+## Timeline
+**Tools → Timeline** lists the 500 most recently modified files under the current folder (including subfolders), newest first. It's a built-in search, so there's nothing to set up: the results open on the **Search Results** tab, labeled *Timeline*, and the refresh button there re-runs it.
 
 Every file type is included, not just Markdown and text files. Folders are not listed. Paths matching your **Ignored Paths** setting are skipped, as in any search.
 
-Recent Files is not a saved search definition: it doesn't appear in the **Search** menu or the Search dialog's list, and it can't be saved or changed. To make a variation of it, see [Find Recent Edits](#find-recent-edits).
+Timeline is not a saved search definition: it doesn't appear in the **Search** menu or the Search dialog's list, and it can't be saved or changed. To make a variation of it, see [Find Recent Edits](#find-recent-edits).
 
 ## Search Tips
 ### Find Recent Edits
-The quickest way is **Tools → Recent Files** (see [Recent Files](#recent-files)), which needs no search definition.
+The quickest way is **Tools → Timeline** (see [Timeline](#timeline)), which needs no search definition.
 
 To build a variation of it yourself (for example, one that also filters by a query), create a search definition that has:
 
 - empty search text field (or your query)
-- "Recent Files" checkbox selected
+- "Timeline" checkbox selected
 - Order → Sort By: File Modification Time
 - Order → Direction: DESC (newest first)
 

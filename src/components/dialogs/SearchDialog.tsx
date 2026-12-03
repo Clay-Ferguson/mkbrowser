@@ -56,7 +56,7 @@ interface PendingConfirm {
  * The full search dialog, laid out like TagsEditorView: a left panel listing the
  * saved search definitions (SearchDefinitionsPanel) and a right panel of search
  * options — the query, the front matter Tags and Type filters, the target (file contents and/or names), the match type
- * (literal/wildcard/advanced), the EXIF / recent-files toggles, result
+ * (literal/wildcard/advanced), the EXIF / timeline toggles, result
  * sorting (including a Custom sort by a JavaScript expression), and the
  * Columns the results view adds: Tag Category Columns (with a warning naming any
  * entry that isn't a tags.yaml category) and Properties (front matter property
@@ -117,7 +117,7 @@ function SearchDialog({ onSearch, onSave, onCancel, onRenameSearchDefinition, on
   /** Entries in Properties that aren't usable property names; Search and Save refuse them. */
   const badPropertyCols = invalidPropertyCols(propertyCols);
   const invalidProperties = badPropertyCols.length > 0;
-  /** There is something to search for: a query, tags, a type, or the Recent Files listing. */
+  /** There is something to search for: a query, tags, a type, or the Timeline listing. */
   const hasCriteria = searchQuery.trim().length > 0 || hasTags || hasType || mostRecent;
   /** Sort By is Custom but there is no expression to sort by. */
   const noSortExpression = sortBy === 'custom' && !sortExpression.trim();
@@ -557,7 +557,7 @@ function SearchDialog({ onSearch, onSave, onCancel, onRenameSearchDefinition, on
                   inputClassName={SEARCH_CHECKBOX_CLASS}
                 />
                 <CheckboxField
-                  label="Recent Files"
+                  label="Timeline"
                   checked={mostRecent}
                   onChange={set('mostRecent')}
                   testId="search-most-recent"
