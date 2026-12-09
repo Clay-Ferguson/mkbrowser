@@ -15,7 +15,7 @@
  * must reset `lastIndex = 0` before each use when calling `.exec()` in a loop.
  *
  * See: (USER_GUIDE.md#what-gets-scanned)
- * See: (USER_GUIDE.md#clickable-hashtags)
+ * See: (USER_GUIDE.md#hashtag-highlighting)
  */
 export const HASHTAG_REGEX = /(?<![^\s])#[a-zA-Z][a-zA-Z0-9_-]*/g;
 

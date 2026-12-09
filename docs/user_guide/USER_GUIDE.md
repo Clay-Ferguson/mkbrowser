@@ -8,7 +8,7 @@ MkBrowser is a file explorer and Markdown editor that helps you manage Markdown 
 * [Browsing and Editing](#browsing-and-editing)
   * [Viewing Content](#viewing-content)
   * [Expand All / Collapse All](#expand-all--collapse-all)
-  * [Clickable Hashtags](#clickable-hashtags)
+  * [Hashtag Highlighting](#hashtag-highlighting)
   * [Running Shell Scripts](#running-shell-scripts)
     * [Suppressing the Terminal Window](#suppressing-the-terminal-window)
   * [Editing Files](#editing-files)
@@ -206,9 +206,13 @@ MkBrowser displays your files and folders in a single streamlined list.
 
 When you have several files open (expanded) at once, **Expand All** and **Collapse All** icon buttons appear in the Browse toolbar. Click **Expand All** to open every file in the current folder simultaneously, or **Collapse All** to close them all in one click.
 
-## Clickable Hashtags
+## Hashtag Highlighting
 
-Any hashtag rendered inside a Markdown file (e.g. `#project`, `#urgent`) is a live link. Clicking one runs a literal content search for that tag and switches to the Search Results tab, so you can instantly see every file in the folder that shares the same tag.
+Hashtags in your text (e.g. `#project`, `#urgent`) are highlighted with blue text and a blue border, both in the editor and in rendered Markdown, so they stand out at a glance. In the editor, `#p1` and `#p2` are shown in orange and yellow instead, to flag priorities.
+
+A hashtag is a `#` followed by a letter, then any letters, digits, underscores, or hyphens, with a space or the start of a line before the `#`. So `#todo` and `#a-1` are hashtags, but `#123` and the `#section` in `page#section` are not. Hashtags inside code, math, and link text are not highlighted in rendered Markdown.
+
+To find every file that uses a hashtag, see [Search by Hashtag](#search-by-hashtag).
 
 ## Running Shell Scripts
 
@@ -1070,7 +1074,9 @@ To list everything due in the next 7 days, create a search definition that has:
 Change `future` to `past` to see what was due in the last 7 days, or use `today(ts(p.due))` for items due today. To list them in the order they come due, also set **Order → Sort By** to Custom with the sort expression `ts(p.due)` and **Direction** to ASC (see [Custom Sort Order](#custom-sort-order)). Then click **Calendar** on the Search Results tab to see them on the calendar.
 
 ### Search by Hashtag
-Clicking a hashtag in a rendered Markdown file runs a literal search for it, which is case-insensitive and also finds longer tags that start with it (clicking `#foo` also finds `#foobar`). **Ctrl+click** the hashtag to search for that exact tag instead, the same as Ctrl+clicking a Content Hashtag in the [Analysis results](#clicking-a-tag).
+[Run a folder analysis](#running-an-analysis) and click the hashtag under **Content Hashtags** in the [Analysis results](#clicking-a-tag). That runs a literal search for it, which is case-insensitive and also finds longer tags that start with it (clicking `#foo` also finds `#foobar`). **Ctrl+click** the hashtag to search for that exact tag instead.
+
+You can also search for the hashtag yourself from the Search dialog, using a literal search with the hashtag as the search text.
 
 
 # Replace in Files

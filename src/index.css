@@ -487,6 +487,16 @@ html[data-font-size="xlarge"] {
   padding: 1px 3px;
 }
 
+/* Hashtags (`#mytag`) wrapped in `md-hashtag` spans by the local rehypeHashtags plugin;
+   mirrors the color and border of the editor's `.cm-hashtag-regular` (editorHashtagUtil.ts),
+   but keeps the surrounding font weight. */
+.prose .md-hashtag {
+  color: #38bdf8; /* sky-400 */
+  border: 1px solid #38bdf8;
+  border-radius: 3px;
+  padding: 1px 3px;
+}
+
 /* Green "saved" flash around the CodeMirror editor, played after the context menu's Save
    (which saves without leaving edit mode, so the border is the only confirmation the user
    gets). Drawn as an inset box-shadow on an absolutely-positioned overlay: it frames the

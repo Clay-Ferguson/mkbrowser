@@ -69,7 +69,7 @@ A comprehensive list of what MkBrowser can do. See the [User Guide](USER_GUIDE.m
 | Feature | Description |
 |---------|-------------|
 | Bookmarks | Bookmark files/folders; navigate, rename, and delete them from the Index Tree. |
-| Clickable hashtags | Any rendered `#hashtag` is a live link that runs a search for that tag. |
+| Hashtag highlighting | `#hashtags` are highlighted in both the editor and rendered Markdown; click one in the folder Analysis to search for it. |
 
 ### Search & Analysis
 
