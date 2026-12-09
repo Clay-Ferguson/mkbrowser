@@ -223,8 +223,8 @@ export function parseDateString(value: string): number {
 
 /**
  * The advanced-search `ts()` helper: a date string parsed by parseDateString, or
- * a number taken as an existing ms timestamp (so `ts(f.created)` is the same as
- * `f.created`). Returns NO_TIMESTAMP (NaN) for an unparseable string or a
+ * a number taken as an existing ms timestamp (so `ts(f.modified)` is the same as
+ * `f.modified`). Returns NO_TIMESTAMP (NaN) for an unparseable string or a
  * non-finite number.
  *
  * See: (USER_GUIDE.md#advanced-search-predicates)

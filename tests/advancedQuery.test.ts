@@ -295,13 +295,13 @@ describe('compileSortKeyExpression', () => {
     expect([...dates]).toEqual([946684800000]);
   });
 
-  it('reads file attributes through f, recording f.created/f.modified as dates', () => {
-    const host = makeHost('', {}, { size: 50, created: 1000, modified: 2000, name: 'b.md' });
+  it('reads file attributes through f, recording f.modified as a date', () => {
+    const host = makeHost('', {}, { size: 50, modified: 2000, name: 'b.md' });
     expect(key('f.size', host)).toBe(50);
     expect(key('f.name', host)).toBe('b.md');
-    const { key: k, dates } = compileSortKeyExpression('[f.size, f.created, f.modified]')(host);
-    expect(k).toEqual([50, 1000, 2000]);
-    expect([...dates].sort()).toEqual([1000, 2000]);
+    const { key: k, dates } = compileSortKeyExpression('[f.size, f.modified]')(host);
+    expect(k).toEqual([50, 2000]);
+    expect([...dates]).toEqual([2000]);
   });
 
   it('shows a front-matter mapping or list as its JSON text', () => {
@@ -310,9 +310,9 @@ describe('compileSortKeyExpression', () => {
     expect(key('[p.priority, p.tags]', host)).toEqual(['{"level":2}', '["a","b"]']);
   });
 
-  it('ts() passes a timestamp through, so ts(f.created) is a date', () => {
-    const host = makeHost('', { priority: 2 }, { created: 1000 });
-    const { key: k, dates } = compileSortKeyExpression('[p.priority, ts(f.created), ts(new Date(7))]')(host);
+  it('ts() passes a timestamp through, so ts(f.modified) is a date', () => {
+    const host = makeHost('', { priority: 2 }, { modified: 1000 });
+    const { key: k, dates } = compileSortKeyExpression('[p.priority, ts(f.modified), ts(new Date(7))]')(host);
     expect(k).toEqual([2, 1000, 7]);
     expect([...dates].sort()).toEqual([1000, 7]);
     expect(key('ts(f.missing)', host)).toBeNull();

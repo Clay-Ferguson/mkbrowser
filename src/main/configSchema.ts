@@ -164,7 +164,7 @@ const SearchDefinitionSchema = z.preprocess(migrateLegacySearchKeys, z
     searchContents: z.boolean().catch(true),
     searchNames: z.boolean().catch(false),
     matchType: z.enum(['literal', 'wildcard', 'advanced']).catch('literal'),
-    sortBy: z.enum(['modified-time', 'created-time', 'file-name', 'custom']).catch('modified-time'),
+    sortBy: z.enum(['modified-time', 'file-name', 'custom']).catch('modified-time'),
     sortDirection: z.enum(['asc', 'desc']).catch('desc'),
     sortExpression: z.string().optional().catch(undefined),
     sortTitle: z.string().optional().catch(undefined),
@@ -236,7 +236,7 @@ const AppSettingsSchema = z
   .object({
     fontSize: z.enum(['small', 'medium', 'large', 'xlarge']).catch(defaultSettings.fontSize),
     sortOrder: z
-      .enum(['alphabetical', 'created-chron', 'created-reverse', 'modified-chron', 'modified-reverse'])
+      .enum(['alphabetical', 'modified-chron', 'modified-reverse'])
       .catch(defaultSettings.sortOrder),
     imageCols: z
       .union([z.literal(1), z.literal(2), z.literal(3), z.literal(4)])

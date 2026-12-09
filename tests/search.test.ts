@@ -461,14 +461,12 @@ describe('filename search', () => {
       }
     });
 
-    it('returns modifiedTime and createdTime in results', async () => {
+    it('returns modifiedTime in results', async () => {
       const results = await searchFolder(TEST_DATA_DIR, 'readme', { matchType: 'literal', searchContents: false, searchNames: true });
       expect(results.length).toBeGreaterThanOrEqual(1);
       for (const r of results) {
         expect(r.modifiedTime).toBeDefined();
         expect(r.modifiedTime).toBeGreaterThan(0);
-        expect(r.createdTime).toBeDefined();
-        expect(r.createdTime).toBeGreaterThan(0);
       }
     });
   });
@@ -854,17 +852,17 @@ describe('custom sort', () => {
     expect(formatSortLabel([null, null])).toBe('(none) — (none)');
   });
 
-  it('labels [p.priority, ts(f.created)] with both parts', () => {
-    const created = new Date(2026, 0, 2, 15, 4).getTime();
-    const { sortKey, sortLabel } = createSortKeyEvaluator('[p.priority, ts(f.created)]')(
-      '---\npriority: 3\n---\nbody', '/x/a.md', { birthtimeMs: created, mtimeMs: created });
-    expect(sortKey).toEqual([3, created]);
+  it('labels [p.priority, ts(f.modified)] with both parts', () => {
+    const modified = new Date(2026, 0, 2, 15, 4).getTime();
+    const { sortKey, sortLabel } = createSortKeyEvaluator('[p.priority, ts(f.modified)]')(
+      '---\npriority: 3\n---\nbody', '/x/a.md', { mtimeMs: modified });
+    expect(sortKey).toEqual([3, modified]);
     expect(sortLabel).toBe('3 — 2026-01-02 03:04 PM');
   });
 
-  it('treats a zero creation time (not recorded by the filesystem) as no value', () => {
+  it('has no f.created (creation time is not exposed)', () => {
     const { sortKey, sortLabel } = createSortKeyEvaluator('[p.priority, f.created]')(
-      '---\npriority: 3\n---\nbody', '/x/a.md', { birthtimeMs: 0, mtimeMs: 5 });
+      '---\npriority: 3\n---\nbody', '/x/a.md', { mtimeMs: 5 });
     expect(sortKey).toEqual([3, null]);
     expect(sortLabel).toBe('3 — (none)');
   });
@@ -907,11 +905,11 @@ describe('the f file object', () => {
 
   it('exposes content, size, times, name, path and ext to createMatchPredicate', () => {
     const predicate = createMatchPredicate(
-      "f.content === 'abc' && f.size === 3 && f.created === 1000 && f.modified === 2001"
+      "f.content === 'abc' && f.size === 3 && f.created === undefined && f.modified === 2001"
         + " && f.name === 'Note.MD' && f.ext === '.md' && f.path === '/x/Note.MD'",
       'advanced',
     );
-    expect(predicate('abc', '/x/Note.MD', { size: 3, birthtimeMs: 1000.4, mtimeMs: 2000.6 }).matches).toBe(true);
+    expect(predicate('abc', '/x/Note.MD', { size: 3, mtimeMs: 2000.6 }).matches).toBe(true);
   });
 
   it('leaves attributes undefined when there is no stat or path', () => {
@@ -1078,15 +1076,6 @@ describe('result metadata', () => {
     }
   });
 
-  it('createdTime is a positive number', async () => {
-    const results = await searchFolder(TEST_DATA_DIR, 'ALPHA-DUPLICATE-MARKER', { matchType: 'literal' });
-    expect(results.length).toBeGreaterThan(0);
-    for (const r of results) {
-      expect(r.createdTime).toBeDefined();
-      expect(r.createdTime).toBeGreaterThan(0);
-    }
-  });
-
   it('path is an absolute path', async () => {
     const results = await searchFolder(TEST_DATA_DIR, 'ALPHA-DUPLICATE-MARKER', { matchType: 'literal' });
     expect(results.length).toBeGreaterThan(0);
@@ -1104,7 +1093,7 @@ describe('result metadata', () => {
     expect(literal.length).toBeGreaterThan(0);
     expect(filenames.length).toBeGreaterThan(0);
 
-    const allowedKeys = new Set(['path', 'relativePath', 'matchCount', 'modifiedTime', 'createdTime', 'nameMatch']);
+    const allowedKeys = new Set(['path', 'relativePath', 'matchCount', 'modifiedTime', 'nameMatch']);
     for (const r of [...literal, ...filenames]) {
       expect(Object.keys(r).every(k => allowedKeys.has(k))).toBe(true);
       expect('lineNumber' in r).toBe(false);
@@ -2176,14 +2165,14 @@ describe('mostRecent filter', () => {
     }
   });
 
-  it('populates both modifiedTime and createdTime on the mostRecent path', async () => {
-    // Guards the double-stat optimization: filterMostRecent caches mtime AND
-    // birthtime, so buildResult must still set createdTime (not just modifiedTime).
+  it('populates modifiedTime on the mostRecent path', async () => {
+    // Guards the double-stat optimization: filterMostRecent caches mtime, so
+    // buildResult must still set modifiedTime from the cached stat.
     const results = await searchFolder(dir, '', { matchType: 'literal', searchNames: true, mostRecent: true });
     expect(results.length).toBeGreaterThan(0);
     for (const r of results) {
       expect(r.modifiedTime).toBeTypeOf('number');
-      expect(r.createdTime).toBeTypeOf('number');
+      expect('createdTime' in r).toBe(false);
     }
   });
 
@@ -2205,7 +2194,6 @@ describe('mostRecent filter', () => {
       if (!reference) continue;
       compared++;
       expect(r.modifiedTime).toBe(reference.modifiedTime);
-      expect(r.createdTime).toBe(reference.createdTime);
     }
     expect(compared).toBeGreaterThan(0);
   });

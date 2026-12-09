@@ -6,7 +6,7 @@ export type FontSize = 'small' | 'medium' | 'large' | 'xlarge';
 export type ImageSize = 'small' | 'medium' | 'large';
 /** Default `AppSettings.imageSize`, also the fallback for an unrecognized persisted value. */
 export const DEFAULT_IMAGE_SIZE: ImageSize = 'medium';
-export type SortOrder = 'alphabetical' | 'created-chron' | 'created-reverse' | 'modified-chron' | 'modified-reverse';
+export type SortOrder = 'alphabetical' | 'modified-chron' | 'modified-reverse';
 
 /** Number of grid columns image entries are laid out in, in the folder listing. */
 export type ImageCols = 1 | 2 | 3 | 4;
@@ -30,7 +30,7 @@ export type SearchMatchType = 'literal' | 'wildcard' | 'advanced';
  *
  * See: (USER_GUIDE.md#custom-sort-order)
  */
-export type SearchSortBy = 'modified-time' | 'created-time' | 'file-name' | 'custom';
+export type SearchSortBy = 'modified-time' | 'file-name' | 'custom';
 export type SearchSortDirection = 'asc' | 'desc';
 /**
  * One file's value under a custom sort expression: a number, a string, null

@@ -31,16 +31,6 @@ export default function SortPopupMenu({
         onClick={() => { onSelectSortOrder('alphabetical'); onClose(); }}
       />
       <PopupMenuItem
-        label="Created Time"
-        selected={currentSortOrder === 'created-chron'}
-        onClick={() => { onSelectSortOrder('created-chron'); onClose(); }}
-      />
-      <PopupMenuItem
-        label="Created Time (rev-chron)"
-        selected={currentSortOrder === 'created-reverse'}
-        onClick={() => { onSelectSortOrder('created-reverse'); onClose(); }}
-      />
-      <PopupMenuItem
         label="Modified Time"
         selected={currentSortOrder === 'modified-chron'}
         onClick={() => { onSelectSortOrder('modified-chron'); onClose(); }}

@@ -87,12 +87,6 @@ export function compareByOrder(a: FileEntry, b: FileEntry, sortOrder: SortOrder)
   switch (sortOrder) {
     case 'alphabetical':
       return compareNames(a.name, b.name);
-    case 'created-chron':
-      // Older files first (ascending)
-      return a.createdTime - b.createdTime;
-    case 'created-reverse':
-      // Newer files first (descending)
-      return b.createdTime - a.createdTime;
     case 'modified-chron':
       // Older modifications first (ascending)
       return a.modifiedTime - b.modifiedTime;
@@ -131,12 +125,12 @@ export function sortEntries(entries: FileEntry[], sortOrder: SortOrder, foldersO
 }
 
 /**
- * Formats a file's created/modified timestamps as a multi-line tooltip string,
- * each shown as a date plus its relative delta (e.g. "10/8/2026 — 5 days ago").
+ * Formats a file's modified timestamp as a tooltip string: the date plus its
+ * relative delta (e.g. "10/8/2026 — 5 days ago").
  */
 export function formatFlyoverInfo(entry: FileEntry): string {
   const fmt = (ms: number) => ms
     ? `${new Date(ms).toLocaleDateString()} — ${formatDaysDisplay(getDaysFromToday(ms))}`
     : 'Unknown';
-  return `Created: ${fmt(entry.createdTime)}\nModified: ${fmt(entry.modifiedTime)}`;
+  return `Modified: ${fmt(entry.modifiedTime)}`;
 }

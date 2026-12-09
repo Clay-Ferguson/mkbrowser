@@ -10,8 +10,8 @@ import { useAS } from '../src/store/core';
 import { setSearchOutcome, removeSearchResult, clearSearchResults, setSearchColumnSort } from '../src/store/search';
 import type { SearchDefinition, SortKey } from '../src/shared/shared';
 
-const r = (relativePath: string, modifiedTime?: number, createdTime?: number) =>
-  ({ relativePath, modifiedTime, createdTime });
+const r = (relativePath: string, modifiedTime?: number) =>
+  ({ relativePath, modifiedTime });
 
 const order = (items: ReturnType<typeof r>[], ...args: Parameters<typeof compareSearchResults>) =>
   [...items].sort(compareSearchResults(...args)).map(i => i.relativePath);
@@ -21,11 +21,6 @@ describe('compareSearchResults', () => {
     const items = [r('b.md', 200), r('a.md', 100), r('c.md', 300)];
     expect(order(items, 'modified-time', 'desc')).toEqual(['c.md', 'b.md', 'a.md']);
     expect(order(items, 'modified-time', 'asc')).toEqual(['a.md', 'b.md', 'c.md']);
-  });
-
-  it('sorts by creation time', () => {
-    const items = [r('a.md', 0, 300), r('b.md', 0, 100)];
-    expect(order(items, 'created-time', 'asc')).toEqual(['b.md', 'a.md']);
   });
 
   it('treats a missing timestamp as oldest', () => {
@@ -614,8 +609,7 @@ describe('recentFilesSearchDefinition', () => {
 
 describe('formatOrderValue', () => {
   const t = new Date(2026, 0, 15, 9, 30).getTime();
-  const t2 = new Date(2026, 5, 1, 16, 5).getTime();
-  const res = { relativePath: 'notes/2026/todo.md', modifiedTime: t, createdTime: t2 };
+  const res = { relativePath: 'notes/2026/todo.md', modifiedTime: t };
 
   it('shows the base name for a file-name sort', () => {
     expect(formatOrderValue(res, 'file-name')).toBe('todo.md');
@@ -623,14 +617,12 @@ describe('formatOrderValue', () => {
     expect(formatOrderValue({ relativePath: 'top.md' }, 'file-name')).toBe('top.md');
   });
 
-  it('shows the sorted-by timestamp for time sorts', () => {
+  it('shows the modified timestamp for a modified-time sort', () => {
     expect(formatOrderValue(res, 'modified-time')).toBe('2026-01-15 09:30 AM');
-    expect(formatOrderValue(res, 'created-time')).toBe('2026-06-01 04:05 PM');
   });
 
-  it('shows just the date for time sorts when showTimes is off', () => {
+  it('shows just the date for a modified-time sort when showTimes is off', () => {
     expect(formatOrderValue(res, 'modified-time', false)).toBe('2026-01-15');
-    expect(formatOrderValue(res, 'created-time', false)).toBe('2026-06-01');
     expect(formatOrderValue({ relativePath: 'x.md' }, 'modified-time', false)).toBe('—');
     expect(formatOrderValue({ ...res, sortLabel: '2026-03-01 10:00 AM' }, 'custom', false)).toBe('2026-03-01 10:00 AM');
   });
@@ -641,7 +633,7 @@ describe('formatOrderValue', () => {
 
   it('is never blank: a missing value shows as an em dash', () => {
     expect(formatOrderValue({ relativePath: 'x.md' }, 'modified-time')).toBe('—');
-    expect(formatOrderValue({ relativePath: 'x.md', createdTime: 0 }, 'created-time')).toBe('—');
+    expect(formatOrderValue({ relativePath: 'x.md', modifiedTime: 0 }, 'modified-time')).toBe('—');
     expect(formatOrderValue({ relativePath: 'x.md' }, 'custom')).toBe('—');
     expect(formatOrderValue({ relativePath: 'x.md', sortLabel: '' }, 'custom')).toBe('—');
   });

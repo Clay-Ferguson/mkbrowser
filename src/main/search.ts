@@ -115,7 +115,6 @@ export interface SearchResult {
   relativePath: string;
   matchCount: number;
   modifiedTime?: number;
-  createdTime?: number;
   /** Set (in a contents+names search only) when this file matched on its NAME, meaning its
    * contents were never read — so matchCount counts occurrences within the file
    * name, not within the body. */
@@ -196,10 +195,6 @@ function createGetFile(content: string, filePath?: string, stat?: Partial<StatTi
         return content;
       case 'size':
         return stat?.size;
-      case 'created':
-        // 0 means the filesystem doesn't record creation times (e.g. some
-        // network/virtual mounts), so there is no value rather than 1970.
-        return !stat?.birthtimeMs ? undefined : Math.round(stat.birthtimeMs);
       case 'modified':
         return stat?.mtimeMs === undefined ? undefined : Math.round(stat.mtimeMs);
       case 'name':
@@ -324,9 +319,9 @@ const SORT_LABEL_MISSING_PART = '(none)';
 
 /**
  * Display text for a sort key, shown whole in the results' Custom column.
- * Numbers that came from `ts()`, `f.created` or `f.modified` (listed in `dates`)
+ * Numbers that came from `ts()` or `f.modified` (listed in `dates`)
  * are shown as dates (`YYYY-MM-DD`, plus ` hh:mm AM/PM` when the time is not
- * midnight — the same format the built-in time sorts show); other values as-is.
+ * midnight — the same format the built-in modified-time sort shows); other values as-is.
  * An array key's parts are joined with ` — `, a missing part shown as `(none)`
  * so it can't be mistaken for the separator; a key with no value at all is `—`.
  *
@@ -444,10 +439,10 @@ export const MOST_RECENT_LIMIT = 500;
  */
 export const SEARCH_RESULT_LIMIT = 500;
 
-/** Modified/created timestamps (ms) plus byte size captured from a single stat()
+/** Modified timestamp (ms) plus byte size captured from a single stat()
  * call. `size` lets the content-read path enforce MAX_SEARCH_FILE_BYTES while
  * reusing an already-captured stat instead of issuing a second one. */
-type StatTimes = { mtimeMs: number; birthtimeMs: number; size: number };
+type StatTimes = { mtimeMs: number; size: number };
 
 /** A file path paired with the stat times captured for it. */
 type StatEntry = { path: string } & StatTimes;
@@ -467,7 +462,7 @@ async function statEntries(filePaths: string[], signal?: AbortSignal): Promise<S
       signal?.throwIfAborted();
       try {
         const stat = await fs.promises.stat(fp);
-        return { path: fp, mtimeMs: stat.mtimeMs, birthtimeMs: stat.birthtimeMs, size: stat.size };
+        return { path: fp, mtimeMs: stat.mtimeMs, size: stat.size };
       } catch (err) {
         // Expected: file may have vanished or be inaccessible. Skip it (it just
         // won't be considered for the most-recent set), but log for traceability.
@@ -506,13 +501,11 @@ async function buildResult(
   const result: SearchResult = { path: entryPath, relativePath, matchCount };
   if (cachedStat) {
     result.modifiedTime = cachedStat.mtimeMs;
-    result.createdTime = cachedStat.birthtimeMs;
     return result;
   }
   try {
     const stat = await fs.promises.stat(entryPath);
     result.modifiedTime = stat.mtimeMs;
-    result.createdTime = stat.birthtimeMs;
   } catch (err) {
     // Expected: stat may fail (file vanished/inaccessible). The entry still
     // appears in results without time metadata; log so it's not invisible.
@@ -529,16 +522,16 @@ async function buildResult(
  * with the same size bound as the content search; anything else — folders, other
  * file types, or an unreadable or oversized file — is evaluated against no
  * content, so `p.x` is simply undefined there. Every file is stat'd (for `f.size`
- * etc.); a folder reuses the result's times and has no size.
+ * etc.); a folder reuses the result's modified time and has no size.
  */
 async function readSortKeySource(result: SearchResult): Promise<{ content: string; stat?: Partial<StatTimes> }> {
   if (result.isDirectory) {
-    return { content: '', stat: { mtimeMs: result.modifiedTime, birthtimeMs: result.createdTime } };
+    return { content: '', stat: { mtimeMs: result.modifiedTime } };
   }
   let stat: StatTimes | undefined;
   try {
     const s = await fs.promises.stat(result.path);
-    stat = { mtimeMs: s.mtimeMs, birthtimeMs: s.birthtimeMs, size: s.size };
+    stat = { mtimeMs: s.mtimeMs, size: s.size };
   } catch (err) {
     logger.debug('search: failed to stat file for custom sort', result.path, err);
     return { content: '' };
@@ -955,7 +948,7 @@ export async function searchFolderWithTotal(
           if (!resultStat) {
             try {
               const stat = await fs.promises.stat(filePath);
-              resultStat = { mtimeMs: stat.mtimeMs, birthtimeMs: stat.birthtimeMs, size: stat.size };
+              resultStat = { mtimeMs: stat.mtimeMs, size: stat.size };
             } catch (err) {
               logger.debug('search: failed to stat image', filePath, err);
             }
@@ -964,7 +957,7 @@ export async function searchFolderWithTotal(
           try {
             if (!resultStat) {
               const stat = await fs.promises.stat(filePath);
-              resultStat = { mtimeMs: stat.mtimeMs, birthtimeMs: stat.birthtimeMs, size: stat.size };
+              resultStat = { mtimeMs: stat.mtimeMs, size: stat.size };
             }
             // Bound the per-file read so a pathological file can't memory-spike
             // or crash the main process; skip it the same way as an unreadable

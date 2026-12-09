@@ -14,7 +14,6 @@ import { splitFrontMatter } from './frontMatterUtil';
 interface SortableSearchResult {
   relativePath: string;
   modifiedTime?: number;
-  createdTime?: number;
   sortKey?: SortKey;
 }
 
@@ -62,8 +61,8 @@ function compareSortKeys(a: SortKey | undefined, b: SortKey | undefined, sign: n
  * that are kept are the ones the chosen order puts first, and the results view
  * sorts with it for display.
  *
- * File-name order compares base names, ignoring case. Time order treats a
- * missing timestamp as 0 (oldest). Custom order compares each result's
+ * File-name order compares base names, ignoring case. Modified-time order
+ * treats a missing timestamp as 0 (oldest). Custom order compares each result's
  * `sortKey` (see compareSortKeys), keeping results with no value last in
  * either direction. Ties fall back to the relative path, so the
  * order — and therefore which results survive the cap — is deterministic.
@@ -82,8 +81,6 @@ export function compareSearchResults(
     let cmp: number;
     if (sortBy === 'file-name') {
       cmp = baseName(a.relativePath).localeCompare(baseName(b.relativePath), undefined, { sensitivity: 'base' });
-    } else if (sortBy === 'created-time') {
-      cmp = (a.createdTime || 0) - (b.createdTime || 0);
     } else {
       cmp = (a.modifiedTime || 0) - (b.modifiedTime || 0);
     }
@@ -95,15 +92,14 @@ export function compareSearchResults(
 const NO_ORDER_VALUE = '—';
 
 /**
- * The text of a search result's sort-value column (headed Created, Modified,
- * Name or Custom): the value the results were
+ * The text of a search result's sort-value column (headed Modified, Name or
+ * Custom): the value the results were
  * sorted by, so the column is never blank. File-name order shows the base name
- * (what compareSearchResults compares), time orders show the timestamp, and
- * custom order shows the expression's formatted value. A time order shows just
- * the date (`YYYY-MM-DD`) unless `showTimes` (the showFileTimesInSearch
- * setting) is on. A missing value (a stat
- * that failed, a filesystem with no creation time, or a custom expression with
- * no result) shows as an em dash.
+ * (what compareSearchResults compares), modified-time order shows the
+ * timestamp, and custom order shows the expression's formatted value. A
+ * modified time shows just the date (`YYYY-MM-DD`) unless `showTimes` (the
+ * showFileTimesInSearch setting) is on. A missing value (a stat that failed,
+ * or a custom expression with no result) shows as an em dash.
  *
  * See: (USER_GUIDE.md#search-results)
  */
@@ -118,8 +114,6 @@ export function formatOrderValue(
       return result.sortLabel || NO_ORDER_VALUE;
     case 'file-name':
       return baseName(result.relativePath);
-    case 'created-time':
-      return result.createdTime ? formatTime(result.createdTime) : NO_ORDER_VALUE;
     case 'modified-time':
       return result.modifiedTime ? formatTime(result.modifiedTime) : NO_ORDER_VALUE;
   }

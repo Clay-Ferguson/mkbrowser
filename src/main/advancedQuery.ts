@@ -104,7 +104,7 @@ const BOOTSTRAP = `
   def('future', (ts, days) => call('future', Number(ts), days === undefined ? undefined : Number(days)));
   def('today', (ts) => call('today', Number(ts)));
   // ts: date string -> ms timestamp (local time). A number is already a
-  // timestamp (e.g. f.created) and a Date gives its time, so ts(f.created) works.
+  // timestamp (e.g. f.modified) and a Date gives its time, so ts(f.modified) works.
   // A missing value (undefined/null) is NaN, the "no date" sentinel.
   def('ts', (v) => (v === undefined || v === null ? NaN
     : call('ts', typeof v === 'number' ? v : v instanceof Date ? v.getTime() : String(v))));
@@ -120,7 +120,7 @@ const BOOTSTRAP = `
       return typeof v === 'string' ? JSON.parse(v) : v;
     },
   }));
-  // f: the file itself — f.content, f.size, f.created, f.modified, f.name,
+  // f: the file itself — f.content, f.size, f.modified, f.name,
   // f.path, f.ext. Every value is a primitive (string, number or undefined),
   // so it arrives as-is with no JSON round-trip.
   def('f', new Proxy(Object.create(null), {
@@ -342,7 +342,7 @@ export function compileAdvancedQuery(queryStr: string): (host: AdvancedQueryHost
 /** One file's evaluated custom sort expression. */
 export interface SortKeyResult {
   key: SortKey;
-  /** Every finite timestamp `ts()`, `f.created` or `f.modified` returned during the evaluation, so callers
+  /** Every finite timestamp `ts()` or `f.modified` returned during the evaluation, so callers
    * can tell which numbers in `key` are dates (for display). */
   dates: Set<number>;
 }
@@ -368,10 +368,10 @@ export function compileSortKeyExpression(exprStr: string): (host: AdvancedQueryH
       if (Number.isFinite(t)) dates.add(t);
       return t;
     };
-    // f.created / f.modified are timestamps too, so label them as dates.
+    // f.modified is a timestamp too, so label it as a date.
     const getFile = (name: string): unknown => {
       const v = h.getFile(name);
-      if ((name === 'created' || name === 'modified') && typeof v === 'number' && Number.isFinite(v)) dates.add(v);
+      if (name === 'modified' && typeof v === 'number' && Number.isFinite(v)) dates.add(v);
       return v;
     };
     const value = run({ ...h, ts, getFile });

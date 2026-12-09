@@ -18,7 +18,6 @@ const SEARCH_CHECKBOX_CLASS = `${DLG_CHECK_RADIO_BASE} text-blue-500 rounded dis
 /** What each Direction option means for the chosen Sort By. */
 const SORT_DIRECTION_HINTS: Record<SearchSortBy, { desc: string; asc: string }> = {
   'modified-time': { desc: 'newest first', asc: 'oldest first' },
-  'created-time': { desc: 'newest first', asc: 'oldest first' },
   'file-name': { desc: 'Z–A', asc: 'A–Z' },
   custom: { desc: 'largest / latest first', asc: 'smallest / earliest first' },
 };
@@ -444,7 +443,6 @@ function SearchDialog({ onSearch, onSave, onCancel, onRenameSearchDefinition, on
                       className={`${DLG_INPUT_CLASS_BASE} border-slate-600 focus:border-blue-500`}
                     >
                       <option value="modified-time">File Modification Time</option>
-                      <option value="created-time">File Creation Time</option>
                       <option value="file-name">File Name</option>
                       <option value="custom">Custom</option>
                     </select>
