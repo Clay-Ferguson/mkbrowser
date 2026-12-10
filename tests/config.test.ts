@@ -30,6 +30,7 @@ vi.mock('../src/store', () => ({
     contentWidth: 'medium',
     bookmarks: [],
     calendarItemsFolder: '',
+    journalFolder: '',
     indexTreeWidth: 'narrow',
     showPropsInEditor: true,
   },

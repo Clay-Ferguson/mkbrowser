@@ -82,6 +82,7 @@ describe('parseConfigYaml — top-level shape', () => {
         contentWidth: 'wide',
         bookmarks: [{ path: '/a', name: 'A' }],
         calendarItemsFolder: '',
+        journalFolder: '/home/me/journal',
       },
     };
     const cfg = parseConfigYaml(valid);

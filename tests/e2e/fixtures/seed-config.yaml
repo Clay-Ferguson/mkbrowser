@@ -66,6 +66,7 @@ settings:
   contentWidth: medium
   bookmarks: []
   calendarItemsFolder: ''
+  journalFolder: ''
   showPropsInEditor: false
 aiEnabled: false
 agenticMode: false

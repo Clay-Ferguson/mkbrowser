@@ -52,7 +52,11 @@ test.describe('Private: Browse File', () => {
 
     cleanupScreenshots(screenshotDir);
     cleanupTestDataFiles();
-    await resetSettings(mainWindow);
+    // The Expanded Editor preference must start OFF: single-file mode is supposed
+    // to maximize its editor via a prop without ever writing that preference, and
+    // the checkmark assertions below (and Phase 5) prove it by finding it still
+    // off. resetSettings() defaults it ON, which would make them fail regardless.
+    await resetSettings(mainWindow, { expandedEditor: false });
 
     // --- Seed on disk ------------------------------------------------------
     // The file we will browse on its own, plus a sibling that must stay hidden

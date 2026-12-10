@@ -86,6 +86,14 @@ export function useContentLoader({
   // reads back as '', which is content like any other.
   const hasContent = item?.content !== undefined;
   const content = item?.content ?? '';
+  // An edit buffer already in the store (seeded by a pending edit such as the
+  // journal button's, or live edits migrated by a rename) is what the editor
+  // shows, so it needn't wait for the file content either. Without this the
+  // editor mounts on the first render, is swapped for "Loading..." once the read
+  // starts, and remounts after — and the brief first mount can consume a
+  // one-shot goToLine, leaving the real editor's cursor at the top.
+  // See: (USER_GUIDE.md#journal)
+  const hasEditBuffer = item?.editContent !== undefined;
 
   return {
     // Derived against the cache rather than reported raw, because a read that
@@ -97,7 +105,7 @@ export function useContentLoader({
     // Content in hand means there is nothing to wait for, whoever fetched it.
     // Untreated, this stranded *empty* files on "Loading..." forever: callers
     // test `loading && !content`, where '' is indistinguishable from unloaded.
-    loading: loading && !hasContent,
+    loading: loading && !hasContent && !hasEditBuffer,
     content,
   };
 }

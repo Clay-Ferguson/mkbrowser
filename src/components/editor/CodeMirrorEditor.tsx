@@ -330,9 +330,30 @@ function createEditorHandle(
 }
 
 /**
+ * Moves the cursor to the start of 1-based line `goToLine` and scrolls it into view. A line
+ * past the last one (e.g. GO_TO_DOC_END) means the very end of the document instead.
+ * Module-level so the try/catch doesn't make the React Compiler bail out on the component.
+ * Returns true when the cursor was placed.
+ */
+function applyGoToLine(view: EditorView, goToLine: number): boolean {
+  try {
+    const doc = view.state.doc;
+    const anchor = goToLine > doc.lines ? doc.length : doc.line(goToLine).from;
+    view.dispatch({
+      selection: { anchor, head: anchor },
+      scrollIntoView: true,
+    });
+    return true;
+  } catch (err) {
+    logger.error('Failed to scroll to line:', err);
+    return false;
+  }
+}
+
+/**
  * Post-mount focus/scroll behavior, run once CodeMirror has finished its initial layout
- * (the animation frame after construction — see the mount effect). Module-level (not compiled by the React Compiler): the try/catch
- * around the goToLine dispatch would make the compiler bail out on the whole component.
+ * (the animation frame after construction — see the mount effect). Module-level (not compiled
+ * by the React Compiler), like applyGoToLine.
  */
 function applyPostMountFocus(
   view: EditorView,
@@ -341,22 +362,8 @@ function applyPostMountFocus(
 ): void {
   // If goToLine is specified, scroll to that line and position cursor
   if (cfg.goToLine && cfg.goToLine > 0) {
-    try {
-      const doc = view.state.doc;
-      // Ensure line number is within bounds (1-based)
-      const targetLine = Math.min(cfg.goToLine, doc.lines);
-      const line = doc.line(targetLine);
-
-      view.dispatch({
-        selection: { anchor: line.from, head: line.from },
-        scrollIntoView: true,
-      });
-
-      // Notify parent that goToLine has been processed
-      onGoToLineComplete?.();
-    } catch (err) {
-      logger.error('Failed to scroll to line:', err);
-    }
+    // Notify parent that goToLine has been processed
+    if (applyGoToLine(view, cfg.goToLine)) onGoToLineComplete?.();
   } else if (!cfg.showPropsInEditor) {
     // Transaction filters don't run on the initial state, so the cursor would
     // otherwise default to position 0 (inside the hidden front matter). Nudge it
@@ -928,6 +935,22 @@ function CodeMirrorEditor({ ref, value, onChange, placeholder, language = 'text'
     view.focus();
     goToPositionCompleteEvent();
   }, [goToPosition]);
+
+  // Apply a goToLine that arrives while the editor is already mounted — e.g. the journal
+  // button on a file that is already being edited (See: (USER_GUIDE.md#journal)). The
+  // mount-time value is handled by applyPostMountFocus once layout is measured, so only a
+  // value that differs from the last one seen is applied here.
+  const lastGoToLineRef = useRef(goToLine);
+  useEffect(() => {
+    const view = viewRef.current;
+    if (goToLine === lastGoToLineRef.current) return;
+    lastGoToLineRef.current = goToLine;
+    if (view === null || !goToLine || goToLine <= 0) return;
+    if (applyGoToLine(view, goToLine)) {
+      view.focus();
+      goToLineCompleteEvent();
+    }
+  }, [goToLine]);
 
   // Update font size when settings change
   useEffect(() => {

@@ -167,6 +167,7 @@ MkBrowser is a file explorer and Markdown editor that helps you manage Markdown 
   * [Appearance](#appearance)
   * [Files to Ignore](#files-to-ignore)
   * [Calendar Folder](#calendar-folder)
+  * [Journal Folder](#journal-folder)
 * [Image Viewer and EXIF Metadata](#image-viewer-and-exif-metadata)
   * [Editing EXIF Data](#editing-exif-data)
   * [ExifTool Requirement](#exiftool-requirement)
@@ -183,6 +184,7 @@ MkBrowser is a file explorer and Markdown editor that helps you manage Markdown 
   * [Jumping to a Date from a File](#jumping-to-a-date-from-a-file)
   * [What Gets Scanned](#what-gets-scanned-1)
   * [Recurring Events](#recurring-events)
+* [Journal](#journal)
 <!-- /TOC -->
 
 # Tab Bar
@@ -190,6 +192,8 @@ MkBrowser is a file explorer and Markdown editor that helps you manage Markdown 
 MkBrowser uses a tab bar at the top of the window to switch between views: **Browse**, **AI Chat**, **Search**, **Analysis**, **Graph**, **Settings**, **AI Settings**, **AI Models**, **AI Personas**, **Types**, **Tags**, **Calendar**, and **Help**. The Browse tab is always present. The others appear only when they are active (e.g. Search appears after you run a search; AI Chat appears when you navigate into an AI conversation folder).
 
 Every tab except Browse and AI Chat has an **×** button next to its label. Clicking it closes the tab and returns you to the Browse view. Closing a tab also discards its associated state (e.g. closing Search clears the results; closing Analysis clears the analysis data). The AI Chat tab has no **×**: it follows the folder you are browsing, and goes away when you leave the conversation.
+
+At the right end of the tab bar, always visible, are the **Journal** button (a clock icon — see [Journal](#journal)), the **System menu** button, the **Back** / **Forward** buttons, and (when you are in a subfolder) **Up Level**.
 
 # Browsing and Editing
 
@@ -2081,6 +2085,10 @@ Entries are matched by name anywhere in the tree — you do not need to specify 
 
 Enter the absolute path to the folder where new calendar item files are created when you click or drag across an empty slot in the Calendar view (see [Creating Calendar Entries](#creating-calendar-entries)). This setting is required for that: while it is empty, clicking a slot shows a message asking you to set it, and no file is created.
 
+## Journal Folder
+
+Enter the absolute path to the folder that holds your daily journal files. The **Journal** button in the tab bar opens (and creates, when needed) today's journal file in this folder — see [Journal](#journal). The folder must already exist; while this setting is empty or points at a missing folder, the Journal button shows a message instead.
+
 # Image Viewer and EXIF Metadata
 
 Clicking any image file in the Browse view expands it and shows an inline preview. An **EXIF** button appears on the image card (both in the expanded view and in the collapsed row). Clicking it opens the EXIF dialog, which displays all embedded metadata read from the image file, grouped by category:
@@ -2234,4 +2242,28 @@ rrule:
   count: 10            # max number of occurrences (exclusive with until)
 ---
 My Calendar event.
+```
+
+# Journal
+
+MkBrowser makes it easy to keep a running journal of your day: click the **Journal** button (the clock icon at the right end of the tab bar, left of the System menu), type a note, and save.
+
+Clicking **Journal**, from any tab:
+
+1. Switches to the Browse view, showing your [Journal Folder](#journal-folder). If that folder is outside the folder you are currently browsing, it becomes the new root folder (just like opening a [Recent Folder](#recent-folders) outside the current root).
+2. Opens today's journal file, named `YYYY-MM-DD--Journal.md` (for example `2026-12-10--Journal.md`), in the Markdown editor. If the file doesn't exist yet it is created.
+3. Adds a new line with the current time, such as `03:07 PM: `, at the end of the file, and places the cursor right after it, so you can start typing immediately. If the file already has content, a `---` line is added above the new time line, which renders as a horizontal rule between entries.
+
+The time line is not saved until you save the file (**Ctrl+S** or the **Save** button). Because the editor already contains a change (the new time line), **Escape** does not close it; click **Cancel** (or press **Ctrl+Q**) to close it without saving.
+
+If today's journal is already open in the editor when you click **Journal**, nothing is added: MkBrowser just takes you to it and puts the cursor at the end, leaving any unsaved text as it is.
+
+A day's journal file builds up like this:
+
+```markdown
+09:15 AM: Started on the quarterly report.
+
+---
+
+01:40 PM: Met with the design team about the new layout.
 ```

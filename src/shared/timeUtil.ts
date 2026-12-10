@@ -425,6 +425,19 @@ export function formatDateYmd(ms: number): string {
 }
 
 /**
+ * Formats a timestamp as just its local time, `hh:mm AM/PM` (12-hour, hours
+ * zero-padded, no seconds) — the app's standard time format.
+ *
+ * See: (USER_GUIDE.md#journal)
+ */
+export function formatTime12(ms: number): string {
+  const d = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const hours = d.getHours();
+  return `${pad(hours % 12 || 12)}:${pad(d.getMinutes())} ${hours < 12 ? 'AM' : 'PM'}`;
+}
+
+/**
  * Formats a timestamp as a local `YYYY-MM-DD hh:mm AM/PM` (12-hour, zero-padded
  * so values line up in a monospace column). With `omitMidnightTime`, a time of
  * exactly 00:00 is left off and just the date is returned — for values that are
@@ -434,26 +447,13 @@ export function formatDateYmd(ms: number): string {
  */
 export function formatDateTime12(ms: number, omitMidnightTime = false): string {
   const d = new Date(ms);
-  const pad = (n: number) => String(n).padStart(2, '0');
   const date = formatDateYmd(ms);
-  const hours = d.getHours();
-  const minutes = d.getMinutes();
-  if (omitMidnightTime && hours === 0 && minutes === 0) return date;
-  return `${date} ${pad(hours % 12 || 12)}:${pad(minutes)} ${hours < 12 ? 'AM' : 'PM'}`;
+  if (omitMidnightTime && d.getHours() === 0 && d.getMinutes() === 0) return date;
+  return `${date} ${formatTime12(ms)}`;
 }
 
 /** Returns the current date/time formatted as `MM/DD/YY HH:MM AM/PM`. */
 export function formatTimestamp(): string {
-  const now = new Date();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  const year = String(now.getFullYear()).slice(-2);
-  let hours = now.getHours();
-  const ampm = hours >= 12 ? 'PM' : 'AM';
-  hours = hours % 12;
-  if (hours === 0) hours = 12;
-  const hoursStr = String(hours).padStart(2, '0');
-  const minutes = String(now.getMinutes()).padStart(2, '0');
-  return `${month}/${day}/${year} ${hoursStr}:${minutes} ${ampm}`;
+  return `${formatDate()} ${formatTime12(Date.now())}`;
 }
 

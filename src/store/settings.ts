@@ -27,6 +27,8 @@ export interface SettingsSlice {
   setIgnoredPaths: (ignoredPaths: string) => void;
   setContentWidth: (contentWidth: ContentWidth) => void;
   setCalendarItemsFolder: (calendarItemsFolder: string) => void;
+  // Settings → Journal Folder. See: (USER_GUIDE.md#journal)
+  setJournalFolder: (journalFolder: string) => void;
   setIndexTreeWidth: (indexTreeWidth: IndexTreeWidth) => void;
   setImageSize: (imageSize: ImageSize) => void;
   // Thesaurus on/off ("Editing actions" menu on the edit toolbar). See: (USER_GUIDE.md#thesaurus)
@@ -99,6 +101,14 @@ export function createSettingsSlice(set: StoreSet, get: StoreGet): SettingsSlice
      */
     setCalendarItemsFolder: (calendarItemsFolder) =>
       patchSettings('calendarItemsFolder', calendarItemsFolder),
+
+    /**
+     * Update the journal folder setting (where the daily journal files live).
+     *
+     * See: (USER_GUIDE.md#journal)
+     */
+    setJournalFolder: (journalFolder) =>
+      patchSettings('journalFolder', journalFolder),
 
     /**
      * Update the index tree width setting.
@@ -249,6 +259,10 @@ export function setContentWidth(contentWidth: ContentWidth): void {
 
 export function setCalendarItemsFolder(calendarItemsFolder: string): void {
   getState().setCalendarItemsFolder(calendarItemsFolder);
+}
+
+export function setJournalFolder(journalFolder: string): void {
+  getState().setJournalFolder(journalFolder);
 }
 
 export function setIndexTreeWidth(indexTreeWidth: IndexTreeWidth): void {

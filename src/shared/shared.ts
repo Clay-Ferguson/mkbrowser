@@ -242,6 +242,13 @@ export interface AppSettings {
    */
   calendarItemsFolder: string;
   /**
+   * Folder holding the daily journal files (`YYYY-MM-DD--Journal.md`) opened by the tab
+   * bar's journal button. Empty = not set.
+   *
+   * See: (USER_GUIDE.md#journal)
+   */
+  journalFolder: string;
+  /**
    * Folder tree sidebar visibility and width.
    *
    * See: (index_tree.md#toolbar-and-width)

@@ -1,9 +1,10 @@
 // The app's tab bar. See: (application_tabs.md#tab-navigation)
 import { useRef, useState } from 'react';
-import { ArrowLeftIcon, ArrowRightIcon, Bars3Icon, XMarkIcon } from '@heroicons/react/24/outline';
+import { ArrowLeftIcon, ArrowRightIcon, Bars3Icon, ClockIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { showTab, hideTab, setCurrentView, useAS, setCurrentPath, setHighlightItem, setPendingScrollToFile, setFolderGraph, setFolderAnalysis, clearSearchResults, goBack, goForward, canGoBack, canGoForward, type AppView } from '../store';
 import { isAiThreadByEntries } from '../shared/ai/aiPatterns';
 import { getParentPath, isPathInside } from '../renderer/pathUtil';
+import { openJournal } from '../renderer/journal';
 import appLogo from '../../public/icon-256.png';
 import FilePopupMenu from './menus/FilePopupMenu';
 import SystemPopupMenu from './menus/SystemPopupMenu';
@@ -44,8 +45,8 @@ const allTabs: TabConfig[] = [
 ];
 
 /**
- * Top navigation bar showing the app logo (file menu), view tabs, system menu,
- * Back/Forward buttons for the session's file-view history, and an "Up Level"
+ * Top navigation bar showing the app logo (file menu), view tabs, the journal
+ * button, system menu, Back/Forward buttons for the session's file-view history, and an "Up Level"
  * button when browsing below the root folder.
  *
  * Tab visibility is driven by store state. Some tabs are shown explicitly
@@ -59,6 +60,7 @@ const allTabs: TabConfig[] = [
  * See: (USER_GUIDE.md#tab-bar)
  * See: (USER_GUIDE.md#recent-folders)
  * See: (USER_GUIDE.md#up-level)
+ * See: (USER_GUIDE.md#journal)
  */
 function AppTabButtons({ onSelectFolder, onQuit, recentFolders, onOpenRecentFolder }: AppTabButtonsProps) {
   const currentView = useAS(s => s.currentView);
@@ -220,6 +222,17 @@ function AppTabButtons({ onSelectFolder, onQuit, recentFolders, onOpenRecentFold
         })}
       </div>
       <div className="ml-auto flex items-center gap-2">
+        {/* Opens today's journal with a new time-stamped line. See: (USER_GUIDE.md#journal) */}
+        <button
+          type="button"
+          onClick={() => void openJournal()}
+          className={BUTTON_CLASS_TB_NORMAL}
+          aria-label="Journal"
+          title="Journal: add a time-stamped entry to today's journal"
+          data-testid="journal-button"
+        >
+          <ClockIcon className="w-5 h-5" />
+        </button>
         <button
           ref={systemMenuRef}
           type="button"

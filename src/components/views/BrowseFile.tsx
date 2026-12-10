@@ -17,7 +17,7 @@ import {
   clearPendingScrollToHeadingSlug,
   navigateToBrowserPath,
   setCurrentPath,
-  setItemEditing,
+  startPendingEdit,
   useAS,
 } from '../../store';
 import { isImageEntry, isImageFile, isTextFile, isPdfFile } from '../../shared/fileTypes';
@@ -153,7 +153,7 @@ function BrowseFile() {
   useEffect(() => {
     if (!pendingEditFile || entryPath !== pendingEditFile) return;
     // An object file switches the editor to Show Properties (see editingPatch); persist that.
-    if (setItemEditing(pendingEditFile, true)) saveSettings();
+    if (startPendingEdit(pendingEditFile)) saveSettings();
     clearPendingEditFile();
   }, [pendingEditFile, entryPath]);
 

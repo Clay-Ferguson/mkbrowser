@@ -2,7 +2,7 @@ import { useEffect, useRef, type RefObject, type UIEvent } from 'react';
 import {
   useAS,
   useIsActiveView,
-  setItemEditing,
+  startPendingEdit,
   setItemExpanded,
   clearPendingEditFile,
   clearPendingExpandFile,
@@ -146,7 +146,7 @@ export function usePendingBrowseIntents(mainContainerRef: RefObject<HTMLElement 
       if (useAS.getState().items.has(pendingEditFile)) {
         setItemExpanded(pendingEditFile, true);
         // An object file switches the editor to Show Properties (see editingPatch); persist that.
-        if (setItemEditing(pendingEditFile, true)) saveSettings();
+        if (startPendingEdit(pendingEditFile)) saveSettings();
         clearPendingEditFile();
       } else if (!affectsBrowseListing(getParentPath(pendingEditFile), currentPath)) {
         clearPendingEditFile();

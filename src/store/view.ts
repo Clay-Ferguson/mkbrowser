@@ -1,4 +1,4 @@
-import type { AppState, AppView, BrowseFileMode, FolderAnalysisState, FolderGraphLink, FolderGraphState, LinkIdMismatch, AppMessage } from '../shared/types';
+import type { AppState, AppView, BrowseFileMode, FolderAnalysisState, FolderGraphLink, FolderGraphState, LinkIdMismatch, AppMessage, PendingEditOptions } from '../shared/types';
 import { getState, useAS } from './core';
 import type { StoreSet, StoreGet } from './core';
 import { withItemExpanded, withSelectionsCleared } from './items';
@@ -31,7 +31,7 @@ export interface ViewSlice {
   setPendingScrollToFile: (fileName: string) => void;
   setPendingScrollToHeadingSlug: (slug: string) => void;
   clearPendingScrollToHeadingSlug: () => void;
-  setPendingEditFile: (filePath: string, view?: AppView) => void;
+  setPendingEditFile: (filePath: string, view?: AppView, options?: PendingEditOptions) => void;
   clearPendingEditFile: () => void;
   setPendingExpandFile: (filePath: string) => void;
   clearPendingExpandFile: () => void;
@@ -240,15 +240,16 @@ export function createViewSlice(set: StoreSet, get: StoreGet): ViewSlice {
      * Set a file to start editing after navigation completes.
      * @param filePath - The full path of the file to edit
      * @param view - Which view should consume the pending edit (defaults to 'browser')
+     * @param options - Optional seeded buffer / cursor line (see PendingEditOptions)
      */
-    setPendingEditFile: (filePath, view) =>
-      set({ pendingEditFile: filePath, pendingEditView: view ?? 'browser' }),
+    setPendingEditFile: (filePath, view, options) =>
+      set({ pendingEditFile: filePath, pendingEditView: view ?? 'browser', pendingEditOptions: options ?? null }),
 
     /** Clear the pending edit file (call after editing starts). */
     clearPendingEditFile: () => {
       const state = get();
-      if (state.pendingEditFile === null && state.pendingEditView === null) return;
-      set({ pendingEditFile: null, pendingEditView: null });
+      if (state.pendingEditFile === null && state.pendingEditView === null && state.pendingEditOptions === null) return;
+      set({ pendingEditFile: null, pendingEditView: null, pendingEditOptions: null });
     },
 
     /**
@@ -478,8 +479,26 @@ export function clearPendingScrollToHeadingSlug(): void {
   getState().clearPendingScrollToHeadingSlug();
 }
 
-export function setPendingEditFile(filePath: string, view?: AppView): void {
-  getState().setPendingEditFile(filePath, view);
+export function setPendingEditFile(filePath: string, view?: AppView, options?: PendingEditOptions): void {
+  getState().setPendingEditFile(filePath, view, options);
+}
+
+/**
+ * Starts editing `path` for the pending edit request, applying its options: a
+ * seeded `editContent` becomes the edit buffer before the editor mounts (only
+ * when the file isn't already being edited — live edits are never replaced), and
+ * `goToLine` places the cursor. Does not clear the request. Returns
+ * setItemEditing's result (true = Show Properties was turned on; persist it).
+ *
+ * See: (USER_GUIDE.md#journal)
+ */
+export function startPendingEdit(path: string): boolean {
+  const state = getState();
+  const options = state.pendingEditOptions;
+  if (options?.editContent !== undefined && !state.items.get(path)?.editing) {
+    state.setItemEditContent(path, options.editContent);
+  }
+  return getState().setItemEditing(path, true, options?.goToLine);
 }
 
 export function clearPendingEditFile(): void {

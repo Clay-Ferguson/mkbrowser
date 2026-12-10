@@ -89,7 +89,8 @@ export interface ItemData {
 
   /**
    * Line number to scroll to when editing starts (1-based).
-   * Set when initiating edit from search results with a line match.
+   * Set when initiating edit from search results with a line match, or
+   * {@link GO_TO_DOC_END} to put the cursor at the very end of the document.
    */
   goToLine?: number;
 
@@ -617,6 +618,14 @@ export interface AppState {
   pendingEditView: AppView | null;
 
   /**
+   * Extra instructions for the pending edit (null for a plain edit). Set and
+   * cleared together with pendingEditFile.
+   *
+   * See: (USER_GUIDE.md#journal)
+   */
+  pendingEditOptions: PendingEditOptions | null;
+
+  /**
    * Full file path to expand once the directory refresh that creates it has
    * finished rendering (e.g. a file pasted from the clipboard). Consumed and
    * cleared by BrowseView when the item actually exists.
@@ -963,6 +972,30 @@ function isImageFile(fileName: string): boolean {
   const ext = fileName.toLowerCase().slice(fileName.lastIndexOf('.'));
   return IMAGE_EXTENSIONS.has(ext);
 }
+
+/**
+ * Options for a pending edit request (`setPendingEditFile`).
+ *
+ * See: (USER_GUIDE.md#journal)
+ */
+export interface PendingEditOptions {
+  /**
+   * Unsaved buffer to open the editor with instead of the file's saved content.
+   * Ignored when the file is already being edited, so live edits are never replaced.
+   */
+  editContent?: string;
+  /** 1-based line to put the cursor on, or GO_TO_DOC_END for the very end. */
+  goToLine?: number;
+}
+
+/**
+ * A `goToLine` value meaning "the very end of the document": any line past the
+ * last one puts the editor's cursor after the final character (not at the start
+ * of the last line). Used by the journal button.
+ *
+ * See: (USER_GUIDE.md#journal)
+ */
+export const GO_TO_DOC_END = Number.MAX_SAFE_INTEGER;
 
 /**
  * Creates a new ItemData with default values

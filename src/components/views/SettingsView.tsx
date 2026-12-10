@@ -9,6 +9,7 @@ import {
   setIgnoredPaths,
   setContentWidth,
   setCalendarItemsFolder,
+  setJournalFolder,
   setIndexTreeWidth,
   setImageSize,
   useAS,
@@ -148,7 +149,7 @@ function DraftTextField({ value, onCommit, multiline = false, placeholder, rows,
 /**
  * General application settings page. Covers appearance (font size, content
  * width, folder tree width, image size, folders-on-top, table of contents),
- * files to ignore in searches, and calendar items folder path. Selects and checkboxes write to the store
+ * files to ignore in searches, and the calendar items and journal folder paths. Selects and checkboxes write to the store
  * immediately and call `saveSettings` to persist to disk; free-text fields
  * (`DraftTextField`) commit only on blur/Enter.
  *
@@ -205,6 +206,13 @@ function SettingsView() {
   // See: (USER_GUIDE.md#calendar-folder)
   const handleCalendarItemsFolderChange = (calendarItemsFolder: string) => {
     setCalendarItemsFolder(calendarItemsFolder);
+    saveSettings();
+  };
+
+  // The folder the tab bar's journal button opens today's journal file in.
+  // See: (USER_GUIDE.md#journal)
+  const handleJournalFolderChange = (journalFolder: string) => {
+    setJournalFolder(journalFolder);
     saveSettings();
   };
 
@@ -330,6 +338,20 @@ function SettingsView() {
               value={settings.calendarItemsFolder}
               onCommit={handleCalendarItemsFolderChange}
               placeholder="/path/to/calendar"
+              className="w-full bg-slate-700 border border-slate-600 text-slate-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono text-sm"
+            />
+
+            {/* Journal Folder Setting (shares the Calendar box). See: (USER_GUIDE.md#journal) */}
+            <h2 className="text-lg font-semibold text-slate-100 mb-2 mt-6">Journal Folder</h2>
+            <p className="text-sm text-slate-400 mb-4">
+              Folder holding your daily journal files (<span className="font-mono">YYYY-MM-DD--Journal.md</span>),
+              opened by the journal button in the tab bar.
+            </p>
+
+            <DraftTextField
+              value={settings.journalFolder}
+              onCommit={handleJournalFolderChange}
+              placeholder="/path/to/journal"
               className="w-full bg-slate-700 border border-slate-600 text-slate-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono text-sm"
             />
           </section>
