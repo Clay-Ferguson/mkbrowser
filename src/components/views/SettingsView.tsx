@@ -202,7 +202,7 @@ function SettingsView() {
   };
 
   // The folder CalendarView creates new calendar files in. See: (calendar_view.md#global-state)
-  // See: (USER_GUIDE.md#calendar-items-folder)
+  // See: (USER_GUIDE.md#calendar-folder)
   const handleCalendarItemsFolderChange = (calendarItemsFolder: string) => {
     setCalendarItemsFolder(calendarItemsFolder);
     saveSettings();
@@ -319,9 +319,9 @@ function SettingsView() {
             />
           </section>
 
-          {/* Calendar Setting */}
+          {/* Calendar Folder Setting */}
           <section className="bg-slate-800 rounded-lg border border-slate-700 p-6">
-            <h2 className="text-lg font-semibold text-slate-100 mb-2">Calendar</h2>
+            <h2 className="text-lg font-semibold text-slate-100 mb-2">Calendar Folder</h2>
             <p className="text-sm text-slate-400 mb-4">
               Folder where new calendar item files are created.
             </p>

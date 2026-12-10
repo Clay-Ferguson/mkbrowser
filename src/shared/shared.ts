@@ -238,7 +238,7 @@ export interface AppSettings {
    * Folder path where new calendar item files are created.
    *
    * See: (calendar_view.md#calendarview-component)
-   * See: (USER_GUIDE.md#calendar-items-folder)
+   * See: (USER_GUIDE.md#calendar-folder)
    */
   calendarItemsFolder: string;
   /**

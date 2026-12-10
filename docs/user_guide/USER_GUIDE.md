@@ -166,7 +166,7 @@ MkBrowser is a file explorer and Markdown editor that helps you manage Markdown 
 * [Settings](#settings)
   * [Appearance](#appearance)
   * [Files to Ignore](#files-to-ignore)
-  * [Calendar Items Folder](#calendar-items-folder)
+  * [Calendar Folder](#calendar-folder)
 * [Image Viewer and EXIF Metadata](#image-viewer-and-exif-metadata)
   * [Editing EXIF Data](#editing-exif-data)
   * [ExifTool Requirement](#exiftool-requirement)
@@ -2077,7 +2077,7 @@ dist
 
 Entries are matched by name anywhere in the tree — you do not need to specify full paths.
 
-## Calendar Items Folder
+## Calendar Folder
 
 Enter the absolute path to the folder where new calendar item files are created when you click or drag across an empty slot in the Calendar view (see [Creating Calendar Entries](#creating-calendar-entries)). This setting is required for that: while it is empty, clicking a slot shows a message asking you to set it, and no file is created.
 
@@ -2167,7 +2167,7 @@ due: 05/28/2026
 ---
 ```
 
-You can also create an entry from the calendar itself: click an empty day, or drag across a range of time in the Week or Day view. MkBrowser asks for a file name, creates the file in your [Calendar Items Folder](#calendar-items-folder) with `due` (plus `start` and `duration` for a timed range) already filled in, and opens it for editing.
+You can also create an entry from the calendar itself: click an empty day, or drag across a range of time in the Week or Day view. MkBrowser asks for a file name, creates the file in your [Calendar Folder](#calendar-folder) with `due` (plus `start` and `duration` for a timed range) already filled in, and opens it for editing.
 
 The `due` date is normally written as `MM/DD/YYYY`. Two other formats are also accepted: `M/D/YY`, where a two-digit year is read as 20YY (so `5/28/26` is May 28, 2026), and `YYYY-MM-DD` (e.g. `2026-05-28`), which many other tools write. Leading zeros are optional in all of them. A `due` value that isn't a real date in one of these formats (such as `13/45/2026` or `May 28`) is ignored, and the file won't appear on the calendar. The file's name (without the folder path) is used as the label for the calendar entry.
 

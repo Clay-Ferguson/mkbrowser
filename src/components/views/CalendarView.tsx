@@ -12,10 +12,10 @@ import { getFileName, getParentPath, joinPath } from '../../renderer/pathUtil';
 import NewCalendarFileDialog from '../dialogs/NewCalendarFileDialog';
 import { BUTTON_CLASS_LINK_AMBER } from '../../renderer/styles';
 
-// Shown when a slot is clicked with no Calendar Items Folder set: new event files have nowhere to go.
-// See: (USER_GUIDE.md#calendar-items-folder)
+// Shown when a slot is clicked with no Calendar Folder set: new event files have nowhere to go.
+// See: (USER_GUIDE.md#calendar-folder)
 const NO_CALENDAR_FOLDER_ERROR =
-  'To create calendar items, first set the Calendar Items Folder in Settings.';
+  'To create calendar items, first set the Calendar Folder in Settings.';
 
 // Logs and shows a failed calendar-file create. Module-level (not compiled by the React
 // Compiler): the conditionals would make the compiler bail out on CalendarView if they sat
@@ -176,7 +176,7 @@ export default function CalendarView() {
    * Handles a drag-select or click on an empty calendar slot. Builds the initial
    * front-matter block (`due:`, and optionally `start:` + `duration:` for timed
    * slots) and opens the new-file dialog so the user can name the event file.
-   * With no Calendar Items Folder set, it reports that instead of asking for a
+   * With no Calendar Folder set, it reports that instead of asking for a
    * name the file could never be created under.
    *
    * See: (calendar_view.md#calendarview-component)
@@ -211,7 +211,7 @@ export default function CalendarView() {
    * opens it for editing.
    *
    * See: (calendar_view.md#calendarview-component)
-   * See: (USER_GUIDE.md#calendar-items-folder)
+   * See: (USER_GUIDE.md#calendar-folder)
    */
   const handleCreateCalendarFile = (fileName: string) => {
     if (!pendingSlot) return;
