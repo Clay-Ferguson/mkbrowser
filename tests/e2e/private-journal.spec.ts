@@ -15,9 +15,10 @@ import {
  * Private E2E Test: the tab bar's journal button. See: (USER_GUIDE.md#journal)
  *
  *   1. From another tab, the button opens Browse and today's YYYY-MM-DD--Journal.md
- *      (created on the spot) in the editor, with a `hh:mm AM/PM: ` line and the cursor
- *      at the end — typing lands right after the time stamp.
- *   2. A second click on a non-empty file adds a `---` separator above the new line.
+ *      (created on the spot, holding just its `type: journal` front matter) in the
+ *      editor, with a `hh:mm AM/PM: ` line and the cursor at the end — typing lands
+ *      right after the time stamp, and no separator follows the front matter.
+ *   2. A second click on a file with an entry adds a `---` separator above the new line.
  *   3. Clicking while the journal is already open leaves the unsaved buffer alone
  *      (no second time stamp) and keeps the cursor at the end.
  *   4. A Journal Folder that doesn't exist shows the error dialog.
@@ -27,6 +28,12 @@ import {
  */
 
 const TIME = String.raw`\d{2}:\d{2} (?:AM|PM): `;
+
+/** The front matter a new journal file is created with (date as M/D/YYYY, unpadded). */
+function journalFrontMatter(): string {
+  const d = new Date();
+  return `---\ntype: journal\ndate: ${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}\n---\n`;
+}
 
 function journalFileName(): string {
   const d = new Date();
@@ -73,14 +80,17 @@ for (const expandedEditor of [false, true]) {
       await demoClick(journalButton);
       await expect(saveButton).toBeVisible({ timeout: 10000 });
       expect(fs.existsSync(filePath)).toBe(true);
-      expect(readJournal()).toBe('');
-      await expect(mainWindow.locator('.cm-content')).toHaveText(new RegExp(`^${TIME}$`));
+      const frontMatter = journalFrontMatter();
+      expect(readJournal()).toBe(frontMatter);
+      // Front matter may be hidden in the editor, so only the end is pinned down.
+      await expect(mainWindow.locator('.cm-content')).toHaveText(new RegExp(`${TIME}$`));
       await takeScreenshot(mainWindow, null, screenshotDir, step++, 'journal-opened');
 
       await mainWindow.keyboard.type('first note');
       await demoClick(saveButton);
       await expect(saveButton).toHaveCount(0, { timeout: 5000 });
-      expect(readJournal()).toMatch(new RegExp(`^${TIME}first note\\n?$`));
+      expect(readJournal().startsWith(frontMatter)).toBe(true);
+      expect(readJournal().slice(frontMatter.length)).toMatch(new RegExp(`^${TIME}first note\\n?$`));
 
       // --- 2: a non-empty file gets a separator -------------------------------
       await demoClick(journalButton);
@@ -95,7 +105,8 @@ for (const expandedEditor of [false, true]) {
       await takeScreenshot(mainWindow, null, screenshotDir, step++, 'second-entry');
       await demoClick(saveButton);
       await expect(saveButton).toHaveCount(0, { timeout: 5000 });
-      expect(readJournal()).toMatch(new RegExp(`^${TIME}first note\\n\\n---\\n\\n${TIME}second note\\n?$`));
+      expect(readJournal().startsWith(frontMatter)).toBe(true);
+      expect(readJournal().slice(frontMatter.length)).toMatch(new RegExp(`^${TIME}first note\\n\\n---\\n${TIME}second note\\n?$`));
 
       // --- 4: a missing folder is an error ------------------------------------
       await setJournalFolder(mainWindow, path.join(folderPath, 'does-not-exist'));

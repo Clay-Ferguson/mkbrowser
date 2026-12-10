@@ -2251,8 +2251,15 @@ MkBrowser makes it easy to keep a running journal of your day: click the **Journ
 Clicking **Journal**, from any tab:
 
 1. Switches to the Browse view, showing your [Journal Folder](#journal-folder). If that folder is outside the folder you are currently browsing, it becomes the new root folder (just like opening a [Recent Folder](#recent-folders) outside the current root).
-2. Opens today's journal file, named `YYYY-MM-DD--Journal.md` (for example `2026-12-10--Journal.md`), in the Markdown editor. If the file doesn't exist yet it is created.
-3. Adds a new line with the current time, such as `03:07 PM: `, at the end of the file, and places the cursor right after it, so you can start typing immediately. If the file already has content, a `---` line is added above the new time line, which renders as a horizontal rule between entries.
+2. Opens today's journal file, named `YYYY-MM-DD--Journal.md` (for example `2026-12-10--Journal.md`), in the Markdown editor. If the file doesn't exist yet it is created, starting with this front matter (the date is written as month/day/year, without leading zeros):
+
+   ```yaml
+   ---
+   type: journal
+   date: 12/10/2026
+   ---
+   ```
+3. Adds a new line with the current time, such as `03:07 PM: `, at the end of the file, and places the cursor right after it, so you can start typing immediately. If the file already has an entry, a `---` line is added directly above the new time line, which renders as a horizontal rule between entries.
 
 The time line is not saved until you save the file (**Ctrl+S** or the **Save** button). Because the editor already contains a change (the new time line), **Escape** does not close it; click **Cancel** (or press **Ctrl+Q**) to close it without saving.
 
@@ -2261,9 +2268,12 @@ If today's journal is already open in the editor when you click **Journal**, not
 A day's journal file builds up like this:
 
 ```markdown
+---
+type: journal
+date: 12/10/2026
+---
 09:15 AM: Started on the quarterly report.
 
 ---
-
 01:40 PM: Met with the design team about the new layout.
 ```

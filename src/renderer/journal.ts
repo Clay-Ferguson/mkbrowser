@@ -8,7 +8,7 @@
 
 import { api, ipcErrorMessage } from './api';
 import { isPathInside, joinPath } from './pathUtil';
-import { appendJournalEntry, journalFileName } from '../shared/journalUtil';
+import { appendJournalEntry, journalFileName, journalFrontMatter } from '../shared/journalUtil';
 import { formatTime12 } from '../shared/timeUtil';
 import { removeTOC } from '../shared/tocUtil';
 import { GO_TO_DOC_END, type PendingEditOptions } from '../shared/types';
@@ -26,12 +26,13 @@ import {
 } from '../store';
 
 /**
- * Creates the journal file if it doesn't exist yet. A concurrent create (EEXIST)
- * is fine: the file is there either way, which the re-check confirms.
+ * Creates the journal file, starting with `initialContent` (its front matter), if
+ * it doesn't exist yet. An existing file is never touched. A concurrent create
+ * (EEXIST) is fine: the file is there either way, which the re-check confirms.
  */
-async function ensureJournalFile(filePath: string): Promise<void> {
+async function ensureJournalFile(filePath: string, initialContent: string): Promise<void> {
   if (await api.pathExists(filePath)) return;
-  const result = await api.createFile(filePath, '');
+  const result = await api.createFile(filePath, initialContent);
   if (!result.success && !(await api.pathExists(filePath))) {
     throw new Error(result.error ?? 'Failed to create file');
   }
@@ -67,7 +68,7 @@ async function openJournalInner(): Promise<void> {
 
   const now = Date.now();
   const filePath = joinPath(folder, journalFileName(now));
-  await ensureJournalFile(filePath);
+  await ensureJournalFile(filePath, journalFrontMatter(now));
 
   // Already open in the editor (perhaps with unsaved text): leave the buffer alone
   // and just put the cursor at the end. Otherwise seed the buffer with the file's
