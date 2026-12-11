@@ -211,3 +211,21 @@ export function trimTrailingBlankLines(content: string): string {
   if (head.trim() === '') return '';
   return head + (match[0].startsWith('\r\n') ? '\r\n' : '\n');
 }
+
+/**
+ * Removes blank (empty or whitespace-only) lines from the start of `content`.
+ * Indentation on the first non-blank line is kept (it can be meaningful, e.g. an
+ * indented code block).
+ */
+export function trimLeadingBlankLines(content: string): string {
+  return content.replace(/^(?:[ \t]*\r?\n)+/, '');
+}
+
+/**
+ * Removes blank lines from both the start and the end of `content` — see
+ * trimLeadingBlankLines and trimTrailingBlankLines. Applied to the editor
+ * buffer on every save.
+ */
+export function trimBlankLines(content: string): string {
+  return trimLeadingBlankLines(trimTrailingBlankLines(content));
+}

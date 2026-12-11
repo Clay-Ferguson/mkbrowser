@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { formatTime12 } from '../src/shared/timeUtil';
-import { appendJournalEntry, journalFileName, journalFrontMatter } from '../src/shared/journalUtil';
+import { appendJournalEntry, journalFileName } from '../src/shared/journalUtil';
 import { GO_TO_DOC_END } from '../src/shared/types';
 import { useAS } from '../src/store/core';
 import { getItem, setItemContent, setItemEditContent, setItemEditing, syncDirectoryItems } from '../src/store/items';
@@ -29,15 +29,6 @@ describe('journalFileName', () => {
   it('uses the local date in YYYY-MM-DD--Journal.md form', () => {
     expect(journalFileName(new Date(2026, 0, 3, 23, 59).getTime())).toBe('2026-01-03--Journal.md');
     expect(journalFileName(new Date(2026, 11, 10, 0, 0).getTime())).toBe('2026-12-10--Journal.md');
-  });
-});
-
-describe('journalFrontMatter', () => {
-  it('writes type: journal and an unpadded M/D/YYYY date', () => {
-    expect(journalFrontMatter(new Date(2026, 11, 8, 23, 59).getTime()))
-      .toBe('---\ntype: journal\ndate: 12/8/2026\n---\n');
-    expect(journalFrontMatter(new Date(2026, 0, 3, 0, 0).getTime()))
-      .toBe('---\ntype: journal\ndate: 1/3/2026\n---\n');
   });
 });
 

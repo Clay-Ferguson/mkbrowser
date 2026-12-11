@@ -6,6 +6,8 @@ import {
   WIKILINK_TITLE,
   splitOnColumnBreaks,
   trimTrailingBlankLines,
+  trimLeadingBlankLines,
+  trimBlankLines,
 } from '../src/shared/mkUtil';
 
 // ---------------------------------------------------------------------------
@@ -337,5 +339,56 @@ describe('trimTrailingBlankLines', () => {
   it('reduces content that is only blank lines to empty', () => {
     expect(trimTrailingBlankLines('\n\n  \n')).toBe('');
     expect(trimTrailingBlankLines('')).toBe('');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// trimLeadingBlankLines
+// ---------------------------------------------------------------------------
+
+describe('trimLeadingBlankLines', () => {
+  it('removes leading empty lines', () => {
+    expect(trimLeadingBlankLines('\n\n\nabc\n')).toBe('abc\n');
+  });
+
+  it('removes whitespace-only leading lines', () => {
+    expect(trimLeadingBlankLines('  \n\t\n\nabc')).toBe('abc');
+  });
+
+  it('keeps indentation on the first non-blank line', () => {
+    expect(trimLeadingBlankLines('\n\n    code\n')).toBe('    code\n');
+  });
+
+  it('handles CRLF line endings', () => {
+    expect(trimLeadingBlankLines('\r\n \r\nabc\r\n')).toBe('abc\r\n');
+  });
+
+  it('leaves content without leading blank lines alone', () => {
+    expect(trimLeadingBlankLines('abc\n\ndef')).toBe('abc\n\ndef');
+    expect(trimLeadingBlankLines('  abc')).toBe('  abc');
+  });
+});
+
+// ---------------------------------------------------------------------------
+// trimBlankLines
+// ---------------------------------------------------------------------------
+
+describe('trimBlankLines', () => {
+  it('trims blank lines from both ends, keeping interior ones', () => {
+    expect(trimBlankLines('\n  \n# Title\n\nbody\n\n\n')).toBe('# Title\n\nbody\n');
+  });
+
+  it('keeps front matter at the start once blank lines are removed', () => {
+    expect(trimBlankLines('\n\n---\ntags: [a]\n---\ntext\n')).toBe('---\ntags: [a]\n---\ntext\n');
+  });
+
+  it('reduces content that is only blank lines to empty', () => {
+    expect(trimBlankLines('\n \n\t\n')).toBe('');
+    expect(trimBlankLines('')).toBe('');
+  });
+
+  it('leaves already-trimmed content unchanged', () => {
+    expect(trimBlankLines('abc\n')).toBe('abc\n');
+    expect(trimBlankLines('abc')).toBe('abc');
   });
 });
