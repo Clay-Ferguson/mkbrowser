@@ -48,13 +48,14 @@ const TAG_COLUMNS: readonly EditableColumn<EditorTag>[] = [
     header: 'Tag',
     getValue: (t) => t.name,
     editor: { kind: 'text', placeholder: 'tagname' },
-    widthClass: 'w-1/3',
+    minWidthClass: 'min-w-48',
   },
   {
     id: TAG_DESCRIPTION_COLUMN,
     header: 'Description',
     getValue: (t) => t.description,
     editor: { kind: 'text', placeholder: 'Description…', normalize: (raw) => raw.replace(/\n/g, ' ') },
+    minWidthClass: 'min-w-64',
   },
 ];
 

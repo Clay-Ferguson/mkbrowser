@@ -10,9 +10,11 @@ import { takeScreenshot, logScreenshotSummary, cleanupScreenshots, resetSettings
  *   2. Tab commits the name and moves to the description; Enter commits that
  *      and returns focus to the cell; the footer shows "Unsaved changes".
  *   3. Escape cancels an edit, leaving the value unchanged.
- *   4. Two tags with the same name are both marked invalid inline.
- *   5. The ✕ button deletes a row.
- *   6. Revert (confirmed) discards everything, so the tags file is never changed.
+ *   4. A long value is never truncated: its column (and the input, while
+ *      editing) widens to fit it, and the pane scrolls sideways.
+ *   5. Two tags with the same name are both marked invalid inline.
+ *   6. The ✕ button deletes a row.
+ *   7. Revert (confirmed) discards everything, so the tags file is never changed.
  *
  * See: (editable_table.md)
  */
@@ -67,7 +69,21 @@ test.describe('Private: Tags editor table', () => {
     await mainWindow.keyboard.press('Escape');
     await expect(descCell).toHaveText('Added by the e2e test');
 
-    // ── 4. Duplicate names are marked invalid on both rows ─────────────
+    // ── 4. A long value widens its column; the pane scrolls sideways ───
+    // See: (editable_table.md#column-widths)
+    const longText = 'A very long description that must never be truncated. '.repeat(8).trim();
+    await descCell.click();
+    await descInput.fill(longText);
+    // The input grows with its text, so none of it is scrolled out of view inside the input.
+    expect(await descInput.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await mainWindow.keyboard.press('Enter');
+    await expect(descCell).toHaveText(longText);
+    expect(await descCell.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    // The table is now wider than its scrolling pane.
+    expect(await table.evaluate((el) => el.parentElement!.scrollWidth > el.parentElement!.clientWidth)).toBe(true);
+    await takeScreenshot(mainWindow, null, screenshotDir, step++, 'long-description');
+
+    // ── 5. Duplicate names are marked invalid on both rows ─────────────
     await tagsView.getByTestId('tags-editor-add-tag-button').click();
     const secondInput = table.locator('[data-testid^="tags-editor-tag-name-input-"]');
     await expect(secondInput).toBeFocused();
@@ -79,14 +95,14 @@ test.describe('Private: Tags editor table', () => {
     await expect(nameCell).toHaveAttribute('aria-invalid', 'true');
     await takeScreenshot(mainWindow, null, screenshotDir, step++, 'duplicate-invalid');
 
-    // ── 5. Delete the duplicate: the other row becomes valid again ─────
+    // ── 6. Delete the duplicate: the other row becomes valid again ─────
     await table.getByTestId(`tags-editor-tag-row-${secondId}`).hover();
     await table.getByTestId(`tags-editor-tag-delete-button-${secondId}`).click();
     await expect(table.getByTestId(`tags-editor-tag-row-${secondId}`)).toHaveCount(0);
     await expect(nameCell).not.toHaveAttribute('aria-invalid', 'true');
     await expect(table.locator('[data-testid^="tags-editor-tag-row-"]')).toHaveCount(rowsBefore + 1);
 
-    // ── 6. Revert discards the changes ─────────────────────────────────
+    // ── 7. Revert discards the changes ─────────────────────────────────
     await tagsView.getByTestId('tags-editor-revert-button').click();
     await mainWindow.getByTestId('confirm-dialog-confirm-button').click();
     await expect(tagsView.getByTestId('tags-editor-dirty')).toHaveCount(0);

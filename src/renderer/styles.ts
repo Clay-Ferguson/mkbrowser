@@ -427,25 +427,39 @@ export const RENAME_INPUT_CLASS = 'flex-1 bg-slate-900 text-slate-200 px-2 py-1 
 // See: (editable_table.md#styling)
 /** Scrolling container around the <table>: fills the pane and scrolls both ways inside it. */
 export const TABLE_SCROLL = 'flex-1 min-h-0 overflow-auto';
-/** The <table> itself. `table-fixed` so column widths come from the header cells, not the content. */
-export const TABLE_CLASS = 'w-full table-fixed border-collapse text-sm';
+/**
+ * The <table> itself. Auto layout, `w-max`: every column is as wide as its widest cell, so
+ * nothing is truncated and TABLE_SCROLL scrolls sideways once the table outgrows the pane.
+ * `min-w-full` stretches the columns to fill the pane while the content is narrower than it.
+ */
+export const TABLE_CLASS = 'w-max min-w-full border-collapse text-sm';
 /** Header cell, pinned to the top of TABLE_SCROLL while the rows scroll under it. */
-export const TABLE_HEAD_CELL = 'sticky top-0 z-10 bg-slate-800 px-2 py-2 text-left text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-600';
+export const TABLE_HEAD_CELL = 'sticky top-0 z-10 bg-slate-800 px-2 py-2 text-left text-[13px] font-bold uppercase tracking-wider text-slate-200 whitespace-nowrap border-b border-slate-600';
 /** Body row. `group` lets the row's action buttons reveal themselves on row hover. */
 export const TABLE_ROW = 'group border-b border-slate-700 hover:bg-slate-700/30';
 /** Body cell padding; the cell's button or input fills it. */
 export const TABLE_CELL = 'px-1 py-1 align-middle';
+/**
+ * Wraps a cell's input while it is being edited. A one-cell grid holding the input and, under
+ * it, TABLE_CELL_INPUT_SIZER: an input doesn't size to its text, so the hidden copy of the
+ * draft gives the column its width, and the column widens as the user types.
+ */
+export const TABLE_CELL_INPUT_WRAP = 'grid';
+/** Hidden copy of the draft text, with the input's padding, border and font so the widths match. */
+export const TABLE_CELL_INPUT_SIZER = 'invisible col-start-1 row-start-1 whitespace-pre px-2 py-1 border text-sm';
 /** Text input shown in a cell while it is being edited (the DLG_INPUT_CLASS_ALT_COMPACT look). */
-export const TABLE_CELL_INPUT = `w-full min-w-0 ${DLG_INPUT_CLASS_ALT_COMPACT}`;
+export const TABLE_CELL_INPUT = `col-start-1 row-start-1 w-full min-w-0 ${DLG_INPUT_CLASS_ALT_COMPACT}`;
 /** TABLE_CELL_INPUT for a cell with a validation issue: red border and ring instead of blue. */
-export const TABLE_CELL_INPUT_INVALID = 'w-full min-w-0 bg-slate-700 border border-red-500 text-slate-200 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-red-500';
+export const TABLE_CELL_INPUT_INVALID = 'col-start-1 row-start-1 w-full min-w-0 bg-slate-700 border border-red-500 text-slate-200 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-red-500';
 /** Muted text for an empty cell's placeholder. */
 export const TABLE_CELL_PLACEHOLDER = 'text-slate-500 italic';
 /**
  * A cell's value while not being edited: a full-width button (click to edit). Its border is
  * always present — transparent at rest — so the hover/focus frame never shifts layout.
+ * `whitespace-pre`: one line, never wrapped or truncated, spaces kept as typed, so the
+ * column is as wide as the value (and matches the input's width when the edit starts).
  */
-const TABLE_CELL_BTN_BASE = `${BTN} block w-full min-w-0 truncate text-left px-2 py-1 border text-btn-label focus:outline-none focus-visible:border-btn-focus`;
+const TABLE_CELL_BTN_BASE = `${BTN} block w-full min-w-0 whitespace-pre text-left px-2 py-1 border text-btn-label focus:outline-none focus-visible:border-btn-focus`;
 export const BUTTON_CLASS_TABLE_CELL = `${TABLE_CELL_BTN_BASE} border-transparent hover:border-btn-border`;
 /** BUTTON_CLASS_TABLE_CELL for a cell with a validation issue: a red frame at rest. */
 export const BUTTON_CLASS_TABLE_CELL_INVALID = `${TABLE_CELL_BTN_BASE} border-btn-accent-red`;

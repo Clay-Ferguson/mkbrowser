@@ -69,8 +69,9 @@ export interface EditableTableProps<TRow extends object> {
  * it) to edit; Enter or blur commits, Esc cancels, Tab/Shift+Tab commits and
  * moves to the next/previous cell. The owner keeps the data: edits arrive through
  * `onCellCommit` / `onDeleteRow`, and new rows are added by the owner (optionally
- * opened for editing via `autoEditRowId`). The table scrolls inside its pane
- * under a sticky header.
+ * opened for editing via `autoEditRowId`). Columns are as wide as their content
+ * (never truncated), and the table scrolls both ways inside its pane under a
+ * sticky header.
  *
  * See: (editable_table.md)
  */
@@ -164,7 +165,8 @@ export default function EditableTable<TRow extends object>({
   };
 
   const colCount = columnIds.length + (hasActions ? 1 : 0);
-  // Fits the ↑ ↓ ✕ cluster, or just the ✕.
+  // Fits the ↑ ↓ ✕ cluster, or just the ✕. A set width, so the column never takes a share of
+  // the spare space when the table stretches to fill its pane.
   const actionsWidthClass = onMoveRow ? 'w-28' : 'w-12';
   const lastIndex = rows.length - 1;
 
@@ -181,7 +183,7 @@ export default function EditableTable<TRow extends object>({
                     key={header.id}
                     colSpan={header.colSpan}
                     scope="col"
-                    className={clsx(TABLE_HEAD_CELL, spec ? spec.widthClass : actionsWidthClass)}
+                    className={clsx(TABLE_HEAD_CELL, spec ? spec.minWidthClass : actionsWidthClass)}
                   >
                     {header.isPlaceholder || !spec ? null : spec.header}
                   </th>

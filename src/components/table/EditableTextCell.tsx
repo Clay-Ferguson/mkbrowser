@@ -4,6 +4,8 @@ import {
   BUTTON_CLASS_TABLE_CELL_INVALID,
   TABLE_CELL_INPUT,
   TABLE_CELL_INPUT_INVALID,
+  TABLE_CELL_INPUT_SIZER,
+  TABLE_CELL_INPUT_WRAP,
   TABLE_CELL_PLACEHOLDER,
 } from '../../renderer/styles';
 
@@ -49,7 +51,7 @@ export default function EditableTextCell(props: EditableTextCellProps) {
       }}
       autoFocus={focusOnMount}
       aria-invalid={issue ? true : undefined}
-      title={issue ?? (value || undefined)}
+      title={issue}
       className={issue ? BUTTON_CLASS_TABLE_CELL_INVALID : BUTTON_CLASS_TABLE_CELL}
       data-testid={`${testIdBase}-cell-${rowId}`}
     >
@@ -61,7 +63,9 @@ export default function EditableTextCell(props: EditableTextCellProps) {
 /**
  * The cell's input while editing. Mounted fresh for each edit, so its draft
  * starts from the cell's current value; nothing reaches the table's data until
- * the edit is committed.
+ * the edit is committed. A hidden copy of the draft sits under the input and sets
+ * its width, so the column grows to fit the text as it is typed.
+ * See: (editable_table.md#column-widths)
  */
 function CellTextInput({ value, label, placeholder, issue, testIdBase, rowId, onCommit, onCancel, onTab }: EditableTextCellProps) {
   const [draft, setDraft] = useState(value);
@@ -70,39 +74,43 @@ function CellTextInput({ value, label, placeholder, issue, testIdBase, rowId, on
   // after Esc, commit at all.
   const endedRef = useRef(false);
   return (
-    <input
-      type="text"
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onFocus={(e) => e.currentTarget.select()}
-      onBlur={() => {
-        if (!endedRef.current) onCommit(draft, 'blur');
-      }}
-      onKeyDown={(e) => {
-        // Enter/Escape during IME composition confirm/cancel the composition itself — not the edit.
-        if (e.nativeEvent.isComposing) return;
-        if (e.key === 'Enter') {
-          e.preventDefault();
-          endedRef.current = true;
-          onCommit(draft, 'enter');
-        } else if (e.key === 'Escape') {
-          e.preventDefault();
-          endedRef.current = true;
-          onCancel();
-        } else if (e.key === 'Tab') {
-          if (onTab(draft, e.shiftKey ? -1 : 1)) {
+    <div className={TABLE_CELL_INPUT_WRAP}>
+      <span className={TABLE_CELL_INPUT_SIZER} aria-hidden="true">{draft || placeholder || ' '}</span>
+      <input
+        type="text"
+        value={draft}
+        onChange={(e) => setDraft(e.target.value)}
+        onFocus={(e) => e.currentTarget.select()}
+        onBlur={() => {
+          if (!endedRef.current) onCommit(draft, 'blur');
+        }}
+        onKeyDown={(e) => {
+          // Enter/Escape during IME composition confirm/cancel the composition itself — not the edit.
+          if (e.nativeEvent.isComposing) return;
+          if (e.key === 'Enter') {
             e.preventDefault();
             endedRef.current = true;
+            onCommit(draft, 'enter');
+          } else if (e.key === 'Escape') {
+            e.preventDefault();
+            endedRef.current = true;
+            onCancel();
+          } else if (e.key === 'Tab') {
+            if (onTab(draft, e.shiftKey ? -1 : 1)) {
+              e.preventDefault();
+              endedRef.current = true;
+            }
           }
-        }
-      }}
-      autoFocus
-      placeholder={placeholder}
-      aria-label={label}
-      aria-invalid={issue ? true : undefined}
-      title={issue}
-      className={issue ? TABLE_CELL_INPUT_INVALID : TABLE_CELL_INPUT}
-      data-testid={`${testIdBase}-input-${rowId}`}
-    />
+        }}
+        autoFocus
+        size={1}
+        placeholder={placeholder}
+        aria-label={label}
+        aria-invalid={issue ? true : undefined}
+        title={issue}
+        className={issue ? TABLE_CELL_INPUT_INVALID : TABLE_CELL_INPUT}
+        data-testid={`${testIdBase}-input-${rowId}`}
+      />
+    </div>
   );
 }

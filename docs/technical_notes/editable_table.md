@@ -36,11 +36,22 @@ interface EditableColumn<TRow> {
   header: string;
   getValue: (row: TRow) => string;
   editor: CellEditor;            // { kind: 'text'; placeholder?; normalize? } | { kind: 'select'; options }
-  widthClass?: string;           // e.g. 'w-1/3'; unset columns share the rest (table-fixed)
+  minWidthClass?: string;        // e.g. 'min-w-48'; a floor only, see "Column widths"
 }
 ```
 
 Define a view's columns as a **module-level constant** (e.g. `TAG_COLUMNS`), so the table's TanStack column defs stay stable across renders.
+
+## Column widths
+
+Columns are **sized to their content and never truncate**. A long name or description makes its column as wide as the text, and the pane scrolls sideways (`TABLE_SCROLL` is `overflow-auto` both ways) once the table is wider than it.
+
+- **The table** (`TABLE_CLASS`) uses auto layout with `w-max min-w-full`. `w-max` makes each column as wide as its widest cell. `min-w-full` stretches the columns to fill the pane while the content is narrower than it.
+- **Display cells** are `whitespace-pre`: one line, spaces kept as typed, never wrapped or cut off. There is no value tooltip, since the whole value is always shown.
+- **The edit input grows as you type.** An `<input>` doesn't size to its text, so `CellTextInput` puts it in a one-cell grid (`TABLE_CELL_INPUT_WRAP`) over a hidden copy of the draft (`TABLE_CELL_INPUT_SIZER`). The copy has the input's padding, border and font, so it sets the column's width, and the input (`size={1}`, `w-full`) fills it. The column doesn't jump when an edit starts, because the display button has the same padding and border. Chromium scrolls the pane to keep the caret in view while typing.
+- **Select cells** are as wide as their longest option.
+- **`minWidthClass`** (on the header cell) is only a floor, so a column of short values doesn't get too narrow. Use `min-w-*` classes; a fixed `w-*` would be overridden by the content anyway.
+- **The actions column** has a set width (`w-28` with ↑/↓, else `w-12`), so it never takes a share of the spare space.
 
 ## Editing and keyboard model
 
@@ -98,9 +109,9 @@ Add a member to the `CellEditor` union in `editableTableModel.ts`. Add a module-
 ## Styling
 
 Every class is in `styles.ts`, in the "Editable tables" section:
-- `TABLE_SCROLL`, `TABLE_CLASS`, `TABLE_HEAD_CELL` (sticky)
+- `TABLE_SCROLL`, `TABLE_CLASS` (content-sized columns), `TABLE_HEAD_CELL` (sticky, `whitespace-nowrap`)
 - `TABLE_ROW` (`group`, for hover-revealed actions), `TABLE_CELL`
-- `TABLE_CELL_INPUT(_INVALID)`, `TABLE_CELL_PLACEHOLDER`
+- `TABLE_CELL_INPUT(_INVALID)`, `TABLE_CELL_INPUT_WRAP` + `TABLE_CELL_INPUT_SIZER` (the input grows with its text), `TABLE_CELL_PLACEHOLDER`
 - `TABLE_CELL_SELECT` + `TABLE_CELL_SELECT_CHEVRON`: the drop-down is `appearance-none` with a heroicons chevron, because Chromium's native drop-down paints its own darker box that ignores the row's hover tint
 - buttons: `BUTTON_CLASS_TABLE_CELL(_INVALID)`, `BUTTON_CLASS_TABLE_ROW_ACTION` (↑/↓) and `BUTTON_CLASS_TABLE_ROW_DELETE`, built from the `btn-*` button constants, per the button-color rule
 

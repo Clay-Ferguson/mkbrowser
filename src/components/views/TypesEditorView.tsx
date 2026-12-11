@@ -54,20 +54,20 @@ const PROPERTY_COLUMNS: readonly EditableColumn<EditorProperty>[] = [
     header: 'Name',
     getValue: (p) => p.name,
     editor: { kind: 'text', placeholder: 'property_name' },
-    widthClass: 'w-1/4',
+    minWidthClass: 'min-w-48',
   },
   {
     id: PROPERTY_TYPE_COLUMN,
     header: 'Type',
     getValue: (p) => p.type,
     editor: { kind: 'select', options: PROPERTY_TYPE_OPTIONS },
-    widthClass: 'w-28',
   },
   {
     id: PROPERTY_DESCRIPTION_COLUMN,
     header: 'Description',
     getValue: (p) => p.description,
     editor: { kind: 'text', placeholder: 'Description…', normalize: (raw) => raw.replace(/\n/g, ' ') },
+    minWidthClass: 'min-w-64',
   },
 ];
 

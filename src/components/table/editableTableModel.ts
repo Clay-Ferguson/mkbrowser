@@ -47,8 +47,12 @@ export interface EditableColumn<TRow> {
   /** Reads the cell's current value from a row. */
   getValue: (row: TRow) => string;
   editor: CellEditor;
-  /** Optional Tailwind width class for the column (e.g. `w-1/3`); unset columns share the rest. */
-  widthClass?: string;
+  /**
+   * Optional Tailwind min-width class for the column (e.g. `min-w-48`). Columns are sized to
+   * their content and never truncate, so this only keeps a column from getting too narrow
+   * while its values are short. See: (editable_table.md#column-widths)
+   */
+  minWidthClass?: string;
 }
 
 /** Identifies one cell: the row's id plus the column's id. */
