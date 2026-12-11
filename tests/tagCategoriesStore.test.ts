@@ -11,5 +11,6 @@ describe('setTagCategories', () => {
     const map = useAS.getState().tagCategoryByTag;
     // A specific category still beats "all" for a shared segment.
     expect(map).toEqual({ medical: 'type', vaccine: 'all', 'a.b': 'type' });
+    expect(useAS.getState().tagCategories.map((c) => c.name)).toEqual(['all', 'type']);
   });
 });

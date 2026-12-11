@@ -3,8 +3,8 @@ import { clsx } from 'clsx';
 import { useAS, getItemEditContent, setItemEditContent } from '../store';
 import { MONO_FONT_STACK, PILL_TEXT_TRIM, TAG_PILL_BASE, TAG_PILL_SELECTED, TAG_PILL_UNSELECTED, TAG_PILL_HOVER, TAG_PILL_SUB_SELECTED, TAG_PILL_SUB_UNSELECTED } from '../renderer/styles';
 import {
-  type TagsLoadState, type TagCategory, type HashtagDefinition, type TagPill,
-  getTagsFromYaml, isYamlParseable, isAllTagCategory, visibleTagPills,
+  type TagsLoadState, type TagCategory, type HashtagDefinition,
+  getTagsFromYaml, isYamlParseable, isAllTagCategory, categoryTagPills, sortTagCategories,
   removeTagFromText, insertTagIntoText,
 } from '../shared/tagUtil';
 import { fetchTags } from '../renderer/tagApi';
@@ -157,13 +157,13 @@ export default function TagsPicker({ filePath }: TagsPickerProps) {
           first tag of every category lines up in one column. Each category contributes
           one cell to each column (a Fragment, not a wrapper row). */}
       <div className="grid grid-cols-[max-content_1fr] items-start gap-x-2 gap-y-2">
-        {[...loadState.categories].sort((a, b) => a.name.localeCompare(b.name)).map((category) => (
+        {sortTagCategories(loadState.categories).map((category) => (
           <Fragment key={category.name}>
             <span className="min-w-[4rem] text-left text-sm font-bold uppercase pt-0.5 text-amber-400">
               {category.name}:
             </span>
             <div className="flex flex-wrap gap-x-1.5 gap-y-1">
-              {pillsFor(category, activeTags).map((pill) =>
+              {categoryTagPills(category, activeTags).map((pill) =>
                 renderTag(category, { tag: pill.tag, description: pill.description }, pill.depth))}
             </div>
           </Fragment>
@@ -178,12 +178,4 @@ export default function TagsPicker({ filePath }: TagsPickerProps) {
       )}
     </div>
   );
-}
-
-// The pills shown for one category: the "all" category's hierarchy is resolved against
-// the file's active tags (see visibleTagPills); other categories show every tag flat.
-// See: (USER_GUIDE.md#hierarchical-tags)
-function pillsFor(category: TagCategory, activeTags: readonly string[]): TagPill[] {
-  if (isAllTagCategory(category.name)) return visibleTagPills(category.tags, activeTags);
-  return category.tags.map((def) => ({ tag: def.tag, description: def.description, depth: 0 }));
 }

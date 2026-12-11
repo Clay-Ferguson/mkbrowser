@@ -401,7 +401,7 @@ The special category named **`all`** is an exception to this rule. Tags inside a
 
 ### Hierarchical tags
 
-Specific tags you only use now and then (like `vaccine`) don't need to clutter the picker all the time. In the **`all`** category you can give a tag a dotted name in the Tags Editor, such as `medical.vaccine`. This defines two separate tags, `medical` and `vaccine`. The picker shows only `medical` at first. Once you select `medical`, a `vaccine` pill appears right after it. Sub-tag pills like this one have a gray border while unselected, and a gray (instead of blue) background once selected.
+Specific tags you only use now and then (like `vaccine`) don't need to clutter the picker all the time. In the **`all`** category you can give a tag a dotted name in the Tags Editor, such as `medical.vaccine`. This defines two separate tags, `medical` and `vaccine`. The picker shows only `medical` at first. Once you select `medical`, a `vaccine` pill appears right after it. Sub-tag pills like this one have a gray border while unselected, and a gray (instead of blue) background once selected. The tag pills shown above a rendered Markdown file use the same order as the picker (so a sub-tag follows its parent) and the same gray background for sub-tags. Tags that aren't defined in the Tags Editor come last.
 
 - The dotted name exists only in the Tags Editor. The file's front matter gets the individual tags (`medical`, `vaccine`), never `medical.vaccine`.
 - Definitions that share a first part are grouped: `medical.vaccine` and `medical.appointment` both appear under `medical` once it is selected.

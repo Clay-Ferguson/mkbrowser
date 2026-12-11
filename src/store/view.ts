@@ -273,7 +273,7 @@ export function createViewSlice(set: StoreSet, get: StoreGet): ViewSlice {
       set({ tagsRevision: get().tagsRevision + 1 }),
 
     /**
-     * Rebuild `tagCategoryByTag` and `tagCategoryNames` from freshly loaded tag
+     * Rebuild `tagCategoryByTag`, `tagCategoryNames` and `tagCategories` from freshly loaded tag
      * definitions. A tag listed in more than one category maps to its first non-"all"
      * category, since that is the more specific label. A hierarchical "all" definition
      * (`medical.vaccine`) maps each of its segments, since those are the real tags.
@@ -291,7 +291,7 @@ export function createViewSlice(set: StoreSet, get: StoreGet): ViewSlice {
           }
         }
       }
-      set({ tagCategoryByTag: map, tagCategoryNames: categories.map(c => c.name) });
+      set({ tagCategoryByTag: map, tagCategoryNames: categories.map(c => c.name), tagCategories: categories });
     },
 
     /**

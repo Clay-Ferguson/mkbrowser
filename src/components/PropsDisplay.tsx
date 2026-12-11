@@ -1,7 +1,9 @@
 import { clsx } from 'clsx';
 import { XMarkIcon } from '@heroicons/react/16/solid';
 import { extractTimestamp, getDaysFromToday, formatDaysDisplay } from '../shared/timeUtil';
-import { BUTTON_CLASS_PILL_DELETE, MONO_FONT_STACK, PILL_PAD_Y, PILL_TEXT_TRIM, TAG_PILL_BASE, TAG_PILL_SELECTED, TAG_PILL_HOVER } from '../renderer/styles';
+import { BUTTON_CLASS_PILL_DELETE, MONO_FONT_STACK, PILL_PAD_Y, PILL_TEXT_TRIM, TAG_PILL_BASE, TAG_PILL_SELECTED, TAG_PILL_SUB_SELECTED, TAG_PILL_HOVER } from '../renderer/styles';
+import { useAS } from '../store';
+import { orderFileTags } from '../shared/tagUtil';
 
 // Returns a human-readable relative-date tooltip ("N days ago", "today", etc.) for
 // date-like string values, or undefined if the string doesn't parse as a recognizable date.
@@ -85,7 +87,9 @@ interface PropsDisplayProps {
  *      half while `onPropClick` owns the rest of the pill.
  *   2. Hashtag pills — values from the front matter 'tags' array, each shown alone as a
  *      single blue pill (a tag's tags.yaml category is deliberately not shown: it isn't a
- *      property name, so a "category | tag" split pill read as one).
+ *      property name, so a "category | tag" split pill read as one). They are in the same
+ *      order as in TagsPicker, and a hierarchical sub-tag gets the picker's gray fill
+ *      (see orderFileTags).
  *
  * When `onPropDelete` / `onTagDelete` are given (the file is being edited), each pill also ends
  * in an "×" end-cap that deletes that property or tag immediately, with no confirmation.
@@ -94,8 +98,11 @@ interface PropsDisplayProps {
  *
  * See: (USER_GUIDE.md#jumping-to-a-date-from-a-file)
  * See: (USER_GUIDE.md#how-objects-are-displayed)
+ * See: (USER_GUIDE.md#hierarchical-tags)
  */
 export default function PropsDisplay({ tags, props, onTagClick, onPropClick, onPropValueClick, propValueTitle, onPropDelete, onTagDelete }: PropsDisplayProps) {
+  // The loaded tags.yaml categories, to order and style tag pills as TagsPicker does.
+  const tagCategories = useAS(s => s.tagCategories);
   const propEntries = props
     ? Object.entries(props).filter(([key, value]) => key !== 'id' && typeof value !== 'object').sort(([a], [b]) => a.localeCompare(b))
     : [];
@@ -138,29 +145,33 @@ export default function PropsDisplay({ tags, props, onTagClick, onPropClick, onP
     );
   });
 
-  // Deduped: front matter like `tags: [a, a]` is legal YAML, and a repeated tag would
-  // otherwise produce duplicate React keys. A deletable tag pill needs a second segment for its
-  // "×", so it takes the multi-part shell, with the tag in the same blue as a plain tag pill.
-  const tagPills = [...new Set(tags)].sort((a, b) => a.localeCompare(b)).map((tag) => (onTagDelete ? (
-    <span
-      key={tag}
-      onClick={onTagClick}
-      className={clsx(SPLIT_PILL, onTagClick && CLICKABLE_PILL)}
-      style={{ fontFamily: MONO_FONT_STACK }}
-    >
-      <span className={clsx(SPLIT_PILL_HALF, TAG_PILL_SELECTED)}>{tag}</span>
-      <PillDeleteCap label={`Remove tag "${tag}"`} onDelete={() => onTagDelete(tag)} />
-    </span>
-  ) : (
-    <span
-      key={tag}
-      onClick={onTagClick}
-      className={clsx(TAG_PILL_BASE, TAG_PILL_SELECTED, onTagClick && CLICKABLE_PILL)}
-      style={{ fontFamily: MONO_FONT_STACK }}
-    >
-      {tag}
-    </span>
-  )));
+  // Deduped (by orderFileTags): front matter like `tags: [a, a]` is legal YAML, and a repeated
+  // tag would otherwise produce duplicate React keys. Ordered as in TagsPicker, and a sub-tag
+  // (depth > 0) gets the picker's gray selected fill instead of blue. A deletable tag pill needs
+  // a second segment for its "×", so it takes the multi-part shell, with the same fill.
+  const tagPills = orderFileTags(tagCategories, tags).map(({ tag, depth }) => {
+    const fill = depth > 0 ? TAG_PILL_SUB_SELECTED : TAG_PILL_SELECTED;
+    return onTagDelete ? (
+      <span
+        key={tag}
+        onClick={onTagClick}
+        className={clsx(SPLIT_PILL, onTagClick && CLICKABLE_PILL)}
+        style={{ fontFamily: MONO_FONT_STACK }}
+      >
+        <span className={clsx(SPLIT_PILL_HALF, fill)}>{tag}</span>
+        <PillDeleteCap label={`Remove tag "${tag}"`} onDelete={() => onTagDelete(tag)} />
+      </span>
+    ) : (
+      <span
+        key={tag}
+        onClick={onTagClick}
+        className={clsx(TAG_PILL_BASE, fill, onTagClick && CLICKABLE_PILL)}
+        style={{ fontFamily: MONO_FONT_STACK }}
+      >
+        {tag}
+      </span>
+    );
+  });
 
   return (
     <div className="flex flex-wrap justify-end gap-2 mb-2">

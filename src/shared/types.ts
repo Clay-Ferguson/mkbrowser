@@ -589,6 +589,12 @@ export interface AppState {
    * categories). Loaded alongside `tagCategoryByTag`.
    */
   tagCategoryNames: string[];
+  /**
+   * The tag categories exactly as loaded from tags.yaml. Loaded alongside
+   * `tagCategoryByTag`; PropsDisplay uses it to order and style tag pills the way
+   * TagsPicker does (see orderFileTags).
+   */
+  tagCategories: import('./tagUtil').TagCategory[];
 
   /**
    * Application-level error message shown in App's AlertDialog, or null when

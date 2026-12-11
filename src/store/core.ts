@@ -124,6 +124,7 @@ const initialState: AppState = {
   tagsRevision: 0,
   tagCategoryByTag: {},
   tagCategoryNames: [],
+  tagCategories: [],
   appError: null,
   appMessage: null,
   linkIdMismatch: null,

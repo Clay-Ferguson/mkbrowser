@@ -10,6 +10,7 @@ import {
   splitTagPath,
   expandTagSegments,
   visibleTagPills,
+  orderFileTags,
   type TagCategory,
   type HashtagDefinition,
 } from '../src/shared/tagUtil';
@@ -330,5 +331,31 @@ describe('visibleTagPills', () => {
     const d = defs(['medical.vaccine', 'Shots']);
     const pills = visibleTagPills(d, ['medical']);
     expect(pills.map((p) => [p.tag, p.description])).toEqual([['medical', ''], ['vaccine', 'Shots']]);
+  });
+});
+
+describe('orderFileTags', () => {
+  const cats: TagCategory[] = [
+    { name: 'priority', tags: [{ tag: 'p1', description: '' }, { tag: 'p2', description: '' }] },
+    { name: 'all', tags: [
+      { tag: 'medical.vaccine', description: '' },
+      { tag: 'medical.appointment', description: '' },
+      { tag: 'travel', description: '' },
+    ] },
+  ];
+  const shown = (pills: { tag: string; depth: number }[]) => pills.map((p) => `${p.depth}:${p.tag}`);
+
+  it('orders tags as the picker does: by category, sub-tags after their parent, undefined tags last', () => {
+    expect(shown(orderFileTags(cats, ['zzz', 'p1', 'vaccine', 'travel', 'medical', 'aaa']))).toEqual(
+      ['0:medical', '1:vaccine', '0:travel', '0:p1', '0:aaa', '0:zzz'],
+    );
+  });
+
+  it('keeps a sub-tag whose parent is absent marked as a sub-tag', () => {
+    expect(shown(orderFileTags(cats, ['vaccine']))).toEqual(['1:vaccine']);
+  });
+
+  it('dedupes repeated tags and handles no categories', () => {
+    expect(shown(orderFileTags([], ['b', 'a', 'b']))).toEqual(['0:a', '0:b']);
   });
 });

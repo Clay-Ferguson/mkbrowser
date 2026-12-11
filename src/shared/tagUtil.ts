@@ -153,6 +153,44 @@ export function visibleTagPills(defs: readonly HashtagDefinition[], activeTags: 
   return [...emitted].map(([tag, depth]) => ({ tag, description: descByTag.get(tag) ?? '', depth }));
 }
 
+/** Tag categories in the order TagsPicker shows them: by name. */
+export function sortTagCategories(categories: readonly TagCategory[]): TagCategory[] {
+  return [...categories].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * The pills TagsPicker shows for one category: the "all" category's hierarchy is
+ * resolved against the file's active tags (see visibleTagPills); other categories
+ * show every tag flat.
+ *
+ * See: (USER_GUIDE.md#hierarchical-tags)
+ */
+export function categoryTagPills(category: TagCategory, activeTags: readonly string[]): TagPill[] {
+  if (isAllTagCategory(category.name)) return visibleTagPills(category.tags, activeTags);
+  return category.tags.map((def) => ({ tag: def.tag, description: def.description, depth: 0 }));
+}
+
+/**
+ * A file's tags in the same order TagsPicker shows them, with the same sub-tag depth,
+ * for the read-only pills above rendered markdown (PropsDisplay): category by category
+ * (sorted by name), each in picker order, so a sub-tag follows its parent. A tag in
+ * several categories is listed once, at its first. Tags not defined in tags.yaml come
+ * last, sorted.
+ *
+ * See: (USER_GUIDE.md#hierarchical-tags)
+ */
+export function orderFileTags(categories: readonly TagCategory[], fileTags: readonly string[]): TagPill[] {
+  const fileSet = new Set(fileTags);
+  const ordered = new Map<string, TagPill>();
+  for (const cat of sortTagCategories(categories)) {
+    for (const pill of categoryTagPills(cat, fileTags)) {
+      if (fileSet.has(pill.tag) && !ordered.has(pill.tag)) ordered.set(pill.tag, pill);
+    }
+  }
+  const undefinedTags = [...fileSet].filter((t) => !ordered.has(t)).sort((a, b) => a.localeCompare(b));
+  return [...ordered.values(), ...undefinedTags.map((tag) => ({ tag, description: '', depth: 0 }))];
+}
+
 /** Result of an async tag-loading operation */
 export type TagsLoadState =
   | { status: 'loading' }
