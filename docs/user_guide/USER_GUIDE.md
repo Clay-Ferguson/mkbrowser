@@ -327,6 +327,9 @@ While the code editor has focus, the following keyboard shortcuts are available:
 | `Esc` | Exit editing — only works if you have **not** made any changes to the file. |
 | `Ctrl+Q` | Abandon editing — discards all unsaved changes and exits without prompting. |
 | `Ctrl+S` | Save and exit — saves your changes to disk and returns to the rendered view. |
+| `Ctrl+T` | Insert the current date and time at the cursor. |
+| `Ctrl+D` | Insert the current date at the cursor. |
+| `Ctrl+Enter` | Toggle a task-list item (Markdown files only) — see [Task Lists](#task-lists). |
 
 ### Thesaurus
 
@@ -1325,6 +1328,28 @@ MkBrowser renders Markdown using **GitHub Flavored Markdown (GFM)**, which inclu
 - **Mermaid diagrams** — fenced code blocks tagged ` ```mermaid ` are rendered as diagrams.
 - **Objects** — a file whose front matter has a `type:` naming one of your custom types shows that object as a card above its content (see [Objects and Custom Types](#objects-and-custom-types)).
 - **Escaped dollar signs** — use `\$` to display a literal `$` without triggering math mode.
+
+## Task Lists
+
+A task list is an ordinary list whose items start with a box: `[ ]` for an open item, `[x]` for a done one.
+
+```md
+- [ ] Buy milk
+- [x] Call the plumber
+- [ ] Plan the trip
+    - [x] Book flights
+    - [ ] Book a hotel
+```
+
+In the rendered view each item shows a checkbox in place of its bullet: an empty box, or a green box with a white tick when it is done. The boxes are display only: to tick one, edit the file. This is standard GitHub Flavored Markdown, so the list looks the same on GitHub and in other Markdown tools, and in MkBrowser's HTML exports.
+
+While editing, press **`Ctrl+Enter`** to toggle the item on the cursor's line:
+
+- On a task item, it flips the box between `[ ]` and `[x]`.
+- On a list item without a box (`- Buy milk`), it adds one: `- [ ] Buy milk`.
+- On any other line, it turns the line into a new task: `Buy milk` becomes `- [ ] Buy milk`. On an empty line you get `- [ ] ` with the cursor ready for you to type.
+
+With several lines selected, `Ctrl+Enter` works on all of them at once. If every selected line is already a task, it ticks them all, or, if they were all ticked already, clears them all. Otherwise it gives a box to every line that lacks one, leaving existing tasks as they are. Empty lines in the selection are skipped.
 
 ## Column Layout (`|||`)
 

@@ -1,4 +1,4 @@
-import { CALLOUT_CSS } from '../../shared/exportMDtoHTML';
+import { CALLOUT_CSS, TASK_LIST_CSS } from '../../shared/exportMDtoHTML';
 
 /**
  * The folder HTML export's stylesheet, embedded in a `<style>` block in every page
@@ -73,7 +73,6 @@ img { max-width: 100%; height: auto; }
 ul, ol { margin: 0 0 1em; padding-left: 1.75rem; }
 li { margin: 0.25em 0; }
 li > ul, li > ol { margin-bottom: 0; }
-ul.contains-task-list { list-style: none; padding-left: 0.5rem; }
 /* Generated table of contents (tagged by remarkTocList): compact rows, small bullets — as the app. */
 ul.toc-list, ul.toc-list ul { margin: 0; padding-left: 1.1em; }
 ul.toc-list { margin-bottom: 1em; }
@@ -194,4 +193,6 @@ a.object-value { color: var(--link); }
 .folder-index .empty { color: var(--muted); font-style: italic; }
 
 ${CALLOUT_CSS}
+
+${TASK_LIST_CSS}
 `.trimStart();

@@ -317,6 +317,9 @@ html[data-font-size="xlarge"] {
   --md-heading-6: #61afef;
   --md-code: #98c379;
   --md-emphasis: #d19a66;
+  /* A checked task-list box: GitHub's darker button green (#238636), not the brighter callout green
+     (#3fb950), so the white tick on it keeps ~4.6:1 contrast instead of washing out. */
+  --md-task-checked: #238636;
 
   /* Heading sizes, relative to the surrounding text. */
   --md-heading-1-size: 2em;
@@ -417,6 +420,50 @@ html[data-font-size="xlarge"] {
 .prose ul.toc-list li.toc-h4 { color: var(--md-heading-4); }
 .prose ul.toc-list li.toc-h5 { color: var(--md-heading-5); }
 .prose ul.toc-list li.toc-h6 { color: var(--md-heading-6); }
+
+/* GFM task lists (`- [ ] item` / `- [x] item`). remark-gfm tags the list `contains-task-list`
+   and each item `task-list-item`, holding a disabled <input type="checkbox">. The box replaces
+   the bullet, and is drawn by hand (appearance: none) so it doesn't look greyed out: an empty
+   outlined square, or a green one with a white tick. The HTML exports share TASK_LIST_CSS
+   (exportMDtoHTML.ts), which mirrors these rules. See: (USER_GUIDE.md#task-lists) */
+.prose ul.contains-task-list {
+  list-style: none;
+  padding-inline-start: 0.25em;
+}
+.prose li ul.contains-task-list {
+  padding-inline-start: 1.5em;
+}
+.prose li.task-list-item {
+  padding-inline-start: 0;
+}
+.prose li.task-list-item input[type="checkbox"] {
+  appearance: none;
+  position: relative;
+  width: 1.3em;
+  height: 1.3em;
+  margin: 0 0.55em 0 0;
+  vertical-align: -0.3em;
+  border: 2px solid #94a3b8;
+  border-radius: 0.2em;
+  background: transparent;
+  opacity: 1;
+  cursor: default;
+}
+.prose li.task-list-item input[type="checkbox"]:checked {
+  background: var(--md-task-checked);
+  border-color: var(--md-task-checked);
+}
+.prose li.task-list-item input[type="checkbox"]:checked::after {
+  content: '';
+  position: absolute;
+  left: calc(0.34em + 1px);
+  top: calc(0.08em + 1px);
+  width: 0.37em;
+  height: 0.68em;
+  border: solid #fff;
+  border-width: 0 0.16em 0.16em 0;
+  transform: rotate(45deg);
+}
 
 /* GitHub-style callouts / alerts (`> [!NOTE]`, `[!TIP]`, `[!WARNING]`, …).
    The blockquote is tagged with `markdown-alert markdown-alert-<type>` by the

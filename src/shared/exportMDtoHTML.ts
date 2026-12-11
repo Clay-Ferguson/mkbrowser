@@ -97,6 +97,41 @@ blockquote.markdown-alert-caution {
 }
 `.trim();
 
+/**
+ * GFM task lists (`- [ ] item` / `- [x] item`): remark-gfm's disabled checkbox, hand-drawn so it
+ * doesn't look greyed out, in place of the bullet. Mirrors the app's rules in index.css.
+ * See: (USER_GUIDE.md#task-lists)
+ */
+export const TASK_LIST_CSS = `
+ul.contains-task-list { list-style: none; padding-left: 0.25em; }
+li ul.contains-task-list { padding-left: 1.5em; }
+li.task-list-item input[type="checkbox"] {
+  appearance: none;
+  -webkit-appearance: none;
+  position: relative;
+  width: 1.3em;
+  height: 1.3em;
+  margin: 0 0.55em 0 0;
+  vertical-align: -0.3em;
+  border: 2px solid #94a3b8;
+  border-radius: 0.2em;
+  background: transparent;
+  opacity: 1;
+}
+li.task-list-item input[type="checkbox"]:checked { background: #238636; border-color: #238636; } /* = --md-task-checked */
+li.task-list-item input[type="checkbox"]:checked::after {
+  content: '';
+  position: absolute;
+  left: calc(0.34em + 1px);
+  top: calc(0.08em + 1px);
+  width: 0.37em;
+  height: 0.68em;
+  border: solid #fff;
+  border-width: 0 0.16em 0.16em 0;
+  transform: rotate(45deg);
+}
+`.trim();
+
 // ---------------------------------------------------------------------------
 // Embedded default stylesheet
 // ---------------------------------------------------------------------------
@@ -180,6 +215,8 @@ const DEFAULT_CSS = `
 
   ul, ol { margin: 0 0 1rem; padding-left: 1.75rem; }
   li { margin-bottom: 0.25rem; }
+
+  ${TASK_LIST_CSS}
 
   hr { border: none; border-top: 1px solid #e1e4e8; margin: 2rem 0; }
 

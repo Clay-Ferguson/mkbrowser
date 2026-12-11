@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState, useImperativeHandle, type Ref, type RefObject, type CSSProperties } from 'react';
 import { EditorView, placeholder as placeholderExt, keymap, highlightActiveLineGutter, highlightSpecialChars, drawSelection, dropCursor, rectangularSelection, crosshairCursor, highlightActiveLine } from '@codemirror/view';
-import { EditorState, Compartment, type Text } from '@codemirror/state';
+import { EditorState, Compartment, Prec, type Text } from '@codemirror/state';
 import { history, defaultKeymap, historyKeymap } from '@codemirror/commands';
 import { highlightSelectionMatches, search, searchKeymap, openSearchPanel, setSearchQuery, SearchQuery } from '@codemirror/search';
 import { indentOnInput, syntaxHighlighting, defaultHighlightStyle, bracketMatching, StreamLanguage } from '@codemirror/language';
@@ -23,6 +23,7 @@ import { markdownHighlightStyle } from '../../renderer/editor/editorMarkdownHigh
 import { fencedCodeLanguage } from '../../renderer/editor/editorCodeLanguages';
 import { minimalDiff } from '../../renderer/editor/editorDiffUtil';
 import { createThesaurusPlugin } from '../../renderer/editor/editorThesaurusUtil';
+import { toggleTaskList } from '../../renderer/editor/editorTaskListUtil';
 import { loadSpellChecker, createSpellCheckPlugin, spellCheckTheme } from './spellChecker';
 import { useEditorContextMenu } from './useEditorContextMenu';
 import { EditorContextMenu } from './EditorContextMenu';
@@ -761,6 +762,14 @@ function CodeMirrorEditor({ ref, value, onChange, placeholder, language = 'text'
       // highlights honest about what the app actually renders. `codeLanguages` gives fenced
       // blocks in the listed languages (YAML) their own syntax colours.
       extensions.push(markdown({ base: markdownLanguage, codeLanguages: fencedCodeLanguage }), ...headingSizeExtensions);
+      if (!cfg.readOnly) {
+        // Ctrl+Enter toggles task-list items. Prec.high because defaultKeymap (registered above)
+        // binds Mod-Enter to insertBlankLine, and the earlier keymap would otherwise win. Inert
+        // during AI review, like Ctrl-S. See: (USER_GUIDE.md#editor-keyboard-shortcuts)
+        extensions.push(Prec.high(keymap.of([
+          { key: 'Ctrl-Enter', run: (view) => reviewingRef.current || toggleTaskList(view) },
+        ])));
+      }
     } else if (cfg.language === 'javascript') {
       extensions.push(javascript());
     } else if (cfg.language === 'typescript') {
