@@ -14,6 +14,7 @@ import { splitFrontMatter } from './frontMatterUtil';
 interface SortableSearchResult {
   relativePath: string;
   modifiedTime?: number;
+  bestTime?: number;
   sortKey?: SortKey;
 }
 
@@ -62,7 +63,8 @@ function compareSortKeys(a: SortKey | undefined, b: SortKey | undefined, sign: n
  * sorts with it for display.
  *
  * File-name order compares base names, ignoring case. Modified-time order
- * treats a missing timestamp as 0 (oldest). Custom order compares each result's
+ * treats a missing timestamp as 0 (oldest); best-date order compares each
+ * result's `bestTime` the same way. Custom order compares each result's
  * `sortKey` (see compareSortKeys), keeping results with no value last in
  * either direction. Ties fall back to the relative path, so the
  * order — and therefore which results survive the cap — is deterministic.
@@ -81,6 +83,8 @@ export function compareSearchResults(
     let cmp: number;
     if (sortBy === 'file-name') {
       cmp = baseName(a.relativePath).localeCompare(baseName(b.relativePath), undefined, { sensitivity: 'base' });
+    } else if (sortBy === 'best-date') {
+      cmp = (a.bestTime ?? 0) - (b.bestTime ?? 0);
     } else {
       cmp = (a.modifiedTime || 0) - (b.modifiedTime || 0);
     }
@@ -95,10 +99,10 @@ const NO_ORDER_VALUE = '—';
  * The text of a search result's sort-value column (headed Modified, Name or
  * Custom): the value the results were
  * sorted by, so the column is never blank. File-name order shows the base name
- * (what compareSearchResults compares), modified-time order shows the
- * timestamp, and custom order shows the expression's formatted value. A
- * modified time shows just the date (`YYYY-MM-DD`) unless `showTimes` (the
- * showFileTimesInSearch setting) is on. A missing value (a stat that failed,
+ * (what compareSearchResults compares), modified-time and best-date order show
+ * that timestamp, and custom order shows the expression's formatted value. A
+ * modified time or best date shows just the date (`YYYY-MM-DD`) unless
+ * `showTimes` (the showFileTimesInSearch setting) is on. A missing value (a stat that failed,
  * or a custom expression with no result) shows as an em dash.
  *
  * See: (USER_GUIDE.md#search-results)
@@ -116,6 +120,8 @@ export function formatOrderValue(
       return baseName(result.relativePath);
     case 'modified-time':
       return result.modifiedTime ? formatTime(result.modifiedTime) : NO_ORDER_VALUE;
+    case 'best-date':
+      return result.bestTime !== undefined ? formatTime(result.bestTime) : NO_ORDER_VALUE;
   }
 }
 
@@ -463,8 +469,10 @@ export function discoverPropertyNames(results: readonly { frontMatter?: Record<s
 }
 
 /**
- * The built-in "Timeline" search (Tools → Timeline): the 500 most
- * recently modified entries under the folder, newest first, with no query.
+ * The built-in "Timeline" search (Tools → Timeline): the 500 files under the
+ * folder with the newest best dates (see bestDateUtil.ts), newest first, with
+ * no query. With a `best-date` sort, `mostRecent` picks those 500 by best date
+ * rather than by modified time (see searchFolderWithTotal).
  *
  * It searches names only (`searchContents: false`) on purpose. With File
  * Contents on, the Timeline window is drawn only from content candidates
@@ -475,6 +483,7 @@ export function discoverPropertyNames(results: readonly { frontMatter?: Record<s
  * `internal` marks it as never-to-be-saved; see saveSearchDefinitionToConfig.
  *
  * See: (USER_GUIDE.md#timeline)
+ * See: (USER_GUIDE.md#best-date)
  */
 export function recentFilesSearchDefinition(): SearchDefinition {
   return {
@@ -484,7 +493,7 @@ export function recentFilesSearchDefinition(): SearchDefinition {
     searchNames: true,
     mostRecent: true,
     excludeFolders: true,
-    sortBy: 'modified-time',
+    sortBy: 'best-date',
     sortDirection: 'desc',
     internal: true,
   };

@@ -45,7 +45,7 @@ export const NO_TIMESTAMP = Number.NaN;
  * month/day forward, which is safe: rolling changes month/day, so the round-trip
  * check below still rejects those inputs.
  */
-function validatedTimestamp(
+export function validatedTimestamp(
   year: number, month: number, day: number,
   hours: number, minutes: number, seconds: number,
 ): number {

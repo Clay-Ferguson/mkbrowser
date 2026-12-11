@@ -233,6 +233,43 @@ export function coerceDueDate(due: unknown): Date | null {
   return null;
 }
 
+/**
+ * Parse a start-time string into 24-hour `{ hours, minutes }`. Accepts both the
+ * 12-hour form (`"1:30 PM"`) and the 24-hour form (`"13:30"`). Returns null on
+ * anything unrecognized so the caller can warn and fall back to an all-day event.
+ *
+ * See: (calendar_view.md#calendar-entry-format)
+ * See: (USER_GUIDE.md#adding-a-start-time-and-duration)
+ */
+export function parseStartTime(timeStr: string): { hours: number; minutes: number } | null {
+  const trimmed = timeStr.trim();
+
+  const match12 = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(trimmed);
+  if (match12) {
+    const [, hourStr, minStr, meridiemStr] = match12;
+    let hours = parseInt(hourStr ?? '', 10);
+    const minutes = parseInt(minStr ?? '', 10);
+    if (hours < 1 || hours > 12 || minutes < 0 || minutes > 59) return null;
+    if ((meridiemStr ?? '').toUpperCase() === 'AM') {
+      if (hours === 12) hours = 0;
+    } else {
+      if (hours !== 12) hours += 12;
+    }
+    return { hours, minutes };
+  }
+
+  const match24 = /^(\d{1,2}):(\d{2})$/.exec(trimmed);
+  if (match24) {
+    const [, hourStr, minStr] = match24;
+    const hours = parseInt(hourStr ?? '', 10);
+    const minutes = parseInt(minStr ?? '', 10);
+    if (hours < 0 || hours > 23 || minutes < 0 || minutes > 59) return null;
+    return { hours, minutes };
+  }
+
+  return null;
+}
+
 /** Format a Date as `M/D/YYYY` (the on-disk due string format). */
 export function formatDueDate(date: Date): string {
   const m = date.getMonth() + 1;

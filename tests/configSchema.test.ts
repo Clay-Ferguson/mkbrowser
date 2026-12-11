@@ -143,6 +143,15 @@ describe('parseConfigYaml — settings tolerance', () => {
     expect(cfg?.settings?.searchDefinitions?.[0]?.sortTitle).toBeUndefined();
   });
 
+  it('keeps a search sorted by best date', () => {
+    const def = {
+      name: 'timeline', searchText: '', searchContents: true, searchNames: false,
+      matchType: 'literal', sortBy: 'best-date', sortDirection: 'desc', mostRecent: true,
+    };
+    const cfg = parseConfigYaml({ browseFolder: '/x', settings: { searchDefinitions: [def] } });
+    expect(cfg?.settings?.searchDefinitions?.[0]).toMatchObject({ name: 'timeline', sortBy: 'best-date' });
+  });
+
   it('keeps a search\'s tags, and drops non-string tags without dropping the search', () => {
     const base = {
       name: 'bought', searchText: '', searchContents: true, searchNames: false,

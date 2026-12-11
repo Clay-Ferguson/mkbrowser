@@ -35,6 +35,7 @@ import { getTagsFromFrontMatter } from '../shared/tagUtil';
 import { escapeRegexExceptWildcard, buildExcludePredicate, wildcardToAnchoredRegex } from '../shared/pathPattern';
 import { mapWithConcurrency } from '../shared/asyncUtil';
 import { logger } from '../shared/logUtil';
+import { fileNameTimestamp, frontMatterTimestamp } from '../shared/bestDateUtil';
 
 /** Max number of files read/stat'd concurrently during a search. Bounded so huge
  * trees don't exhaust file descriptors (EMFILE) while still overlapping I/O. */
@@ -115,6 +116,8 @@ export interface SearchResult {
   relativePath: string;
   matchCount: number;
   modifiedTime?: number;
+  /** The file's best date (ms); set only by a `best-date` sort (see resolveBestTime). */
+  bestTime?: number;
   /** Set (in a contents+names search only) when this file matched on its NAME, meaning its
    * contents were never read — so matchCount counts occurrences within the file
    * name, not within the body. */
@@ -483,6 +486,93 @@ async function filterMostRecent(filePaths: string[], signal?: AbortSignal): Prom
   return entries.sort((a, b) => b.mtimeMs - a.mtimeMs).slice(0, MOST_RECENT_LIMIT);
 }
 
+/** How much of a Markdown file is read to find its front matter for its best
+ * date: front matter sits at the top, so the rest of the file isn't needed. */
+const FRONT_MATTER_HEAD_BYTES = 64 * 1024;
+
+/**
+ * The first `maxBytes` of a file as UTF-8 text, and whether that is the whole
+ * file. (A multi-byte character cut at the end is harmless to front matter.)
+ */
+async function readFileHead(filePath: string, maxBytes: number): Promise<{ text: string; complete: boolean }> {
+  const handle = await fs.promises.open(filePath, 'r');
+  try {
+    const buffer = Buffer.alloc(maxBytes);
+    const { bytesRead } = await handle.read(buffer, 0, maxBytes, 0);
+    return { text: buffer.toString('utf-8', 0, bytesRead), complete: bytesRead < maxBytes };
+  } finally {
+    await handle.close();
+  }
+}
+
+/**
+ * A Markdown file's parsed front matter, for its best date: from the search's
+ * YAML cache when the file was already parsed, else from the head of the file.
+ * Only a parse of the whole file is cached (a cut-off read could miss the end of
+ * very long front matter, and the cache is shared with the query and the
+ * columns). An unreadable file has none.
+ */
+async function readFrontMatterForBestDate(filePath: string, yamlCache: YamlCache): Promise<Record<string, unknown> | null> {
+  const cached = yamlCache.get(filePath);
+  if (cached !== undefined) return cached;
+  let head: { text: string; complete: boolean };
+  try {
+    head = await readFileHead(filePath, FRONT_MATTER_HEAD_BYTES);
+  } catch (err) {
+    logger.debug('search: failed to read file for best date', filePath, err);
+    return null;
+  }
+  return head.complete ? getYaml(yamlCache, head.text, filePath) : getYaml(yamlCache, head.text);
+}
+
+/**
+ * An entry's best date (ms), trying in order: a date its name starts with
+ * (fileNameTimestamp), then for a Markdown file its front matter's `due`/`date`
+ * timed by `start` (frontMatterTimestamp), then its modified time `mtimeMs`
+ * (undefined when that is unknown too). A folder is judged by its name only.
+ *
+ * See: (bestDateUtil.ts)
+ * See: (USER_GUIDE.md#best-date)
+ */
+async function resolveBestTime(
+  entryPath: string,
+  mtimeMs: number | undefined,
+  isDirectory: boolean,
+  yamlCache: YamlCache,
+): Promise<number | undefined> {
+  const fromName = fileNameTimestamp(path.basename(entryPath));
+  if (!Number.isNaN(fromName)) return fromName;
+  if (!isDirectory && path.extname(entryPath).toLowerCase() === '.md') {
+    const fromFrontMatter = frontMatterTimestamp(await readFrontMatterForBestDate(entryPath, yamlCache));
+    if (!Number.isNaN(fromFrontMatter)) return fromFrontMatter;
+  }
+  return mtimeMs;
+}
+
+/**
+ * The `mostRecent` window for a `best-date` sort: like filterMostRecent, but the
+ * MOST_RECENT_LIMIT entries kept are those with the newest best dates (see
+ * resolveBestTime), not the newest modified times. Each kept entry's best date
+ * is recorded in `bestTimes`, so it isn't worked out again for its result.
+ */
+async function filterNewestByBestDate(
+  entryPaths: string[],
+  isDirectory: (entryPath: string) => boolean,
+  yamlCache: YamlCache,
+  bestTimes: Map<string, number | undefined>,
+  signal?: AbortSignal,
+): Promise<StatEntry[]> {
+  const entries = await statEntries(entryPaths, signal);
+  const timed = await mapWithConcurrency(entries, SEARCH_FILE_CONCURRENCY, async (entry) => {
+    signal?.throwIfAborted();
+    return { entry, bestTime: await resolveBestTime(entry.path, entry.mtimeMs, isDirectory(entry.path), yamlCache) };
+  });
+  timed.sort((a, b) => (b.bestTime ?? 0) - (a.bestTime ?? 0));
+  const kept = timed.slice(0, MOST_RECENT_LIMIT);
+  for (const { entry, bestTime } of kept) bestTimes.set(entry.path, bestTime);
+  return kept.map(({ entry }) => entry);
+}
+
 /**
  * Stat an entry and assemble its SearchResult. Stat failures are swallowed so an
  * entry that can't be stat'd still appears (without time metadata). Shared by
@@ -585,7 +675,8 @@ export type SearchFolderOptions = Partial<Omit<SearchDefinition, 'name' | 'searc
  *   content-only; names alone matches file *and folder* names. Neither: no results.
  * - `ignoredPaths` — path patterns to exclude (supports wildcards)
  * - `searchImageExif` — whether to include image files and search their EXIF metadata
- * - `mostRecent` — whether to limit search to the 500 most recently modified files.
+ * - `mostRecent` — whether to limit search to the 500 most recently modified files
+ *   (with a `best-date` sort: the 500 with the newest best dates instead).
  *   In a contents search those are the 500 newest content files (.md/.txt, plus
  *   images with searchImageExif), and both name and content matching run inside
  *   that set; in a names-only search, the 500 newest files and folders.
@@ -593,7 +684,8 @@ export type SearchFolderOptions = Partial<Omit<SearchDefinition, 'name' | 'searc
  *   by Tools → Timeline). No effect on contents searches, which never
  *   return folders.
  * - `sortBy` — result order (see compareSearchResults); decides which
- *   results survive the cap
+ *   results survive the cap. `best-date` gives every result its `bestTime`
+ *   (see resolveBestTime)
  * - `sortDirection` — 'asc' or 'desc'
  * - `sortExpression` — with `sortBy: 'custom'`, the JavaScript expression whose
  *   per-file value orders the results (see createSortKeyEvaluator). Files the
@@ -706,6 +798,16 @@ export async function searchFolderWithTotal(
   // the renderer picks the columns' values from (and, for `*`, the columns
   // themselves). See: (USER_GUIDE.md#property-columns)
   const wantFrontMatter = propertyCols.trim() !== '';
+  // Best-date sort: each result's best date, by path, filled in by the
+  // mostRecent window when it has one and otherwise after the results are in.
+  // See: (USER_GUIDE.md#best-date)
+  const wantBestTime = sortBy === 'best-date';
+  const bestTimes = new Map<string, number | undefined>();
+  /** The mostRecent window: the newest MOST_RECENT_LIMIT entries by the sort's own date. */
+  const mostRecentWindow = (entryPaths: string[], isDirectory: (entryPath: string) => boolean): Promise<StatEntry[]> =>
+    wantBestTime
+      ? filterNewestByBestDate(entryPaths, isDirectory, yamlCache, bestTimes, signal)
+      : filterMostRecent(entryPaths, signal);
   /** Adds what is derived from a result's contents: its custom sort key, its tags and its front matter. */
   const withContentFields = (result: SearchResult, content: string, stat?: Partial<StatTimes>): SearchResult => {
     const sorted = withSortKey(result, content, stat);
@@ -797,13 +899,14 @@ export async function searchFolderWithTotal(
     // Folder results are flagged so the UI can tell them from files.
     const dirSet = new Set(dirEntries);
 
-    // When mostRecent is enabled, limit to the 500 most recently modified entries.
-    // filterMostRecent already stat'd them, so cache the times by path and feed
-    // them to buildResult to avoid a second stat per entry.
+    // When mostRecent is enabled, limit to the 500 most recently modified entries
+    // (newest best dates, for a best-date sort). The window already stat'd them,
+    // so cache the times by path and feed them to buildResult to avoid a second
+    // stat per entry.
     let entriesToSearch = allEntries;
     let statCache: Map<string, StatTimes> | null = null;
     if (mostRecent) {
-      const recent = await filterMostRecent(allEntries, signal);
+      const recent = await mostRecentWindow(allEntries, (entryPath) => dirSet.has(entryPath));
       entriesToSearch = recent.map(e => e.path);
       statCache = new Map(recent.map(e => [e.path, e]));
     }
@@ -877,7 +980,7 @@ export async function searchFolderWithTotal(
     // Build the window — the 500 most recently modified content candidates —
     // reusing the stats filterMostRecent captured (cached by path, fed to
     // buildResult) so no file is stat'd twice.
-    const candidateWindow = mostRecent ? await filterMostRecent(contentCandidates, signal) : null;
+    const candidateWindow = mostRecent ? await mostRecentWindow(contentCandidates, () => false) : null;
     const statCache = candidateWindow ? new Map<string, StatTimes>(candidateWindow.map(e => [e.path, e])) : null;
     let filesToSearch = candidateWindow ? candidateWindow.map(e => e.path) : contentCandidates;
 
@@ -1027,6 +1130,19 @@ export async function searchFolderWithTotal(
     if (baseSortKeyEvaluator && sortEvaluatedCount > 0 && sortErrorCount === sortEvaluatedCount) {
       throw new Error(`Custom sort expression failed on every file it was evaluated against: ${firstSortError}`);
     }
+  }
+
+  // Best dates for the results the mostRecent window didn't already date.
+  if (wantBestTime) {
+    sortable = await mapWithConcurrency(
+      sortable,
+      SEARCH_FILE_CONCURRENCY,
+      async (r): Promise<SearchResult> => {
+        if (bestTimes.has(r.path)) return { ...r, bestTime: bestTimes.get(r.path) };
+        signal?.throwIfAborted();
+        return { ...r, bestTime: await resolveBestTime(r.path, r.modifiedTime, r.isDirectory === true, yamlCache) };
+      },
+    );
   }
 
   // Sort by the user's chosen order, THEN cap, so the kept results are the ones

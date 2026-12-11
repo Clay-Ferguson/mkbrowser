@@ -251,6 +251,8 @@ export interface SearchResultItem {
   matchCount: number;
   modifiedTime?: number; // File modification timestamp (milliseconds since epoch)
   createdTime?: number; // File creation timestamp (milliseconds since epoch)
+  /** The file's best date (ms), set only by a `best-date` sort. See: (USER_GUIDE.md#best-date) */
+  bestTime?: number;
   /** Set (in 'content' mode only) when the file matched on its NAME, so its
    * contents were never read — matchCount counts occurrences within the file name
    * rather than the body. */

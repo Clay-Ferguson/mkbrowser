@@ -147,6 +147,7 @@ function dateTense(value: string): DateTense | undefined {
 const SORT_COLUMN_TITLES: Record<Exclude<SearchSortBy, 'file-name'>, string> = {
   'modified-time': 'Modified',
   custom: 'Custom',
+  'best-date': 'Date',
 };
 
 /** How a date-valued cell (the sort value) is shown: its
@@ -189,6 +190,7 @@ function tagColumnTitle(fullName: string): string {
 /** The summary's description of a built-in (non-custom) sort order. */
 function describeSortOrder(sortBy: SearchSortBy, direction: SearchSortDirection): string {
   if (sortBy === 'file-name') return `file name (${direction === 'asc' ? 'A–Z' : 'Z–A'})`;
+  if (sortBy === 'best-date') return `best date (${direction === 'asc' ? 'oldest first' : 'newest first'})`;
   return `modification time (${direction === 'asc' ? 'oldest first' : 'newest first'})`;
 }
 
@@ -227,7 +229,7 @@ function tagCellText(tags: readonly string[]): string {
 
 /**
  * The text a click-to-sort column orders a result by: the cell's text as shown,
- * except a Modified column, whose shown time is 12-hour
+ * except a Modified or Date (best date) column, whose shown time is 12-hour
  * (`hh:mm AM/PM`) and so would not sort as text — it uses the timestamp itself
  * (blank when missing, so those sort first ascending), and the Content column,
  * whose rows without text sort as blank (first ascending) rather than as `—`.
@@ -245,6 +247,7 @@ function columnSortText(
   if (column === COL_NAME) return getFileName(result.path);
   if (column === COL_CONTENT) return contentPreviews[result.path] ?? '';
   if (column === COL_SORT) {
+    if (sortBy === 'best-date') return result.bestTime !== undefined ? String(result.bestTime).padStart(16, '0') : '';
     if (sortBy !== 'modified-time') return formatOrderValue(result, sortBy);
     return result.modifiedTime ? String(result.modifiedTime).padStart(16, '0') : '';
   }
@@ -303,11 +306,11 @@ function SortableHeading({ className, column, columnSort, title, testId, childre
  * Content (only while the header's Content checkbox — the showSearchContent
  * setting — is on: each `.md`/`.txt` file's first line of text, see
  * contentPreviewLine, read on demand through readContentPreviews), the
- * sort value (the value the results were sorted by, headed Modified or
- * Custom — or a custom sort's own Column title — to match the Sort By choice — see formatOrderValue; left out of a
+ * sort value (the value the results were sorted by, headed Modified, Date
+ * (best date) or Custom — or a custom sort's own Column title — to match the Sort By choice — see formatOrderValue; left out of a
  * file-name sort, whose value the Name column already shows; a Modified time
- * shows just the date unless the header's Show File Times checkbox — the
- * showFileTimesInSearch setting, shown only for a modified-time sort — is on), one column per
+ * or best Date shows just the date unless the header's Show File Times checkbox — the
+ * showFileTimesInSearch setting, shown only for a modified-time or best-date sort — is on), one column per
  * tag category listed in the search's Tag Category Columns (each result's front
  * matter tags in that category, or for ALL, its tags in no other category —
  * see tagCategoryCellValue; worked out here from the live tag definitions, so
@@ -451,9 +454,9 @@ function SearchResultsView() {
   // A file-name sort gets no sort-value column: its value, the file name, is
   // already in the Name column. See: (USER_GUIDE.md#search-results)
   const showSortColumn = searchSortBy !== 'file-name';
-  // Show File Times only affects the Modified column, so its checkbox appears
-  // only while that column is shown (a modified-time sort).
-  const showFileTimesToggle = searchSortBy === 'modified-time';
+  // Show File Times only affects the Modified and Date (best date) columns, so
+  // its checkbox appears only while one of them is shown.
+  const showFileTimesToggle = searchSortBy === 'modified-time' || searchSortBy === 'best-date';
 
   // Tag category columns, between the sort-value column and Actions.
   // See: (USER_GUIDE.md#tag-category-columns)
@@ -613,7 +616,7 @@ function SearchResultsView() {
               {showFileTimesToggle && (
                 <label
                   className={HEADER_CHECKBOX_LABEL}
-                  title="Show the time as well as the date in the Modified column"
+                  title="Show the time as well as the date in the Modified or Date column"
                 >
                   <input
                     type="checkbox"

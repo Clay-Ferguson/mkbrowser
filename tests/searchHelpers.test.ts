@@ -585,10 +585,11 @@ describe('validateSearchDefinitionName', () => {
 });
 
 describe('recentFilesSearchDefinition', () => {
-  it('is an internal, empty-query, names-only Timeline search, newest first', () => {
+  it('is an internal, empty-query, names-only Timeline search, newest best date first', () => {
     // Names-only so the listing covers every file type, not just the .md/.txt
     // content candidates; excludeFolders keeps folders out of it.
     // See: (USER_GUIDE.md#timeline)
+    // See: (USER_GUIDE.md#best-date)
     expect(recentFilesSearchDefinition()).toMatchObject({
       name: 'Timeline',
       searchText: '',
@@ -596,7 +597,7 @@ describe('recentFilesSearchDefinition', () => {
       searchNames: true,
       mostRecent: true,
       excludeFolders: true,
-      sortBy: 'modified-time',
+      sortBy: 'best-date',
       sortDirection: 'desc',
       internal: true,
     });

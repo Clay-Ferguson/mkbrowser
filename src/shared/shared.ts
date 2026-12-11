@@ -26,11 +26,14 @@ export type IndexTreeWidth = 'hidden' | 'narrow' | 'medium' | 'wide';
 export type SearchMatchType = 'literal' | 'wildcard' | 'advanced';
 /**
  * The result order's "Sort By" choice. 'custom' orders by the value of
- * `SearchDefinition.sortExpression`, evaluated per file.
+ * `SearchDefinition.sortExpression`, evaluated per file. 'best-date' orders by
+ * each file's best date (`SearchResult.bestTime`): a date in its name, else in
+ * its front matter, else its modified time. Only Tools → Timeline uses it so far.
  *
  * See: (USER_GUIDE.md#custom-sort-order)
+ * See: (USER_GUIDE.md#best-date)
  */
-export type SearchSortBy = 'modified-time' | 'file-name' | 'custom';
+export type SearchSortBy = 'modified-time' | 'file-name' | 'custom' | 'best-date';
 export type SearchSortDirection = 'asc' | 'desc';
 /**
  * One file's value under a custom sort expression: a number, a string, null
@@ -621,6 +624,12 @@ export interface SearchResult {
   matchCount: number;
   modifiedTime?: number;
   createdTime?: number;
+  /** The file's best date (ms): a date in its name, else in its front matter,
+   * else its modified time; set only by a `best-date` sort (see bestDateUtil.ts).
+   *
+   * See: (USER_GUIDE.md#best-date)
+   */
+  bestTime?: number;
   /** Set (in 'content' mode only) when the file matched on its NAME, so its
    * contents were never read — matchCount counts occurrences within the file name
    * rather than the body.

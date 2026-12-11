@@ -20,6 +20,7 @@ const SORT_DIRECTION_HINTS: Record<SearchSortBy, { desc: string; asc: string }> 
   'modified-time': { desc: 'newest first', asc: 'oldest first' },
   'file-name': { desc: 'Z–A', asc: 'A–Z' },
   custom: { desc: 'largest / latest first', asc: 'smallest / earliest first' },
+  'best-date': { desc: 'newest first', asc: 'oldest first' },
 };
 
 const NO_SORT_EXPRESSION_TITLE = 'Enter a sort expression, or choose another Sort By.';
@@ -443,6 +444,9 @@ function SearchDialog({ onSearch, onSave, onCancel, onRenameSearchDefinition, on
                       className={`${DLG_INPUT_CLASS_BASE} border-slate-600 focus:border-blue-500`}
                     >
                       <option value="modified-time">File Modification Time</option>
+                      {/* A date in the name, else front matter due/date, else the
+                          modified time. See: (USER_GUIDE.md#best-date) */}
+                      <option value="best-date">Best Date</option>
                       <option value="file-name">File Name</option>
                       <option value="custom">Custom</option>
                     </select>
