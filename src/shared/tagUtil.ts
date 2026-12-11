@@ -27,6 +27,132 @@ export function isAllTagCategory(name: string): boolean {
   return name.toLowerCase() === 'all';
 }
 
+/**
+ * Separator for hierarchical tag names in the "all" category: a definition named
+ * `medical.vaccine` defines two real tags, `medical` and `vaccine`, where the picker
+ * only shows `vaccine` once `medical` is selected. Dotted names exist only in
+ * `tags.yaml` — front matter only ever receives the individual segments. A `.` can
+ * never appear in a real hashtag (see `HASHTAG_REGEX`), so it can't collide with one.
+ *
+ * See: (USER_GUIDE.md#hierarchical-tags)
+ */
+export const TAG_PATH_SEPARATOR = '.';
+
+/** Pattern one segment of a dotted (hierarchical) tag name must match: the body of `HASHTAG_REGEX`. */
+export const TAG_SEGMENT_PATTERN = /^[a-zA-Z][a-zA-Z0-9_-]*$/;
+
+/** True when a tag definition name is a dotted (hierarchical) path such as `medical.vaccine`. */
+export function isTagPath(name: string): boolean {
+  return name.includes(TAG_PATH_SEPARATOR);
+}
+
+/**
+ * Splits a tag definition name into its trimmed, non-empty segments:
+ * `medical.vaccine` → `['medical', 'vaccine']`; a plain name → `[name]`.
+ *
+ * See: (USER_GUIDE.md#hierarchical-tags)
+ */
+export function splitTagPath(name: string): string[] {
+  return name.split(TAG_PATH_SEPARATOR).map(s => s.trim()).filter(s => s !== '');
+}
+
+/**
+ * The real tag names one definition contributes for a category: every segment of a
+ * dotted name in the "all" category, otherwise just the name itself (dotted names
+ * are only hierarchical in "all").
+ */
+export function expandTagSegments(categoryName: string, tagName: string): string[] {
+  return isAllTagCategory(categoryName) ? splitTagPath(tagName) : [tagName];
+}
+
+/** A tag pill the picker shows: `depth` > 0 means it was revealed by a selected parent. */
+export interface TagPill {
+  tag: string;
+  description: string;
+  depth: number;
+}
+
+interface TagNode {
+  tag: string;
+  children: TagNode[];
+}
+
+function compareTagNames(a: string, b: string): number {
+  return a.localeCompare(b, undefined, { sensitivity: 'base' });
+}
+
+// Builds the trie of dotted definitions: shared prefixes merge into one node
+// (`medical.vaccine` + `medical.appointment` → one `medical` with two children).
+function buildTagTree(defs: readonly HashtagDefinition[]): TagNode[] {
+  const roots: TagNode[] = [];
+  for (const def of defs) {
+    let level = roots;
+    for (const seg of splitTagPath(def.tag)) {
+      let node = level.find(n => n.tag === seg);
+      if (!node) {
+        node = { tag: seg, children: [] };
+        level.push(node);
+      }
+      level = node.children;
+    }
+  }
+  sortTagTree(roots);
+  return roots;
+}
+
+function sortTagTree(nodes: TagNode[]): void {
+  nodes.sort((a, b) => compareTagNames(a.tag, b.tag));
+  for (const n of nodes) sortTagTree(n.children);
+}
+
+// Depth-first walk emitting each node, and descending into its children only when
+// the node's tag is active. A tag reachable from several parents is emitted once.
+function collectVisible(nodes: TagNode[], depth: number, active: ReadonlySet<string>, emitted: Map<string, number>): void {
+  for (const node of nodes) {
+    if (emitted.has(node.tag)) continue;
+    emitted.set(node.tag, depth);
+    if (active.has(node.tag)) collectVisible(node.children, depth + 1, active, emitted);
+  }
+}
+
+// Every tag in the tree with the depth it is first found at, in depth-first order.
+function collectAll(nodes: TagNode[], depth: number, out: Map<string, number>): void {
+  for (const node of nodes) {
+    if (!out.has(node.tag)) out.set(node.tag, depth);
+    collectAll(node.children, depth + 1, out);
+  }
+}
+
+/**
+ * The pills the TagsPicker shows for the "all" category, in display order. Root
+ * tags are always shown; a child tag is shown right after its parent once the parent
+ * is in `activeTags`, to any depth. An active tag whose parent is not selected is
+ * still shown (at the end, keeping its sub-tag depth) so it can be unchecked. Each tag's description
+ * is the first non-empty one among the definitions whose last segment is that tag.
+ *
+ * See: (USER_GUIDE.md#hierarchical-tags)
+ */
+export function visibleTagPills(defs: readonly HashtagDefinition[], activeTags: readonly string[]): TagPill[] {
+  const descByTag = new Map<string, string>();
+  for (const def of defs) {
+    const leaf = splitTagPath(def.tag).at(-1);
+    if (leaf !== undefined && def.description && !descByTag.get(leaf)) descByTag.set(leaf, def.description);
+  }
+
+  const tree = buildTagTree(defs);
+  const active = new Set(activeTags);
+  const emitted = new Map<string, number>();
+  collectVisible(tree, 0, active, emitted);
+
+  const all = new Map<string, number>();
+  collectAll(tree, 0, all);
+  for (const [tag, depth] of all) {
+    if (active.has(tag) && !emitted.has(tag)) emitted.set(tag, depth);
+  }
+
+  return [...emitted].map(([tag, depth]) => ({ tag, description: descByTag.get(tag) ?? '', depth }));
+}
+
 /** Result of an async tag-loading operation */
 export type TagsLoadState =
   | { status: 'loading' }

@@ -1,10 +1,10 @@
 import { Fragment, useState, useEffect } from 'react';
 import { clsx } from 'clsx';
 import { useAS, getItemEditContent, setItemEditContent } from '../store';
-import { MONO_FONT_STACK, PILL_TEXT_TRIM, TAG_PILL_BASE, TAG_PILL_SELECTED, TAG_PILL_UNSELECTED, TAG_PILL_HOVER } from '../renderer/styles';
+import { MONO_FONT_STACK, PILL_TEXT_TRIM, TAG_PILL_BASE, TAG_PILL_SELECTED, TAG_PILL_UNSELECTED, TAG_PILL_HOVER, TAG_PILL_SUB_SELECTED, TAG_PILL_SUB_UNSELECTED } from '../renderer/styles';
 import {
-  type TagsLoadState, type TagCategory, type HashtagDefinition,
-  getTagsFromYaml, isYamlParseable, isAllTagCategory,
+  type TagsLoadState, type TagCategory, type HashtagDefinition, type TagPill,
+  getTagsFromYaml, isYamlParseable, isAllTagCategory, visibleTagPills,
   removeTagFromText, insertTagIntoText,
 } from '../shared/tagUtil';
 import { fetchTags } from '../renderer/tagApi';
@@ -24,10 +24,13 @@ interface TagsPickerProps {
  * Tag definitions are loaded once from the project's tag configuration. Within each
  * category, selecting a tag deselects any other active sibling (radio-button behaviour),
  * except in the special "all" category which allows multiple simultaneous selections.
+ * In "all", a dotted definition such as `medical.vaccine` is hierarchical: `vaccine`'s
+ * pill only appears (right after `medical`'s) once `medical` is selected.
  * The definitions are re-fetched whenever the Tags Editor saves (`tagsRevision`).
  * Returns null until the tag definitions are loaded or when no categories exist.
  *
  * See: (USER_GUIDE.md#tag-picker)
+ * See: (USER_GUIDE.md#hierarchical-tags)
  */
 export default function TagsPicker({ filePath }: TagsPickerProps) {
   const editContent = useAS(s => s.items.get(filePath)?.editContent ?? '');
@@ -115,8 +118,11 @@ export default function TagsPicker({ filePath }: TagsPickerProps) {
   // is present in the file's current front matter. The real checkbox is kept (for
   // label-click toggling, keyboard focus/Space, and screen readers) but visually hidden
   // via sr-only — the pill's background/border alone shows the checked state.
-  const renderTag = (category: TagCategory, def: HashtagDefinition) => {
+  // `depth` > 0 marks a hierarchical sub-tag (see visibleTagPills): it gets a gray border
+  // when unselected and a gray (not blue) fill when selected.
+  const renderTag = (category: TagCategory, def: HashtagDefinition, depth: number) => {
     const checked = activeTags.includes(def.tag);
+    const isSubTag = depth > 0;
     return (
       <label
         key={def.tag}
@@ -126,7 +132,9 @@ export default function TagsPicker({ filePath }: TagsPickerProps) {
           TAG_PILL_HOVER,
           'relative flex items-center cursor-pointer transition-colors',
           'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-blue-500',
-          checked ? TAG_PILL_SELECTED : TAG_PILL_UNSELECTED,
+          isSubTag
+            ? (checked ? TAG_PILL_SUB_SELECTED : TAG_PILL_SUB_UNSELECTED)
+            : (checked ? TAG_PILL_SELECTED : TAG_PILL_UNSELECTED),
         )}
       >
         <input
@@ -155,7 +163,8 @@ export default function TagsPicker({ filePath }: TagsPickerProps) {
               {category.name}:
             </span>
             <div className="flex flex-wrap gap-x-1.5 gap-y-1">
-              {category.tags.map((def) => renderTag(category, def))}
+              {pillsFor(category, activeTags).map((pill) =>
+                renderTag(category, { tag: pill.tag, description: pill.description }, pill.depth))}
             </div>
           </Fragment>
         ))}
@@ -169,4 +178,12 @@ export default function TagsPicker({ filePath }: TagsPickerProps) {
       )}
     </div>
   );
+}
+
+// The pills shown for one category: the "all" category's hierarchy is resolved against
+// the file's active tags (see visibleTagPills); other categories show every tag flat.
+// See: (USER_GUIDE.md#hierarchical-tags)
+function pillsFor(category: TagCategory, activeTags: readonly string[]): TagPill[] {
+  if (isAllTagCategory(category.name)) return visibleTagPills(category.tags, activeTags);
+  return category.tags.map((def) => ({ tag: def.tag, description: def.description, depth: 0 }));
 }

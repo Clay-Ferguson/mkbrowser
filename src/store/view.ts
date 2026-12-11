@@ -4,7 +4,7 @@ import type { StoreSet, StoreGet } from './core';
 import { withItemExpanded, withSelectionsCleared } from './items';
 import { joinPath } from '../renderer/pathUtil';
 import { enterExpandedEditPatch, isExpandedEditing } from './expandedEdit';
-import { type TagCategory, isAllTagCategory } from '../shared/tagUtil';
+import { type TagCategory, isAllTagCategory, expandTagSegments } from '../shared/tagUtil';
 
 // ============================================================================
 // View / navigation - current view & path, pending scroll/edit signals,
@@ -275,15 +275,19 @@ export function createViewSlice(set: StoreSet, get: StoreGet): ViewSlice {
     /**
      * Rebuild `tagCategoryByTag` and `tagCategoryNames` from freshly loaded tag
      * definitions. A tag listed in more than one category maps to its first non-"all"
-     * category, since that is the more specific label.
+     * category, since that is the more specific label. A hierarchical "all" definition
+     * (`medical.vaccine`) maps each of its segments, since those are the real tags.
+     * See: (USER_GUIDE.md#hierarchical-tags)
      */
     setTagCategories: (categories) => {
       const map: Record<string, string> = {};
       for (const cat of categories) {
         for (const def of cat.tags) {
-          const existing = map[def.tag];
-          if (existing === undefined || (isAllTagCategory(existing) && !isAllTagCategory(cat.name))) {
-            map[def.tag] = cat.name;
+          for (const tag of expandTagSegments(cat.name, def.tag)) {
+            const existing = map[tag];
+            if (existing === undefined || (isAllTagCategory(existing) && !isAllTagCategory(cat.name))) {
+              map[tag] = cat.name;
+            }
           }
         }
       }

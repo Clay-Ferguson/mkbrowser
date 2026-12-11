@@ -50,6 +50,13 @@ export const TAG_PILL_UNSELECTED = 'text-slate-300 hover:text-slate-100 border-t
 // Draws (or, on a pill that already has one, brightens) the border on hover to signal the
 // pill is clickable. Also used by PropsDisplay's property pills.
 export const TAG_PILL_HOVER = 'hover:border-slate-200';
+// Sub-tag pills in TagsPicker: a hierarchical child tag (e.g. `vaccine` under `medical.vaccine`)
+// is told apart from a root tag by styling alone, taking no extra width. Use these in place of
+// TAG_PILL_UNSELECTED / TAG_PILL_SELECTED (not in addition, so the border/background classes
+// never conflict): a solid gray border when unselected, a gray instead of blue fill when selected.
+// See: (USER_GUIDE.md#hierarchical-tags)
+export const TAG_PILL_SUB_UNSELECTED = 'text-slate-300 hover:text-slate-100 border-slate-500';
+export const TAG_PILL_SUB_SELECTED = 'bg-slate-500/60 text-slate-100 border-slate-400/60';
 
 // Checkbox/radio <input> styling for dialog form fields. DLG_CHECK_RADIO_BASE is
 // the shared sizing/border/focus styling; compose it with a `text-blue-*` accent

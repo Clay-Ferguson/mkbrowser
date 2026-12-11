@@ -7,6 +7,7 @@ import {
   newEditorCategory,
   newEditorTag,
   tagIssues,
+  tagPathProblem,
   TAG_NAME_COLUMN,
   type EditorCategory,
 } from '../src/components/views/tagsEditorModel';
@@ -82,24 +83,57 @@ describe('tagIssues', () => {
   const nameKey = (id: string) => cellKey({ rowId: id, columnId: TAG_NAME_COLUMN });
 
   it('reports nothing for valid tags', () => {
-    expect(tagIssues(makeCategory('c', [['a', ''], ['b', 'desc']]).tags).size).toBe(0);
+    expect(tagIssues(makeCategory('c', [['a', ''], ['b', 'desc']]).tags, 'c').size).toBe(0);
   });
 
   it('flags a nameless tag that has a description', () => {
     const tags = makeCategory('c', [['', 'desc'], ['a', '']]).tags;
-    const issues = tagIssues(tags);
+    const issues = tagIssues(tags, 'c');
     expect([...issues.keys()]).toEqual([nameKey(tags[0]!.id)]);
     expect(issues.get(nameKey(tags[0]!.id))).toBe('A tag with a description needs a name.');
   });
 
   it('ignores fully blank rows (dropped on Save)', () => {
-    expect(tagIssues(makeCategory('c', [['  ', '  '], ['a', '']]).tags).size).toBe(0);
+    expect(tagIssues(makeCategory('c', [['  ', '  '], ['a', '']]).tags, 'c').size).toBe(0);
   });
 
   it('flags every row of a duplicate name, ignoring surrounding whitespace', () => {
     const tags = makeCategory('c', [['x', ''], ['y', ''], [' x ', '']]).tags;
-    const issues = tagIssues(tags);
+    const issues = tagIssues(tags, 'c');
     expect([...issues.keys()].sort()).toEqual([nameKey(tags[0]!.id), nameKey(tags[2]!.id)].sort());
     expect(issues.get(nameKey(tags[2]!.id))).toBe('Duplicate tag name "x".');
+  });
+});
+
+describe('hierarchical (dotted) tag names', () => {
+  const nameKey = (id: string) => cellKey({ rowId: id, columnId: TAG_NAME_COLUMN });
+
+  it('allows valid dotted names in the ALL category (any case, any depth)', () => {
+    expect(tagPathProblem('medical.vaccine', true)).toBeNull();
+    expect(tagPathProblem('a.b-c.d_e1', true)).toBeNull();
+    expect(validate([makeCategory('All', [['medical.vaccine', ''], ['medical.appointment', 'x']])])).toBeNull();
+  });
+
+  it('rejects dotted names outside the ALL category', () => {
+    expect(tagPathProblem('a.b', false)).toMatch(/only allowed in the ALL category/);
+    expect(validate([makeCategory('priority', [['a.b', '']])])).toMatch(/only allowed in the ALL category/);
+  });
+
+  it('rejects empty or invalid segments', () => {
+    for (const bad of ['a..b', '.a', 'a.', 'a.1b', 'a.b c', 'a.#b']) {
+      expect(tagPathProblem(bad, true)).toMatch(/each part/);
+    }
+  });
+
+  it('leaves plain names unchecked', () => {
+    expect(tagPathProblem('1weird name', true)).toBeNull();
+    expect(tagPathProblem('1weird name', false)).toBeNull();
+  });
+
+  it('flags the offending cell in tagIssues', () => {
+    const tags = makeCategory('c', [['ok', ''], ['x.y', '']]).tags;
+    const issues = tagIssues(tags, 'c');
+    expect([...issues.keys()]).toEqual([nameKey(tags[1]!.id)]);
+    expect(tagIssues(tags, ' ALL ').size).toBe(0);
   });
 });

@@ -351,7 +351,7 @@ export default function TagsEditorView() {
                         getRowId={getTagId}
                         onCellCommit={(tagId, columnId, value) => updateTag(selectedCat.id, tagId, columnId, value)}
                         onDeleteRow={(tagId) => deleteTag(selectedCat.id, tagId)}
-                        cellIssues={tagIssues(selectedCat.tags)}
+                        cellIssues={tagIssues(selectedCat.tags, selectedCat.name)}
                         autoEditRowId={focusTagId}
                         onAutoEditDone={() => setFocusTagId(null)}
                         emptyMessage="No tags yet. Click ＋ to add one."

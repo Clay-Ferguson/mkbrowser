@@ -7,7 +7,11 @@ import {
   removeTagFromText,
   insertTagIntoText,
   serializeTagsToYaml,
+  splitTagPath,
+  expandTagSegments,
+  visibleTagPills,
   type TagCategory,
+  type HashtagDefinition,
 } from '../src/shared/tagUtil';
 
 describe('getTagsFromYaml', () => {
@@ -264,5 +268,67 @@ describe('serializeTagsToYaml', () => {
 
   it('serializes an empty category list to an empty hashtags map', () => {
     expect(load(serializeTagsToYaml([]))).toEqual({ hashtags: {} });
+  });
+});
+
+describe('splitTagPath / expandTagSegments', () => {
+  it('splits dotted names into trimmed, non-empty segments', () => {
+    expect(splitTagPath('medical.vaccine')).toEqual(['medical', 'vaccine']);
+    expect(splitTagPath(' a . b .c ')).toEqual(['a', 'b', 'c']);
+    expect(splitTagPath('a..b.')).toEqual(['a', 'b']);
+    expect(splitTagPath('plain')).toEqual(['plain']);
+  });
+
+  it('expands segments only in the ALL category', () => {
+    expect(expandTagSegments('ALL', 'medical.vaccine')).toEqual(['medical', 'vaccine']);
+    expect(expandTagSegments('priority', 'a.b')).toEqual(['a.b']);
+  });
+});
+
+describe('visibleTagPills', () => {
+  const defs = (...entries: (string | [string, string])[]): HashtagDefinition[] =>
+    entries.map((e) => (typeof e === 'string' ? { tag: e, description: '' } : { tag: e[0], description: e[1] }));
+  const shown = (pills: { tag: string; depth: number }[]) => pills.map((p) => `${p.depth}:${p.tag}`);
+
+  it('shows only root tags when nothing is active, sorted', () => {
+    const d = defs('travel', 'medical.vaccine', 'medical.appointment', 'Food');
+    expect(shown(visibleTagPills(d, []))).toEqual(['0:Food', '0:medical', '0:travel']);
+  });
+
+  it('reveals children right after a selected parent', () => {
+    const d = defs('travel', 'medical.vaccine', 'medical.appointment', 'zeta');
+    expect(shown(visibleTagPills(d, ['medical']))).toEqual(
+      ['0:medical', '1:appointment', '1:vaccine', '0:travel', '0:zeta'],
+    );
+  });
+
+  it('reveals deeper levels only when every ancestor is selected', () => {
+    const d = defs('a.b.c');
+    expect(shown(visibleTagPills(d, ['a']))).toEqual(['0:a', '1:b']);
+    expect(shown(visibleTagPills(d, ['a', 'b']))).toEqual(['0:a', '1:b', '2:c']);
+  });
+
+  it('merges a plain and dotted definition of the same root', () => {
+    const d = defs(['medical', 'Health'], 'medical.vaccine');
+    const pills = visibleTagPills(d, ['medical']);
+    expect(shown(pills)).toEqual(['0:medical', '1:vaccine']);
+    expect(pills[0]!.description).toBe('Health');
+  });
+
+  it('shows a tag shared by several parents once', () => {
+    const d = defs('medical.vaccine', 'travel.vaccine');
+    expect(shown(visibleTagPills(d, ['medical', 'travel']))).toEqual(['0:medical', '1:vaccine', '0:travel']);
+    expect(shown(visibleTagPills(d, ['travel']))).toEqual(['0:medical', '0:travel', '1:vaccine']);
+  });
+
+  it('keeps an active child visible when its parent is not selected', () => {
+    const d = defs('medical.vaccine', 'travel');
+    expect(shown(visibleTagPills(d, ['vaccine']))).toEqual(['0:medical', '0:travel', '1:vaccine']);
+  });
+
+  it('puts a dotted row\'s description on its last segment', () => {
+    const d = defs(['medical.vaccine', 'Shots']);
+    const pills = visibleTagPills(d, ['medical']);
+    expect(pills.map((p) => [p.tag, p.description])).toEqual([['medical', ''], ['vaccine', 'Shots']]);
   });
 });

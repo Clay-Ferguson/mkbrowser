@@ -20,6 +20,7 @@ MkBrowser is a file explorer and Markdown editor that helps you manage Markdown 
   * [Automatic Table of Contents Generation](#automatic-table-of-contents-generation)
   * [Tag Picker](#tag-picker)
     * [Category behavior](#category-behavior)
+    * [Hierarchical tags](#hierarchical-tags)
     * [Managing your hashtag library (Tags Editor)](#managing-your-hashtag-library-tags-editor)
   * [Renaming](#renaming)
   * [File Operations (Cut, Copy, Paste, Delete)](#file-operations-cut-copy-paste-delete)
@@ -398,6 +399,19 @@ Tags are organised into **categories**. Within a category the picker behaves lik
 
 The special category named **`all`** is an exception to this rule. Tags inside an `all` category act as independent checkboxes: any number of them can be selected simultaneously. Use this category for general-purpose tags that are not mutually exclusive.
 
+### Hierarchical tags
+
+Specific tags you only use now and then (like `vaccine`) don't need to clutter the picker all the time. In the **`all`** category you can give a tag a dotted name in the Tags Editor, such as `medical.vaccine`. This defines two separate tags, `medical` and `vaccine`. The picker shows only `medical` at first. Once you select `medical`, a `vaccine` pill appears right after it. Sub-tag pills like this one have a gray border while unselected, and a gray (instead of blue) background once selected.
+
+- The dotted name exists only in the Tags Editor. The file's front matter gets the individual tags (`medical`, `vaccine`), never `medical.vaccine`.
+- Definitions that share a first part are grouped: `medical.vaccine` and `medical.appointment` both appear under `medical` once it is selected.
+- You can nest as deeply as you like (`a.b.c`): each level appears once the level before it is selected.
+- If the same tag sits under several parents (`medical.vaccine` and `travel.vaccine`), it appears once, as soon as any of its parents is selected.
+- Unselecting a parent doesn't remove its children from the file. A selected tag always stays visible so you can still uncheck it.
+- A row's description is the tooltip for its last part (`vaccine`). To give `medical` its own tooltip, also add a plain `medical` row.
+
+Dotted names are only allowed in the `all` category, because the other categories pick just one tag each.
+
 ### Managing your hashtag library (Tags Editor)
 
 You can define the full set of available hashtags — and how they are organised — in the **Tags Editor**. Open the **System menu** (the ☰ button at the top right of the window) and choose **Tags**. A **Tags** tab opens. Like the other tabs, it can be closed with its **×** button; any unsaved edits are kept if you close it and open it again later in the same session.
@@ -415,8 +429,9 @@ The Tags Editor is split into two panes:
   - **Add Tag**: click the ＋ icon at the right end of the pane's header to add a new row, with its name cell ready for typing.
   - **Delete a tag**: hover over a tag row and click the ✕ button that appears on the right.
   - A tag name that is a duplicate, or that is empty while the tag has a description, is outlined in red as soon as you confirm it. Hover over it to see why.
+  - A dotted ([hierarchical](#hierarchical-tags)) tag name is also outlined in red if it's used outside the `all` category, or if any part of it is empty or isn't a valid hashtag (each part must start with a letter and contain only letters, digits, `_` or `-`).
 
-Edits are not saved until you click **Save**. While there are unsaved edits, the bottom of the editor shows **Unsaved changes**. Click **Revert** (and confirm) to discard them and go back to what was last saved. Validation prevents saving if any category or tag name is empty, if two categories share the same name, or if a category contains duplicate tag names. Once saved, the tag picker in any file you are editing shows the updated hashtags.
+Edits are not saved until you click **Save**. While there are unsaved edits, the bottom of the editor shows **Unsaved changes**. Click **Revert** (and confirm) to discard them and go back to what was last saved. Validation prevents saving if any category or tag name is empty, if two categories share the same name, if a category contains duplicate tag names, or if a dotted tag name breaks the rules above. Once saved, the tag picker in any file you are editing shows the updated hashtags.
 
 ## Renaming
 You can rename any file or folder:

@@ -1,4 +1,4 @@
-import type { TagCategory } from '../../shared/tagUtil';
+import { type TagCategory, isAllTagCategory, isTagPath, TAG_PATH_SEPARATOR, TAG_SEGMENT_PATTERN } from '../../shared/tagUtil';
 import { cellKey } from '../table/editableTableModel';
 
 /**
@@ -75,10 +75,27 @@ export function dropBlankTags(cats: EditorCategory[]): EditorCategory[] {
 }
 
 /**
+ * The problem with a non-empty, trimmed tag name's dotted (hierarchical) form, or null.
+ * Dotted names are only allowed in the "all" category, and every segment must be a valid
+ * hashtag (no empty segments as in `a..b`, `.a` or `a.`). Plain names are not checked.
+ *
+ * See: (USER_GUIDE.md#hierarchical-tags)
+ */
+export function tagPathProblem(name: string, isAll: boolean): string | null {
+  if (!isTagPath(name)) return null;
+  if (!isAll) return `"${name}": dotted (hierarchical) tag names are only allowed in the ALL category.`;
+  const segments = name.split(TAG_PATH_SEPARATOR).map((s) => s.trim());
+  if (segments.some((s) => !TAG_SEGMENT_PATTERN.test(s))) {
+    return `"${name}": each part of a dotted tag name must start with a letter and contain only letters, digits, "_" or "-".`;
+  }
+  return null;
+}
+
+/**
  * Returns the first validation problem as a user-facing message, or null when the
  * categories are valid: names must be non-empty and unique, both for categories
- * and for the tags within each category. Expects fully blank tags to have been
- * removed already (see dropBlankTags).
+ * and for the tags within each category, and dotted tag names must pass
+ * tagPathProblem. Expects fully blank tags to have been removed already (see dropBlankTags).
  *
  * See: (USER_GUIDE.md#managing-your-hashtag-library-tags-editor)
  */
@@ -90,6 +107,11 @@ export function validate(cats: EditorCategory[]): string | null {
     const tagNames = cat.tags.map((t) => t.name.trim());
     if (tagNames.some((n) => n === '')) return `Tags in "${cat.name}" that have a description need a name.`;
     if (new Set(tagNames).size !== tagNames.length) return `Duplicate tag names in category "${cat.name}".`;
+    const isAll = isAllTagCategory(cat.name.trim());
+    for (const n of tagNames) {
+      const problem = tagPathProblem(n, isAll);
+      if (problem) return problem;
+    }
   }
   return null;
 }
@@ -100,11 +122,13 @@ export const TAG_NAME_COLUMN = 'name';
 /**
  * Per-cell validation messages for one category's tags, for the Tags editor's
  * table to draw inline, keyed by `cellKey` of each offending name cell. Applies
- * the same tag rules as `validate`: a tag with a description needs a name, and
- * names must be unique within the category. A fully blank row is not flagged,
- * since `dropBlankTags` discards it on Save.
+ * the same tag rules as `validate`: a tag with a description needs a name,
+ * names must be unique within the category, and dotted names must pass
+ * tagPathProblem (`categoryName` decides whether the category is ALL). A fully
+ * blank row is not flagged, since `dropBlankTags` discards it on Save.
  */
-export function tagIssues(tags: EditorTag[]): Map<string, string> {
+export function tagIssues(tags: EditorTag[], categoryName: string): Map<string, string> {
+  const isAll = isAllTagCategory(categoryName.trim());
   const issues = new Map<string, string>();
   const counts = new Map<string, number>();
   for (const t of tags) {
@@ -118,6 +142,9 @@ export function tagIssues(tags: EditorTag[]): Map<string, string> {
       if (t.description.trim() !== '') issues.set(key, 'A tag with a description needs a name.');
     } else if ((counts.get(name) ?? 0) > 1) {
       issues.set(key, `Duplicate tag name "${name}".`);
+    } else {
+      const problem = tagPathProblem(name, isAll);
+      if (problem) issues.set(key, problem);
     }
   }
   return issues;
