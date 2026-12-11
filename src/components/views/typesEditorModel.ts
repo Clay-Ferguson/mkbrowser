@@ -1,5 +1,6 @@
 import { DEFAULT_PROPERTY_TYPE } from '../../shared/shared';
 import type { PropertyDefinition, PropertyType, TypeDefinition, TypeDefinitions } from '../../shared/shared';
+import { cellKey } from '../table/editableTableModel';
 
 /**
  * Pure model for the Types Editor (TypesEditorView): converts the persisted
@@ -160,4 +161,40 @@ export function validate(editor: EditorType[]): string | null {
     if (new Set(propNames).size !== propNames.length) return `Duplicate property names in type "${typeName}".`;
   }
   return null;
+}
+
+/** Column id of the property-name column in the Types editor's table (TypesEditorView). */
+export const PROPERTY_NAME_COLUMN = 'name';
+
+/**
+ * Per-cell validation messages for one type's properties, for the Types editor's
+ * table to draw inline, keyed by `cellKey` of each offending name cell. Applies
+ * the same property rules as `validate`: a property with a description needs a
+ * name, names must match TYPE_NAME_PATTERN, may not be TYPE_KEY, and must be
+ * unique within the type. A fully blank row is not flagged, since
+ * `dropBlankProperties` discards it on Save.
+ *
+ * See: (USER_GUIDE.md#naming-rules)
+ */
+export function propertyIssues(properties: EditorProperty[]): Map<string, string> {
+  const issues = new Map<string, string>();
+  const counts = new Map<string, number>();
+  for (const p of properties) {
+    const name = p.name.trim();
+    if (name !== '') counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  for (const p of properties) {
+    const name = p.name.trim();
+    const key = cellKey({ rowId: p.id, columnId: PROPERTY_NAME_COLUMN });
+    if (name === '') {
+      if (p.description.trim() !== '') issues.set(key, 'A property with a description needs a name.');
+    } else if (!TYPE_NAME_PATTERN.test(name)) {
+      issues.set(key, 'Use letters, digits, and underscores, not starting with a digit.');
+    } else if (name === TYPE_KEY) {
+      issues.set(key, `"${TYPE_KEY}" can't be used as a property name: it holds the object's type name.`);
+    } else if ((counts.get(name) ?? 0) > 1) {
+      issues.set(key, `Duplicate property name "${name}".`);
+    }
+  }
+  return issues;
 }

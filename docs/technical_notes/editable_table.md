@@ -1,6 +1,6 @@
 # Editable Table (`EditableTable`)
 
-A reusable, editable grid built on **TanStack Table v9** (`@tanstack/react-table`, a renderer-only `devDependency`). It is used today by the right pane of the **Tags editor** (`TagsEditorView.tsx`, one row per tag) and is designed for the **Types editor** to adopt next (one row per property).
+A reusable, editable grid built on **TanStack Table v9** (`@tanstack/react-table`, a renderer-only `devDependency`). It is used by the right panes of the **Tags editor** (`TagsEditorView.tsx`, one row per tag) and the **Types editor** (`TypesEditorView.tsx`, one row per property of the selected type).
 
 Files, all in `src/components/table/`:
 
@@ -8,6 +8,7 @@ Files, all in `src/components/table/`:
 |------|------|
 | `EditableTable.tsx` | The generic `EditableTable<TRow>` component: TanStack wiring, edit state, keyboard model, layout |
 | `EditableTextCell.tsx` | One text cell: a display button, which becomes an input while editing |
+| `EditableSelectCell.tsx` | One drop-down cell: always a `<select>`, committing on change |
 | `editableTableModel.ts` | Pure types and helpers: `EditableColumn`, `CellEditor`, `CellAddress`, `cellKey`, `nextCellAddress` (unit-tested in `tests/editableTableModel.test.ts`) |
 
 Styles live with all the others in `src/renderer/styles.ts` (the "Editable tables" section).
@@ -17,7 +18,9 @@ Styles live with all the others in `src/renderer/styles.ts` (the "Editable table
 The table **owns no data**. The view passes `rows` and gets edits back through callbacks:
 
 - `onCellCommit(rowId, columnId, value)` is called only when an edit commits a **changed** value, after the column's `normalize`.
-- `onDeleteRow(rowId)` is called by the per-row ✕ button. Leave it out and there is no actions column.
+- `onDeleteRow(rowId)` is called by the per-row ✕ button.
+- `onMoveRow(rowId, delta)` (delta `-1` = up, `+1` = down) is called by the per-row ↑/↓ buttons; the owner swaps the row with its neighbor. The first row's ↑ and the last row's ↓ are disabled (and invisible, so icons stay aligned). It assumes rows show in data order, which is always true while the table doesn't sort.
+- Leave both out and there is no actions column.
 - Adding rows is the owner's job (e.g. the Tags editor's ＋ in its pane header). Pass the new row's id as `autoEditRowId` to open its first cell for editing, and clear it in `onAutoEditDone`.
 - `cellIssues` is a `Map` keyed by `cellKey({rowId, columnId})` that gives a validation message per invalid cell. Those cells get a red frame, `aria-invalid`, and the message as tooltip. The Tags editor builds it with `tagIssues()` in `tagsEditorModel.ts`.
 
@@ -32,7 +35,7 @@ interface EditableColumn<TRow> {
   id: string;                    // column id: passed to onCellCommit, part of every testid
   header: string;
   getValue: (row: TRow) => string;
-  editor: CellEditor;            // today: { kind: 'text'; placeholder?; normalize? }
+  editor: CellEditor;            // { kind: 'text'; placeholder?; normalize? } | { kind: 'select'; options }
   widthClass?: string;           // e.g. 'w-1/3'; unset columns share the rest (table-fixed)
 }
 ```
@@ -41,6 +44,8 @@ Define a view's columns as a **module-level constant** (e.g. `TAG_COLUMNS`), so 
 
 ## Editing and keyboard model
 
+For text cells:
+
 - **Click** a cell, or press **Enter**/**Space**/**F2** on a focused cell, to edit it. The text is selected.
 - **Enter** commits and keeps focus on the cell. **Esc** cancels and keeps focus on the cell.
 - **Blur** commits, e.g. clicking another cell, Save, or another category.
@@ -48,13 +53,23 @@ Define a view's columns as a **module-level constant** (e.g. `TAG_COLUMNS`), so 
 - While an IME composition is active, Enter and Esc belong to the composition.
 - Esc calls `preventDefault()`, so App's global "Esc closes an unmodified editor" handler ignores it.
 
+### Select cells
+
+A `{ kind: 'select', options: [{ value, label }] }` column (the Types editor's **Type**) renders `EditableSelectCell`. It works differently from a text cell:
+
+- **It is always a `<select>`.** There is no display-then-edit step, so one click opens the list.
+- **A pick commits at once**, since there is no draft to confirm or cancel. `onCellCommit` receives the option's `value`. The owner should check it (e.g. `isPropertyType`) before storing it.
+- **Tab from a neighboring cell lands on it.** It focuses itself from an effect when it becomes the edited cell, because it stays mounted and can't rely on `autoFocus`. Tab and Shift+Tab move on from it, and losing focus ends its edit.
+
+### Implementation notes
+
 The input is a separate component (`CellTextInput`) that mounts fresh per edit, so its draft starts from the current value and nothing reaches the owner before commit. A ref flag in its event handlers (never read during render) stops the blur that may follow Enter, Esc or Tab from committing a second time.
 
 ## React Compiler rules
 
 TanStack v9 is the first version that works with the React Compiler, but read its guide: https://tanstack.com/table/latest/docs/framework/react/guide/react-compiler. How this component follows it:
 
-1. **Cells receive plain values, never TanStack objects.** `EditableTextCell` gets `value`, `isEditing`, `issue` and so on. Its props change whenever what it shows changes, so the compiler can never skip it with a stale `cell.getValue()` / `column.getIsSorted()`.
+1. **Cells receive plain values, never TanStack objects.** `EditableTextCell` and `EditableSelectCell` get `value`, `isEditing`, `issue` and so on. Its props change whenever what it shows changes, so the compiler can never skip it with a stale `cell.getValue()` / `column.getIsSorted()`.
 2. **`rows` is a prop of the component that calls `useTable`.** Data changes from outside the table (which TanStack's `Subscribe` cannot see) re-render it.
 3. **No `Subscribe` is needed yet.** We register no stateful features, and the `useTable` owner renders everything. Add `Subscribe` (inside the child that reads the state) only if a table-state reader is split into its own child component that gets only stable table objects.
 4. Components are module-level, with no `useCallback`, `useMemo` or `memo`. `node compiler-coverage.mjs src/components/table/*.tsx` reports all `OK`. v9's `useTable` passes the `react-hooks/incompatible-library` lint rule.
@@ -62,27 +77,22 @@ TanStack v9 is the first version that works with the React Compiler, but read it
 
 ## Adding sorting or pagination
 
-v9 features are opt-in through the module-level `tableFeatures({...})` call in `EditableTable.tsx`. Today it is `tableFeatures({})` (core only, rows in data order: the Tags editor deliberately doesn't sort, because tag order is saved and the tag picker shows it).
+v9 features are opt-in through the module-level `tableFeatures({...})` call in `EditableTable.tsx`. Today it is `tableFeatures({})` (core only, rows in data order). Neither editor sorts: tag order is saved and the tag picker shows it, and property order is set by hand with ↑/↓.
 
-- **Sorting:** `tableFeatures({ rowSortingFeature, sortedRowModel: createSortedRowModel(), sortFns: { alphanumeric: sortFn_alphanumeric } })`. Make the header a button calling `header.column.getToggleSortingHandler()`, and pass the **value** `header.column.getIsSorted()` into it as a prop (`sortDir`) for the indicator. The column option is `sortFn` (not v8's `sortingFn`). Sorting is view-only and doesn't reorder the owner's data. Make it opt-in per table, since it conflicts with hand-ordered rows (Types editor).
+- **Sorting:** `tableFeatures({ rowSortingFeature, sortedRowModel: createSortedRowModel(), sortFns: { alphanumeric: sortFn_alphanumeric } })`. Make the header a button calling `header.column.getToggleSortingHandler()`, and pass the **value** `header.column.getIsSorted()` into it as a prop (`sortDir`) for the indicator. The column option is `sortFn` (not v8's `sortingFn`). Sorting is view-only and doesn't reorder the owner's data. Make it opt-in per table, since it conflicts with hand-ordered rows: `onMoveRow` relies on `row.index` matching the display order, so turn the ↑/↓ buttons off while a sort is active.
 - **Pagination:** `rowPaginationFeature` plus `paginatedRowModel: createPaginatedRowModel()`, with `table.nextPage()`, `table.setPageSize()` and `initialState.pagination`. `nextCellAddress` must then use the visible page's row ids.
 
 ## Adding a new cell editor
 
-Add a member to the `CellEditor` union in `editableTableModel.ts`, e.g. for the Types editor's property type:
+Add a member to the `CellEditor` union in `editableTableModel.ts`. Add a module-level cell component beside `EditableTextCell` / `EditableSelectCell`, with plain-value props only. Then branch on `spec.editor.kind` in the body loop of `EditableTable.tsx`. `EditableSelectCell` is the model to follow for an editor that commits immediately; `EditableTextCell` is the model for one with a draft.
 
-```ts
-interface SelectCellEditor { kind: 'select'; options: readonly { value: string; label: string }[] }
-export type CellEditor = TextCellEditor | SelectCellEditor;
-```
+## Types editor
 
-Then add a module-level `EditableSelectCell` beside `EditableTextCell` (same plain-value props, committing on change), and pick between them by `spec.editor.kind` in the body loop of `EditableTable.tsx`. Nothing else changes.
-
-## Types editor adoption (planned)
-
-- **Rows:** the selected type's properties.
-- **Columns:** `name` (text), `description` (text, newline-stripping `normalize`), `type` (select over `PROPERTY_TYPES` with `PROPERTY_TYPE_LABELS`).
-- **Move up/down:** add an optional `renderRowActions?(rowId, index)` prop rendering extra buttons beside ✕. It is a plain render function, not a component, per the compiler rules.
+- **Rows:** the selected type's properties, in property order.
+- **Columns:** `PROPERTY_COLUMNS` in `TypesEditorView.tsx`: **Name** (text), **Type** (select over `PROPERTY_TYPES`, labeled by `PROPERTY_TYPE_LABELS`), **Description** (text, newline-stripping `normalize`).
+- `propertyPatch()` maps a committed column and value to a property update.
+- **Rows have ↑/↓/✕.** `onMoveRow` is wired to the view's `moveProperty`.
+- **Inline issues** come from `propertyIssues()` in `typesEditorModel.ts`, which applies the same rules as `validate`.
 - The type-level Description input stays above the table.
 
 ## Styling
@@ -91,14 +101,15 @@ Every class is in `styles.ts`, in the "Editable tables" section:
 - `TABLE_SCROLL`, `TABLE_CLASS`, `TABLE_HEAD_CELL` (sticky)
 - `TABLE_ROW` (`group`, for hover-revealed actions), `TABLE_CELL`
 - `TABLE_CELL_INPUT(_INVALID)`, `TABLE_CELL_PLACEHOLDER`
-- buttons: `BUTTON_CLASS_TABLE_CELL(_INVALID)` and `BUTTON_CLASS_TABLE_ROW_DELETE`, which use only `btn-*` theme colors, per the button-color rule
+- `TABLE_CELL_SELECT` + `TABLE_CELL_SELECT_CHEVRON`: the drop-down is `appearance-none` with a heroicons chevron, because Chromium's native drop-down paints its own darker box that ignores the row's hover tint
+- buttons: `BUTTON_CLASS_TABLE_CELL(_INVALID)`, `BUTTON_CLASS_TABLE_ROW_ACTION` (↑/↓) and `BUTTON_CLASS_TABLE_ROW_DELETE`, built from the `btn-*` button constants, per the button-color rule
 
 ## Testids
 
-With `testIdPrefix="tags-editor-tag"`:
+With `testIdPrefix` set (`tags-editor-tag`, `types-editor-property`):
 
 - `${prefix}-table`, `${prefix}-row-${rowId}`
-- `${prefix}-${columnId}-cell-${rowId}` (display) / `${prefix}-${columnId}-input-${rowId}` (editing)
-- `${prefix}-delete-button-${rowId}`
+- `${prefix}-${columnId}-cell-${rowId}` (display) / `${prefix}-${columnId}-input-${rowId}` (editing) / `${prefix}-${columnId}-select-${rowId}` (drop-down)
+- `${prefix}-up-button-${rowId}`, `${prefix}-down-button-${rowId}`, `${prefix}-delete-button-${rowId}`
 
-The e2e test is `tests/e2e/private-tags-editor-table.spec.ts`.
+The e2e tests are `tests/e2e/private-tags-editor-table.spec.ts` and `tests/e2e/private-types-editor-table.spec.ts`; `custom-data-types-demo.spec.ts` also fills a properties table.

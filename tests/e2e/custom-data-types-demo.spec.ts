@@ -82,7 +82,7 @@ const VALUE_LINES = [
  */
 async function scrollPropertyListToBottom(el: Locator): Promise<void> {
   await el.evaluate((node) => {
-    const list = node.closest('.overflow-y-auto');
+    const list = node.closest('.overflow-auto');
     if (list) list.scrollTop = list.scrollHeight;
   });
 }
@@ -201,25 +201,36 @@ This description is the name we'll see for this type in the editor's Insert Obje
 Each click of this plus button adds a property, with a name, a short description, and a type that controls how its value is displayed.`
     );
 
-    // New properties are appended, so the last row's inputs are always the one just added.
-    const propertyNameInputs = typesView.locator('[data-testid^="types-editor-property-name-input-"]');
-    const propertyDescriptionInputs = typesView.locator('[data-testid^="types-editor-property-description-input-"]');
+    // New properties are appended, so the last table row is always the one just added. Each
+    // new row opens its name cell for editing; the description is a text cell to click into,
+    // and the type a drop-down.
+    const propertyRows = typesView.locator('[data-testid^="types-editor-property-row-"]');
     const propertyTypeSelects = typesView.locator('[data-testid^="types-editor-property-type-select-"]');
+    const propertyDescriptionCells = typesView.locator('[data-testid^="types-editor-property-description-cell-"]');
+    const editingNameInput = typesView.locator('[data-testid^="types-editor-property-name-input-"]');
+    const editingDescriptionInput = typesView.locator('[data-testid^="types-editor-property-description-input-"]');
 
     for (const [index, prop] of PROPERTIES.entries()) {
       await demoClick(addPropertyButton);
-      await expect(propertyNameInputs).toHaveCount(index + 1, { timeout: 5000 });
-      await scrollPropertyListToBottom(propertyNameInputs.last());
+      await expect(propertyRows).toHaveCount(index + 1, { timeout: 5000 });
+      await expect(editingNameInput).toBeFocused({ timeout: 5000 });
+      await scrollPropertyListToBottom(editingNameInput);
 
-      await insertText(mainWindow, prop.name, true, propertyNameInputs.last());
-      await insertText(mainWindow, prop.description, true, propertyDescriptionInputs.last());
+      await insertText(mainWindow, prop.name, true, editingNameInput);
+      await mainWindow.keyboard.press('Enter');
 
       const typeSelect = propertyTypeSelects.last();
       await typeSelect.selectOption(prop.type);
+
+      await propertyDescriptionCells.last().click();
+      await expect(editingDescriptionInput).toBeFocused({ timeout: 5000 });
+      await insertText(mainWindow, prop.description, true, editingDescriptionInput);
+      await mainWindow.keyboard.press('Enter');
+
       await scrollPropertyListToBottom(typeSelect);
       await mainWindow.waitForTimeout(500);
 
-      await takeScreenshot(mainWindow, typeSelect, screenshotDir, step++, `property-${prop.name}-added`);
+      await takeScreenshot(mainWindow, propertyRows.last(), screenshotDir, step++, `property-${prop.name}-added`);
       writeNarration(screenshotDir, step++, prop.narration);
     }
 

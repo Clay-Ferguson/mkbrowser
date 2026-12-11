@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from 'react';
 import { clsx } from 'clsx';
-import { ArrowUpIcon, ArrowDownIcon } from '@heroicons/react/24/outline';
 import { api } from '../../renderer/api';
 import { logger } from '../../shared/logUtil';
 import { PROPERTY_TYPES, type PropertyType } from '../../shared/shared';
 import { setTypeDefs } from '../../store';
 import ConfirmDialog from '../dialogs/ConfirmDialog';
+import EditableTable from '../table/EditableTable';
+import type { EditableColumn } from '../table/editableTableModel';
 import { BUTTON_CLASS_DLG_SAVE, BUTTON_CLASS_DLG_CANCEL, BUTTON_CLASS_LINK_MUTED, BUTTON_CLASS_LINK_RED, DLG_INPUT_CLASS_ALT_COMPACT } from '../../renderer/styles';
 import {
   fromTypeDefs,
@@ -14,6 +15,8 @@ import {
   validate,
   newEditorType,
   newEditorProperty,
+  propertyIssues,
+  PROPERTY_NAME_COLUMN,
   type EditorType,
   type EditorProperty,
 } from './typesEditorModel';
@@ -29,9 +32,56 @@ const PROPERTY_TYPE_LABELS: Record<PropertyType, string> = {
   date: 'Date',
 };
 
-// Shared fixed width for every field label in the right pane (type description
-// and each property's name/description/type), so the inputs' left edges line up.
-const FIELD_LABEL_CLASS = 'text-sm text-slate-400 flex-shrink-0 w-24 text-right';
+// Label of the type-level Description field above the properties table.
+const FIELD_LABEL_CLASS = 'text-sm text-slate-400 flex-shrink-0';
+
+const PROPERTY_TYPE_COLUMN = 'type';
+const PROPERTY_DESCRIPTION_COLUMN = 'description';
+
+const PROPERTY_TYPE_OPTIONS = PROPERTY_TYPES.map((t) => ({ value: t, label: PROPERTY_TYPE_LABELS[t] }));
+
+function isPropertyType(value: string): value is PropertyType {
+  return (PROPERTY_TYPES as readonly string[]).includes(value);
+}
+
+// Columns of the right pane's properties table, one row per property, in the
+// property order (which the ↑/↓ row buttons change). Module-level so the table's
+// column defs stay stable across renders.
+// See: (editable_table.md)
+const PROPERTY_COLUMNS: readonly EditableColumn<EditorProperty>[] = [
+  {
+    id: PROPERTY_NAME_COLUMN,
+    header: 'Name',
+    getValue: (p) => p.name,
+    editor: { kind: 'text', placeholder: 'property_name' },
+    widthClass: 'w-1/4',
+  },
+  {
+    id: PROPERTY_TYPE_COLUMN,
+    header: 'Type',
+    getValue: (p) => p.type,
+    editor: { kind: 'select', options: PROPERTY_TYPE_OPTIONS },
+    widthClass: 'w-28',
+  },
+  {
+    id: PROPERTY_DESCRIPTION_COLUMN,
+    header: 'Description',
+    getValue: (p) => p.description,
+    editor: { kind: 'text', placeholder: 'Description…', normalize: (raw) => raw.replace(/\n/g, ' ') },
+  },
+];
+
+function getPropertyId(prop: EditorProperty): string {
+  return prop.id;
+}
+
+// The edit a committed table cell makes to a property, or null for an unknown column/value.
+function propertyPatch(columnId: string, value: string): Partial<Pick<EditorProperty, 'name' | 'description' | 'type'>> | null {
+  if (columnId === PROPERTY_NAME_COLUMN) return { name: value };
+  if (columnId === PROPERTY_DESCRIPTION_COLUMN) return { description: value };
+  if (columnId === PROPERTY_TYPE_COLUMN && isPropertyType(value)) return { type: value };
+  return null;
+}
 
 interface PendingConfirm {
   message: string;
@@ -76,7 +126,7 @@ export default function TypesEditorView() {
   // (rename, delete, property change) clears it at once — not only the next save.
   const [showValidation, setShowValidation] = useState(false);
   const [saving, setSaving] = useState(false);
-  // Id of a just-added property whose name input should grab focus when it mounts.
+  // Id of a just-added property whose name cell should open for editing.
   const [focusPropId, setFocusPropId] = useState<string | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
@@ -368,7 +418,7 @@ export default function TypesEditorView() {
                         ＋
                       </button>
                     </div>
-                    <div className="pl-4 pr-12 pb-3 flex-shrink-0 flex items-center gap-2">
+                    <div className="pl-4 pr-4 pb-3 flex-shrink-0 flex items-center gap-2">
                       <label htmlFor="types-editor-type-description" className={FIELD_LABEL_CLASS}>
                         Description:
                       </label>
@@ -382,95 +432,24 @@ export default function TypesEditorView() {
                         data-testid="types-editor-type-description-input"
                       />
                     </div>
-                    <div className="flex-1 overflow-y-auto pl-4 pr-2 py-2 space-y-3 border-t border-slate-700">
-                      {selectedType.properties.map((prop, index) => (
-                        <div key={prop.id} className="flex gap-2 items-start group">
-                          <div className="flex flex-col gap-1 flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                              <label htmlFor={`types-editor-property-name-${prop.id}`} className={FIELD_LABEL_CLASS}>
-                                Name:
-                              </label>
-                              <input
-                                id={`types-editor-property-name-${prop.id}`}
-                                type="text"
-                                value={prop.name}
-                                onChange={(e) => updateProperty(selectedType.id, prop.id, { name: e.target.value })}
-                                placeholder="property_name"
-                                autoFocus={prop.id === focusPropId}
-                                className={`${inputCls} flex-1 min-w-0`}
-                                data-testid={`types-editor-property-name-input-${prop.id}`}
-                              />
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <label htmlFor={`types-editor-property-description-${prop.id}`} className={FIELD_LABEL_CLASS}>
-                                Description:
-                              </label>
-                              <input
-                                id={`types-editor-property-description-${prop.id}`}
-                                type="text"
-                                value={prop.description}
-                                onChange={(e) => updateProperty(selectedType.id, prop.id, { description: e.target.value.replace(/\n/g, ' ') })}
-                                placeholder="Description…"
-                                className={`${inputCls} flex-1 min-w-0`}
-                                data-testid={`types-editor-property-description-input-${prop.id}`}
-                              />
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <label htmlFor={`types-editor-property-type-${prop.id}`} className={FIELD_LABEL_CLASS}>
-                                Type:
-                              </label>
-                              <select
-                                id={`types-editor-property-type-${prop.id}`}
-                                value={prop.type}
-                                onChange={(e) => updateProperty(selectedType.id, prop.id, { type: e.target.value as PropertyType })}
-                                className={`${inputCls} cursor-pointer`}
-                                data-testid={`types-editor-property-type-select-${prop.id}`}
-                              >
-                                {PROPERTY_TYPES.map((t) => (
-                                  <option key={t} value={t}>{PROPERTY_TYPE_LABELS[t]}</option>
-                                ))}
-                              </select>
-                            </div>
-                          </div>
-                          {/* Grouped without a gap so the icons sit close together. At either end the unusable arrow is invisible (not removed) so the icons stay aligned across rows. */}
-                          <div className="flex items-start mt-1 flex-shrink-0">
-                            <button
-                              type="button"
-                              title="Move up"
-                              aria-label="Move property up"
-                              onClick={() => moveProperty(selectedType.id, prop.id, -1)}
-                              disabled={index === 0}
-                              className={`${BUTTON_CLASS_LINK_MUTED} p-1 opacity-0 group-hover:opacity-100 disabled:invisible`}
-                              data-testid={`types-editor-property-up-button-${prop.id}`}
-                            >
-                              <ArrowUpIcon className="w-5 h-5" />
-                            </button>
-                            <button
-                              type="button"
-                              title="Move down"
-                              aria-label="Move property down"
-                              onClick={() => moveProperty(selectedType.id, prop.id, 1)}
-                              disabled={index === selectedType.properties.length - 1}
-                              className={`${BUTTON_CLASS_LINK_MUTED} p-1 opacity-0 group-hover:opacity-100 disabled:invisible`}
-                              data-testid={`types-editor-property-down-button-${prop.id}`}
-                            >
-                              <ArrowDownIcon className="w-5 h-5" />
-                            </button>
-                            <button
-                              type="button"
-                              title="Delete property"
-                              onClick={() => deleteProperty(selectedType.id, prop.id)}
-                              className={`${BUTTON_CLASS_LINK_RED} opacity-0 group-hover:opacity-100 text-xl px-1`}
-                              data-testid={`types-editor-property-delete-button-${prop.id}`}
-                            >
-                              ✕
-                            </button>
-                          </div>
-                        </div>
-                      ))}
-                      {selectedType.properties.length === 0 && (
-                        <p className="text-slate-500 text-sm">No properties yet. Click ＋ to add one.</p>
-                      )}
+                    <div className="flex-1 min-h-0 flex flex-col pl-2 pr-2 pb-2">
+                      <EditableTable
+                        rows={selectedType.properties}
+                        columns={PROPERTY_COLUMNS}
+                        getRowId={getPropertyId}
+                        onCellCommit={(propId, columnId, value) => {
+                          const patch = propertyPatch(columnId, value);
+                          if (patch) updateProperty(selectedType.id, propId, patch);
+                        }}
+                        onMoveRow={(propId, delta) => moveProperty(selectedType.id, propId, delta)}
+                        onDeleteRow={(propId) => deleteProperty(selectedType.id, propId)}
+                        cellIssues={propertyIssues(selectedType.properties)}
+                        autoEditRowId={focusPropId}
+                        onAutoEditDone={() => setFocusPropId(null)}
+                        emptyMessage="No properties yet. Click ＋ to add one."
+                        testIdPrefix="types-editor-property"
+                        ariaLabel={`Properties of ${selectedType.name || 'unnamed'}`}
+                      />
                     </div>
                   </>
                 )}

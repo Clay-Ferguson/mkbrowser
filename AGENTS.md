@@ -46,8 +46,8 @@ src/components/
     common/        # Shared building blocks (EntryShell, EntryActionBar, RenameInput,
                    #   SelectionCheckbox) and hooks (useEntry, useEntryCore, useRename,
                    #   useDelete, useContentLoader, useEditMode, useAiRewrite, …)
-  table/           # EditableTable: generic editable grid on TanStack Table v9 (Tags editor's
-                   #   right pane; Types editor next). See docs/technical_notes/editable_table.md
+  table/           # EditableTable: generic editable grid on TanStack Table v9 (right panes
+                   #   of the Tags and Types editors). See docs/technical_notes/editable_table.md
   dialogs/         # Modal dialogs (ConfirmDialog pattern — see .claude/skills/dialogs/SKILL.md)
   views/           # Full-page views: BrowseView, SettingsView, AISettingsView,
                    #   SearchResultsView, FolderAnalysisView, FolderGraphView,

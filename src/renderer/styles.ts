@@ -449,8 +449,24 @@ const TABLE_CELL_BTN_BASE = `${BTN} block w-full min-w-0 truncate text-left px-2
 export const BUTTON_CLASS_TABLE_CELL = `${TABLE_CELL_BTN_BASE} border-transparent hover:border-btn-border`;
 /** BUTTON_CLASS_TABLE_CELL for a cell with a validation issue: a red frame at rest. */
 export const BUTTON_CLASS_TABLE_CELL_INVALID = `${TABLE_CELL_BTN_BASE} border-btn-accent-red`;
+/**
+ * A select (drop-down) cell. Always rendered as the <select> itself, framed like
+ * BUTTON_CLASS_TABLE_CELL: borderless at rest, outlined on hover/focus. `appearance-none`
+ * because Chromium's native drop-down paints its own (darker) box over a transparent
+ * background; the cell draws its own chevron (TABLE_CELL_SELECT_CHEVRON) instead. Transparent
+ * so the row's hover tint shows through; the options get the pane's slate-800 so the opened
+ * list stays dark.
+ */
+export const TABLE_CELL_SELECT = 'w-full min-w-0 appearance-none bg-transparent [&>option]:bg-slate-800 text-slate-300 border border-transparent hover:border-slate-500 focus:border-blue-500 focus:outline-none rounded pl-2 pr-7 py-1 text-sm cursor-pointer';
+/** Chevron icon laid over the right end of a TABLE_CELL_SELECT (its wrapper is `relative`). */
+export const TABLE_CELL_SELECT_CHEVRON = 'pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400';
 /** Per-row delete (✕) button, revealed on row hover or keyboard focus. */
 export const BUTTON_CLASS_TABLE_ROW_DELETE = `${BUTTON_CLASS_LINK_RED} text-xl px-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100`;
+/**
+ * Per-row icon action (move up/down), revealed like BUTTON_CLASS_TABLE_ROW_DELETE. A disabled one
+ * (first row's ↑, last row's ↓) is invisible rather than removed, so the icons line up across rows.
+ */
+export const BUTTON_CLASS_TABLE_ROW_ACTION = `${BUTTON_CLASS_LINK_MUTED} p-1 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 disabled:invisible`;
 
 // Popup menu structural classes
 // Menus render in the browser's top layer via the Popover API (see PopupMenu.tsx),

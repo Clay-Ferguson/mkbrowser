@@ -21,7 +21,22 @@ export interface TextCellEditor {
   normalize?: (raw: string) => string;
 }
 
-export type CellEditor = TextCellEditor;
+/** One choice of a select cell: the stored value and its display label. */
+export interface SelectOption {
+  value: string;
+  label: string;
+}
+
+/**
+ * A drop-down cell. Always shown as a `<select>` (one click opens it); a change
+ * commits at once, since there is no draft to confirm or cancel.
+ */
+export interface SelectCellEditor {
+  kind: 'select';
+  options: readonly SelectOption[];
+}
+
+export type CellEditor = TextCellEditor | SelectCellEditor;
 
 /** One editable column of an EditableTable. */
 export interface EditableColumn<TRow> {

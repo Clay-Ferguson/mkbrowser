@@ -6,8 +6,11 @@ import {
   validate,
   newEditorType,
   newEditorProperty,
+  propertyIssues,
+  PROPERTY_NAME_COLUMN,
   type EditorType,
 } from '../src/components/views/typesEditorModel';
+import { cellKey } from '../src/components/table/editableTableModel';
 import type { TypeDefinitions } from '../src/shared/shared';
 
 function makeType(name: string, props: [string, string][] = [], description = ''): EditorType {
@@ -122,5 +125,46 @@ describe('validate', () => {
   it('allows the same property name in different types', () => {
     expect(validate([makeType('a', [['name', '']]), makeType('b', [['name', '']])])).toBeNull();
     expect(validate([makeType('a', [['due', '']]), makeType('b', [['due', '']])])).toBeNull();
+  });
+});
+
+describe('propertyIssues', () => {
+  const nameKey = (id: string) => cellKey({ rowId: id, columnId: PROPERTY_NAME_COLUMN });
+  const issuesOf = (props: [string, string][]) => {
+    const properties = makeType('t', props).properties;
+    return { properties, issues: propertyIssues(properties) };
+  };
+
+  it('reports nothing for valid properties', () => {
+    expect(issuesOf([['name', ''], ['cell_phone', 'Mobile']]).issues.size).toBe(0);
+  });
+
+  it('ignores fully blank rows (dropped on Save)', () => {
+    expect(issuesOf([['  ', '  '], ['name', '']]).issues.size).toBe(0);
+  });
+
+  it('flags a nameless property that has a description', () => {
+    const { properties, issues } = issuesOf([['', 'desc']]);
+    expect(issues.get(nameKey(properties[0]!.id))).toBe('A property with a description needs a name.');
+  });
+
+  it('flags a name that breaks the naming pattern', () => {
+    const { properties, issues } = issuesOf([['2fast', ''], ['has space', '']]);
+    expect(issues.size).toBe(2);
+    expect(issues.get(nameKey(properties[0]!.id))).toMatch(/letters, digits, and underscores/);
+  });
+
+  it('flags the reserved "type" name', () => {
+    const { properties, issues } = issuesOf([['type', '']]);
+    expect(issues.get(nameKey(properties[0]!.id))).toMatch(/can't be used as a property name/);
+  });
+
+  it('flags every row of a duplicate name, ignoring surrounding whitespace', () => {
+    const { properties, issues } = issuesOf([['email', ''], ['phone', ''], [' email ', '']]);
+    expect([...issues.keys()].sort()).toEqual([nameKey(properties[0]!.id), nameKey(properties[2]!.id)].sort());
+  });
+
+  it('treats differently-capitalized property names as distinct', () => {
+    expect(issuesOf([['Email', ''], ['email', '']]).issues.size).toBe(0);
   });
 });

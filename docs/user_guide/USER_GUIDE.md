@@ -1482,15 +1482,20 @@ Below the **Properties of "…"** heading on the right is the type's **Descripti
 
 ### Adding and Arranging Properties
 
-A **property** is one piece of information an object of that type holds — such as `name`, `email`, or `address`. Click the **＋** next to the **Properties of "…"** heading to add one. Each property has three fields:
+A **property** is one piece of information an object of that type holds — such as `name`, `email`, or `address`. The properties are listed in a table below the type's **Description**, one row per property, with three columns:
 
-| Field | Purpose |
+| Column | Purpose |
 |-------|---------|
 | **Name** | The key written in the YAML block, e.g. `cell_phone`. |
+| **Type** | What kind of value the property holds (see [Property Types](#property-types)), picked from a drop-down. Defaults to **Text**. |
 | **Description** | A short explanation, e.g. "Mobile number". It appears as a tooltip when you hover over the property on a card. |
-| **Type** | What kind of value the property holds (see [Property Types](#property-types)). Defaults to **Text**. |
 
-Hover over a property to reveal its buttons:
+- **Add a property:** click the **＋** next to the **Properties of "…"** heading. A new row is added at the bottom, with its name cell ready for typing.
+- **Edit a name or description:** click the cell (or press `Enter` or `F2` while it has keyboard focus). Press `Enter` or click away to confirm, or `Esc` to cancel. `Tab` and `Shift+Tab` confirm and move to the next or previous cell, including the Type drop-down.
+- **Change the type:** click the **Type** cell and pick from the list. The change applies as soon as you pick.
+- A property name that breaks the [Naming Rules](#naming-rules) is outlined in red as soon as you confirm it. Hover over it to see why.
+
+Hover over a property's row to reveal its buttons:
 
 - **↑ / ↓** move the property up or down. The order matters — it is the order the properties are inserted into new objects and listed on cards.
 - **✕** deletes the property.

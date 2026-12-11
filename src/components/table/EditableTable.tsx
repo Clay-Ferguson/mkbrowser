@@ -1,7 +1,9 @@
 import { useState, type ReactNode } from 'react';
 import { clsx } from 'clsx';
+import { ArrowUpIcon, ArrowDownIcon } from '@heroicons/react/24/outline';
 import { createColumnHelper, tableFeatures, useTable, type ColumnDef } from '@tanstack/react-table';
 import {
+  BUTTON_CLASS_TABLE_ROW_ACTION,
   BUTTON_CLASS_TABLE_ROW_DELETE,
   TABLE_CELL,
   TABLE_CLASS,
@@ -10,6 +12,7 @@ import {
   TABLE_SCROLL,
 } from '../../renderer/styles';
 import EditableTextCell, { type CommitHow } from './EditableTextCell';
+import EditableSelectCell from './EditableSelectCell';
 import { cellKey, nextCellAddress, type CellAddress, type EditableColumn } from './editableTableModel';
 
 // Core features only: rows show in data order. Sorting and pagination are added
@@ -18,10 +21,10 @@ import { cellKey, nextCellAddress, type CellAddress, type EditableColumn } from 
 const features = tableFeatures({});
 type Features = typeof features;
 
-/** Id of the trailing display column that holds each row's delete button. */
+/** Id of the trailing display column that holds each row's move and delete buttons. */
 const ACTIONS_COLUMN_ID = '__actions';
 
-// Our column specs → TanStack column defs (plus the actions column when rows can be deleted).
+// Our column specs → TanStack column defs (plus the actions column when rows can be moved or deleted).
 // The table renders cells itself (see the body below), so the defs carry only id, header
 // and accessor.
 function toColumnDefs<TRow extends object>(
@@ -44,6 +47,9 @@ export interface EditableTableProps<TRow extends object> {
   onCellCommit: (rowId: string, columnId: string, value: string) => void;
   /** When given, each row gets a ✕ delete button. */
   onDeleteRow?: (rowId: string) => void;
+  /** When given, each row gets ↑/↓ buttons that move it one place (delta -1 = up, +1 = down)
+   *  in the owner's data. Only meaningful while rows show in data order (no sorting). */
+  onMoveRow?: (rowId: string, delta: -1 | 1) => void;
   /** Validation messages keyed by `cellKey`; those cells are drawn invalid, with the message as tooltip. */
   cellIssues?: ReadonlyMap<string, string>;
   /** A just-added row whose first cell should open for editing. */
@@ -52,7 +58,8 @@ export interface EditableTableProps<TRow extends object> {
   onAutoEditDone?: () => void;
   /** Shown in place of the rows when there are none. */
   emptyMessage: ReactNode;
-  /** Prefix of every testid: `${prefix}-${columnId}-cell-${rowId}`, `…-input-…`, `${prefix}-delete-button-${rowId}`. */
+  /** Prefix of every testid: `${prefix}-${columnId}-cell-${rowId}` / `…-input-…` / `…-select-…`,
+   *  `${prefix}-up-button-${rowId}`, `…-down-button-…`, `…-delete-button-…`. */
   testIdPrefix: string;
   ariaLabel: string;
 }
@@ -73,6 +80,7 @@ export default function EditableTable<TRow extends object>({
   getRowId,
   onCellCommit,
   onDeleteRow,
+  onMoveRow,
   cellIssues,
   autoEditRowId,
   onAutoEditDone,
@@ -80,6 +88,7 @@ export default function EditableTable<TRow extends object>({
   testIdPrefix,
   ariaLabel,
 }: EditableTableProps<TRow>) {
+  const hasActions = !!onDeleteRow || !!onMoveRow;
   // The cell being edited. Transient UI state, so local rather than in the store.
   const [editing, setEditing] = useState<CellAddress | null>(null);
   // Key of the cell whose display button should take focus when it mounts: set when
@@ -88,7 +97,7 @@ export default function EditableTable<TRow extends object>({
 
   const table = useTable({
     features,
-    columns: toColumnDefs(columns, !!onDeleteRow),
+    columns: toColumnDefs(columns, hasActions),
     data: rows,
     getRowId: (row) => getRowId(row),
   });
@@ -115,7 +124,7 @@ export default function EditableTable<TRow extends object>({
     const spec = specById.get(addr.columnId);
     const row = rows.find((r) => getRowId(r) === addr.rowId);
     if (!spec || !row) return;
-    const value = spec.editor.normalize ? spec.editor.normalize(draft) : draft;
+    const value = spec.editor.kind === 'text' && spec.editor.normalize ? spec.editor.normalize(draft) : draft;
     if (value !== spec.getValue(row)) onCellCommit(addr.rowId, addr.columnId, value);
   };
 
@@ -134,6 +143,13 @@ export default function EditableTable<TRow extends object>({
     setReturnFocusKey(how === 'enter' ? key : null);
   };
 
+  // A select cell lost focus: its edit (if it had one) is over. Its value was already
+  // committed on change, so there is nothing to commit here.
+  const endSelectEdit = (addr: CellAddress) => {
+    const key = cellKey(addr);
+    setEditing((prev) => (prev !== null && cellKey(prev) === key ? null : prev));
+  };
+
   const cancel = (addr: CellAddress) => {
     changeEditing(null);
     setReturnFocusKey(cellKey(addr));
@@ -147,7 +163,10 @@ export default function EditableTable<TRow extends object>({
     return true;
   };
 
-  const colCount = columnIds.length + (onDeleteRow ? 1 : 0);
+  const colCount = columnIds.length + (hasActions ? 1 : 0);
+  // Fits the ↑ ↓ ✕ cluster, or just the ✕.
+  const actionsWidthClass = onMoveRow ? 'w-28' : 'w-12';
+  const lastIndex = rows.length - 1;
 
   return (
     <div className={TABLE_SCROLL}>
@@ -162,7 +181,7 @@ export default function EditableTable<TRow extends object>({
                     key={header.id}
                     colSpan={header.colSpan}
                     scope="col"
-                    className={clsx(TABLE_HEAD_CELL, spec ? spec.widthClass : 'w-12')}
+                    className={clsx(TABLE_HEAD_CELL, spec ? spec.widthClass : actionsWidthClass)}
                   >
                     {header.isPlaceholder || !spec ? null : spec.header}
                   </th>
@@ -177,18 +196,49 @@ export default function EditableTable<TRow extends object>({
               {row.getAllCells().map((cell) => {
                 const columnId = cell.column.id;
                 if (columnId === ACTIONS_COLUMN_ID) {
+                  // Grouped without a gap so the icons sit close together.
                   return (
-                    <td key={cell.id} className={`${TABLE_CELL} text-center`}>
-                      <button
-                        type="button"
-                        title="Delete row"
-                        aria-label="Delete row"
-                        onClick={() => onDeleteRow?.(row.id)}
-                        className={BUTTON_CLASS_TABLE_ROW_DELETE}
-                        data-testid={`${testIdPrefix}-delete-button-${row.id}`}
-                      >
-                        ✕
-                      </button>
+                    <td key={cell.id} className={TABLE_CELL}>
+                      <div className="flex items-center justify-end">
+                        {onMoveRow && (
+                          <>
+                            <button
+                              type="button"
+                              title="Move up"
+                              aria-label="Move row up"
+                              onClick={() => onMoveRow(row.id, -1)}
+                              disabled={row.index === 0}
+                              className={BUTTON_CLASS_TABLE_ROW_ACTION}
+                              data-testid={`${testIdPrefix}-up-button-${row.id}`}
+                            >
+                              <ArrowUpIcon className="w-5 h-5" />
+                            </button>
+                            <button
+                              type="button"
+                              title="Move down"
+                              aria-label="Move row down"
+                              onClick={() => onMoveRow(row.id, 1)}
+                              disabled={row.index === lastIndex}
+                              className={BUTTON_CLASS_TABLE_ROW_ACTION}
+                              data-testid={`${testIdPrefix}-down-button-${row.id}`}
+                            >
+                              <ArrowDownIcon className="w-5 h-5" />
+                            </button>
+                          </>
+                        )}
+                        {onDeleteRow && (
+                          <button
+                            type="button"
+                            title="Delete row"
+                            aria-label="Delete row"
+                            onClick={() => onDeleteRow(row.id)}
+                            className={BUTTON_CLASS_TABLE_ROW_DELETE}
+                            data-testid={`${testIdPrefix}-delete-button-${row.id}`}
+                          >
+                            ✕
+                          </button>
+                        )}
+                      </div>
                     </td>
                   );
                 }
@@ -197,12 +247,31 @@ export default function EditableTable<TRow extends object>({
                 const addr = { rowId: row.id, columnId };
                 const key = cellKey(addr);
                 const rawValue = cell.getValue();
+                const value = typeof rawValue === 'string' ? rawValue : '';
+                const editor = spec.editor;
+                if (editor.kind === 'select') {
+                  return (
+                    <td key={cell.id} className={TABLE_CELL}>
+                      <EditableSelectCell
+                        value={value}
+                        label={spec.header}
+                        options={editor.options}
+                        isEditing={key === activeKey}
+                        testIdBase={`${testIdPrefix}-${columnId}`}
+                        rowId={row.id}
+                        onChange={(v) => commitValue(addr, v)}
+                        onBlur={() => endSelectEdit(addr)}
+                        onTab={(dir) => tab(addr, value, dir)}
+                      />
+                    </td>
+                  );
+                }
                 return (
                   <td key={cell.id} className={TABLE_CELL}>
                     <EditableTextCell
-                      value={typeof rawValue === 'string' ? rawValue : ''}
+                      value={value}
                       label={spec.header}
-                      placeholder={spec.editor.placeholder}
+                      placeholder={editor.placeholder}
                       isEditing={key === activeKey}
                       issue={cellIssues?.get(key)}
                       focusOnMount={key === returnFocusKey}
