@@ -6,8 +6,11 @@ import {
   validate,
   newEditorCategory,
   newEditorTag,
+  tagIssues,
+  TAG_NAME_COLUMN,
   type EditorCategory,
 } from '../src/components/views/tagsEditorModel';
+import { cellKey } from '../src/components/table/editableTableModel';
 import type { TagCategory } from '../src/shared/tagUtil';
 
 function makeCategory(name: string, tags: [string, string][] = []): EditorCategory {
@@ -72,5 +75,31 @@ describe('validate', () => {
 
   it('rejects duplicate tag names within a category', () => {
     expect(validate([makeCategory('c', [['x', ''], [' x ', '']])])).toBe('Duplicate tag names in category "c".');
+  });
+});
+
+describe('tagIssues', () => {
+  const nameKey = (id: string) => cellKey({ rowId: id, columnId: TAG_NAME_COLUMN });
+
+  it('reports nothing for valid tags', () => {
+    expect(tagIssues(makeCategory('c', [['a', ''], ['b', 'desc']]).tags).size).toBe(0);
+  });
+
+  it('flags a nameless tag that has a description', () => {
+    const tags = makeCategory('c', [['', 'desc'], ['a', '']]).tags;
+    const issues = tagIssues(tags);
+    expect([...issues.keys()]).toEqual([nameKey(tags[0]!.id)]);
+    expect(issues.get(nameKey(tags[0]!.id))).toBe('A tag with a description needs a name.');
+  });
+
+  it('ignores fully blank rows (dropped on Save)', () => {
+    expect(tagIssues(makeCategory('c', [['  ', '  '], ['a', '']]).tags).size).toBe(0);
+  });
+
+  it('flags every row of a duplicate name, ignoring surrounding whitespace', () => {
+    const tags = makeCategory('c', [['x', ''], ['y', ''], [' x ', '']]).tags;
+    const issues = tagIssues(tags);
+    expect([...issues.keys()].sort()).toEqual([nameKey(tags[0]!.id), nameKey(tags[2]!.id)].sort());
+    expect(issues.get(nameKey(tags[2]!.id))).toBe('Duplicate tag name "x".');
   });
 });

@@ -1,4 +1,5 @@
 import type { TagCategory } from '../../shared/tagUtil';
+import { cellKey } from '../table/editableTableModel';
 
 /**
  * Pure model for the Tags Editor (TagsEditorView): converts the loaded hashtag
@@ -91,4 +92,33 @@ export function validate(cats: EditorCategory[]): string | null {
     if (new Set(tagNames).size !== tagNames.length) return `Duplicate tag names in category "${cat.name}".`;
   }
   return null;
+}
+
+/** Column id of the tag-name column in the Tags editor's table (TagsEditorView). */
+export const TAG_NAME_COLUMN = 'name';
+
+/**
+ * Per-cell validation messages for one category's tags, for the Tags editor's
+ * table to draw inline, keyed by `cellKey` of each offending name cell. Applies
+ * the same tag rules as `validate`: a tag with a description needs a name, and
+ * names must be unique within the category. A fully blank row is not flagged,
+ * since `dropBlankTags` discards it on Save.
+ */
+export function tagIssues(tags: EditorTag[]): Map<string, string> {
+  const issues = new Map<string, string>();
+  const counts = new Map<string, number>();
+  for (const t of tags) {
+    const name = t.name.trim();
+    if (name !== '') counts.set(name, (counts.get(name) ?? 0) + 1);
+  }
+  for (const t of tags) {
+    const name = t.name.trim();
+    const key = cellKey({ rowId: t.id, columnId: TAG_NAME_COLUMN });
+    if (name === '') {
+      if (t.description.trim() !== '') issues.set(key, 'A tag with a description needs a name.');
+    } else if ((counts.get(name) ?? 0) > 1) {
+      issues.set(key, `Duplicate tag name "${name}".`);
+    }
+  }
+  return issues;
 }

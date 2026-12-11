@@ -409,10 +409,12 @@ The Tags Editor is split into two panes:
   - **Rename**: hover over a category row and click the pencil icon (✎) that appears, then edit the name inline.
   - **Delete**: hover over a category row and click the ✕ button. A category can only be deleted when it has no tags; remove all tags from it first.
 
-- **Right pane — Tags**: shows all tags belonging to the selected category.
-  - Each tag has a **name** field (the `#` prefix is added automatically) and an optional **description** that appears as a tooltip in the picker.
-  - **Add Tag**: click the ＋ icon at the right end of the pane's header to add a new row, with its name field ready for typing.
+- **Right pane — Tags**: a table of the tags in the selected category, one row per tag, in their saved order.
+  - Each tag has a **Tag** name (the `#` prefix is added automatically) and an optional **Description** that appears as a tooltip in the picker.
+  - **Edit a cell**: click it (or press `Enter` or `F2` while it has keyboard focus) to edit its text. Press `Enter` or click away to confirm, or `Esc` to cancel. `Tab` and `Shift+Tab` confirm and move to the next or previous cell.
+  - **Add Tag**: click the ＋ icon at the right end of the pane's header to add a new row, with its name cell ready for typing.
   - **Delete a tag**: hover over a tag row and click the ✕ button that appears on the right.
+  - A tag name that is a duplicate, or that is empty while the tag has a description, is outlined in red as soon as you confirm it. Hover over it to see why.
 
 Edits are not saved until you click **Save**. While there are unsaved edits, the bottom of the editor shows **Unsaved changes**. Click **Revert** (and confirm) to discard them and go back to what was last saved. Validation prevents saving if any category or tag name is empty, if two categories share the same name, or if a category contains duplicate tag names. Once saved, the tag picker in any file you are editing shows the updated hashtags.
 

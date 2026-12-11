@@ -423,6 +423,35 @@ export const ENTRY_EDITOR_ICON_BTN = `${ENTRY_EDITOR_ICON_BTN_BASE} ${ICON_HOVER
 export const ENTRY_EDITOR_ICON_BTN_ACTIVE = `${ENTRY_EDITOR_ICON_BTN_BASE} border border-slate-400`;
 export const RENAME_INPUT_CLASS = 'flex-1 bg-slate-900 text-slate-200 px-2 py-1 rounded border border-slate-600 focus:border-blue-500 focus:outline-none text-sm';
 
+// --- Editable tables (EditableTable) ---------------------------------------
+// See: (editable_table.md#styling)
+/** Scrolling container around the <table>: fills the pane and scrolls both ways inside it. */
+export const TABLE_SCROLL = 'flex-1 min-h-0 overflow-auto';
+/** The <table> itself. `table-fixed` so column widths come from the header cells, not the content. */
+export const TABLE_CLASS = 'w-full table-fixed border-collapse text-sm';
+/** Header cell, pinned to the top of TABLE_SCROLL while the rows scroll under it. */
+export const TABLE_HEAD_CELL = 'sticky top-0 z-10 bg-slate-800 px-2 py-2 text-left text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-600';
+/** Body row. `group` lets the row's action buttons reveal themselves on row hover. */
+export const TABLE_ROW = 'group border-b border-slate-700 hover:bg-slate-700/30';
+/** Body cell padding; the cell's button or input fills it. */
+export const TABLE_CELL = 'px-1 py-1 align-middle';
+/** Text input shown in a cell while it is being edited (the DLG_INPUT_CLASS_ALT_COMPACT look). */
+export const TABLE_CELL_INPUT = `w-full min-w-0 ${DLG_INPUT_CLASS_ALT_COMPACT}`;
+/** TABLE_CELL_INPUT for a cell with a validation issue: red border and ring instead of blue. */
+export const TABLE_CELL_INPUT_INVALID = 'w-full min-w-0 bg-slate-700 border border-red-500 text-slate-200 rounded px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-red-500';
+/** Muted text for an empty cell's placeholder. */
+export const TABLE_CELL_PLACEHOLDER = 'text-slate-500 italic';
+/**
+ * A cell's value while not being edited: a full-width button (click to edit). Its border is
+ * always present — transparent at rest — so the hover/focus frame never shifts layout.
+ */
+const TABLE_CELL_BTN_BASE = `${BTN} block w-full min-w-0 truncate text-left px-2 py-1 border text-btn-label focus:outline-none focus-visible:border-btn-focus`;
+export const BUTTON_CLASS_TABLE_CELL = `${TABLE_CELL_BTN_BASE} border-transparent hover:border-btn-border`;
+/** BUTTON_CLASS_TABLE_CELL for a cell with a validation issue: a red frame at rest. */
+export const BUTTON_CLASS_TABLE_CELL_INVALID = `${TABLE_CELL_BTN_BASE} border-btn-accent-red`;
+/** Per-row delete (✕) button, revealed on row hover or keyboard focus. */
+export const BUTTON_CLASS_TABLE_ROW_DELETE = `${BUTTON_CLASS_LINK_RED} text-xl px-2 opacity-0 group-hover:opacity-100 focus-visible:opacity-100`;
+
 // Popup menu structural classes
 // Menus render in the browser's top layer via the Popover API (see PopupMenu.tsx),
 // so they clear CodeMirror's internal panels/tooltips without needing Z_MODAL.

@@ -6,6 +6,8 @@ import { logger } from '../../shared/logUtil';
 import { serializeTagsToYaml } from '../../shared/tagUtil';
 import { bumpTagsRevision } from '../../store';
 import ConfirmDialog from '../dialogs/ConfirmDialog';
+import EditableTable from '../table/EditableTable';
+import type { EditableColumn } from '../table/editableTableModel';
 import { BUTTON_CLASS_DLG_SAVE, BUTTON_CLASS_DLG_CANCEL, BUTTON_CLASS_LINK_MUTED, BUTTON_CLASS_LINK_RED, DLG_INPUT_CLASS_ALT_COMPACT } from '../../renderer/styles';
 import {
   fromLoaded,
@@ -14,7 +16,10 @@ import {
   validate,
   newEditorCategory,
   newEditorTag,
+  tagIssues,
+  TAG_NAME_COLUMN,
   type EditorCategory,
+  type EditorTag,
 } from './tagsEditorModel';
 
 interface PendingConfirm {
@@ -30,6 +35,31 @@ function snapshotOf(cats: EditorCategory[]): string {
 
 function sortByName(cats: EditorCategory[]): EditorCategory[] {
   return [...cats].sort((a, b) => a.name.localeCompare(b.name));
+}
+
+const TAG_DESCRIPTION_COLUMN = 'description';
+
+// Columns of the right pane's tag table, one row per tag. Module-level so the
+// table's column defs stay stable across renders.
+// See: (editable_table.md)
+const TAG_COLUMNS: readonly EditableColumn<EditorTag>[] = [
+  {
+    id: TAG_NAME_COLUMN,
+    header: 'Tag',
+    getValue: (t) => t.name,
+    editor: { kind: 'text', placeholder: 'tagname' },
+    widthClass: 'w-1/3',
+  },
+  {
+    id: TAG_DESCRIPTION_COLUMN,
+    header: 'Description',
+    getValue: (t) => t.description,
+    editor: { kind: 'text', placeholder: 'Description…', normalize: (raw) => raw.replace(/\n/g, ' ') },
+  },
+];
+
+function getTagId(tag: EditorTag): string {
+  return tag.id;
 }
 
 /**
@@ -56,7 +86,7 @@ export default function TagsEditorView() {
   const [loadNonce, setLoadNonce] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-  // Id of a just-added tag whose name input should grab focus when it mounts.
+  // Id of a just-added tag whose name cell should open for editing.
   const [focusTagId, setFocusTagId] = useState<string | null>(null);
   const [pendingConfirm, setPendingConfirm] = useState<PendingConfirm | null>(null);
   const renameInputRef = useRef<HTMLInputElement>(null);
@@ -141,7 +171,11 @@ export default function TagsEditorView() {
 
   // --- Tag operations ---
 
-  const updateTag = (catId: string, tagId: string, field: 'name' | 'description', value: string) => {
+  // Commit target of the tag table: `columnId` is one of the TAG_COLUMNS ids.
+  const updateTag = (catId: string, tagId: string, columnId: string, value: string) => {
+    const field: keyof EditorTag | null = columnId === TAG_NAME_COLUMN ? 'name'
+      : columnId === TAG_DESCRIPTION_COLUMN ? 'description' : null;
+    if (!field) return;
     setCategories((prev) =>
       prev.map((c) =>
         c.id !== catId ? c : {
@@ -309,50 +343,20 @@ export default function TagsEditorView() {
                         ＋
                       </button>
                     </div>
-                    <div className="flex-1 overflow-y-auto pl-4 pr-2 py-2 space-y-3">
-                      {selectedCat.tags.map((tag) => (
-                        <div key={tag.id} className="flex gap-2 items-start group">
-                          <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1 flex-1 min-w-0">
-                            <label htmlFor={`tag-name-${tag.id}`} className="text-sm text-slate-400">
-                              Tag
-                            </label>
-                            <input
-                              id={`tag-name-${tag.id}`}
-                              type="text"
-                              value={tag.name}
-                              onChange={(e) => updateTag(selectedCat.id, tag.id, 'name', e.target.value)}
-                              placeholder="tagname"
-                              autoFocus={tag.id === focusTagId}
-                              className={`${inputCls} w-1/3 min-w-0`}
-                              data-testid={`tags-editor-tag-name-input-${tag.id}`}
-                            />
-                            <label htmlFor={`tag-description-${tag.id}`} className="text-sm text-slate-400">
-                              Description
-                            </label>
-                            <input
-                              id={`tag-description-${tag.id}`}
-                              type="text"
-                              value={tag.description}
-                              onChange={(e) => updateTag(selectedCat.id, tag.id, 'description', e.target.value.replace(/\n/g, ' '))}
-                              placeholder="Description…"
-                              className={`${inputCls} w-full min-w-0`}
-                              data-testid={`tags-editor-tag-description-input-${tag.id}`}
-                            />
-                          </div>
-                          <button
-                            type="button"
-                            title="Delete tag"
-                            onClick={() => deleteTag(selectedCat.id, tag.id)}
-                            className={`${BUTTON_CLASS_LINK_RED} mt-1 opacity-0 group-hover:opacity-100 text-xl px-2 flex-shrink-0`}
-                            data-testid={`tags-editor-tag-delete-button-${tag.id}`}
-                          >
-                            ✕
-                          </button>
-                        </div>
-                      ))}
-                      {selectedCat.tags.length === 0 && (
-                        <p className="text-slate-500 text-sm">No tags yet. Click ＋ to add one.</p>
-                      )}
+                    <div className="flex-1 min-h-0 flex flex-col pl-2 pr-2 pb-2">
+                      <EditableTable
+                        rows={selectedCat.tags}
+                        columns={TAG_COLUMNS}
+                        getRowId={getTagId}
+                        onCellCommit={(tagId, columnId, value) => updateTag(selectedCat.id, tagId, columnId, value)}
+                        onDeleteRow={(tagId) => deleteTag(selectedCat.id, tagId)}
+                        cellIssues={tagIssues(selectedCat.tags)}
+                        autoEditRowId={focusTagId}
+                        onAutoEditDone={() => setFocusTagId(null)}
+                        emptyMessage="No tags yet. Click ＋ to add one."
+                        testIdPrefix="tags-editor-tag"
+                        ariaLabel={`Tags in ${selectedCat.name || 'unnamed'}`}
+                      />
                     </div>
                   </>
                 )}
