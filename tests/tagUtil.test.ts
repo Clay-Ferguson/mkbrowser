@@ -270,6 +270,16 @@ describe('serializeTagsToYaml', () => {
   it('serializes an empty category list to an empty hashtags map', () => {
     expect(load(serializeTagsToYaml([]))).toEqual({ hashtags: {} });
   });
+
+  it('writes categories and their tags alphabetically by name', () => {
+    const categories: TagCategory[] = [
+      { name: 'Zeta', tags: [{ tag: 'zz', description: '' }] },
+      { name: 'Alpha', tags: [{ tag: 'pear', description: '' }, { tag: 'apple', description: '' }, { tag: 'mango', description: '' }] },
+    ];
+    const parsed = load(serializeTagsToYaml(categories)) as { hashtags: Record<string, Record<string, unknown>> };
+    expect(Object.keys(parsed.hashtags)).toEqual(['Alpha', 'Zeta']);
+    expect(Object.keys(parsed.hashtags.Alpha!)).toEqual(['apple', 'mango', 'pear']);
+  });
 });
 
 describe('splitTagPath / expandTagSegments', () => {

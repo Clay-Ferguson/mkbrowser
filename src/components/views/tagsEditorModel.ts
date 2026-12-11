@@ -1,4 +1,4 @@
-import { type TagCategory, isAllTagCategory, isTagPath, TAG_PATH_SEPARATOR, TAG_SEGMENT_PATTERN } from '../../shared/tagUtil';
+import { type TagCategory, compareTagNames, isAllTagCategory, isTagPath, TAG_PATH_SEPARATOR, TAG_SEGMENT_PATTERN } from '../../shared/tagUtil';
 import { cellKey } from '../table/editableTableModel';
 
 /**
@@ -59,6 +59,17 @@ export function toTagCategories(editor: EditorCategory[]): TagCategory[] {
       tag: t.name.trim(),
       description: t.description,
     })),
+  }));
+}
+
+/**
+ * Sort each category's tags alphabetically by (trimmed) name. Applied on load and
+ * on Save only — never while editing, so rows don't jump around under the user.
+ */
+export function sortTags(cats: EditorCategory[]): EditorCategory[] {
+  return cats.map((cat) => ({
+    ...cat,
+    tags: [...cat.tags].sort((a, b) => compareTagNames(a.name.trim(), b.name.trim())),
   }));
 }
 

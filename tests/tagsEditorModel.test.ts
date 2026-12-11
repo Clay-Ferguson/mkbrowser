@@ -3,6 +3,7 @@ import {
   fromLoaded,
   toTagCategories,
   dropBlankTags,
+  sortTags,
   validate,
   newEditorCategory,
   newEditorTag,
@@ -54,6 +55,21 @@ describe('dropBlankTags', () => {
   it('drops rows with neither a name nor a description', () => {
     const out = dropBlankTags([makeCategory('c', [['a', ''], ['  ', '  '], ['', 'desc only']])]);
     expect(out[0]!.tags.map((t) => [t.name, t.description])).toEqual([['a', ''], ['', 'desc only']]);
+  });
+});
+
+describe('sortTags', () => {
+  it("sorts each category's tags by trimmed name, keeping row ids", () => {
+    const cat = makeCategory('c', [['pear', ''], ['  apple', ''], ['mango', 'm']]);
+    const out = sortTags([cat]);
+    expect(out[0]!.tags.map((t) => t.name)).toEqual(['  apple', 'mango', 'pear']);
+    expect(new Set(out[0]!.tags.map((t) => t.id))).toEqual(new Set(cat.tags.map((t) => t.id)));
+  });
+
+  it('does not mutate its input', () => {
+    const cat = makeCategory('c', [['b', ''], ['a', '']]);
+    sortTags([cat]);
+    expect(cat.tags.map((t) => t.name)).toEqual(['b', 'a']);
   });
 });
 

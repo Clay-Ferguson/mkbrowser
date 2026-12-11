@@ -13,6 +13,7 @@ import {
   fromLoaded,
   toTagCategories,
   dropBlankTags,
+  sortTags,
   validate,
   newEditorCategory,
   newEditorTag,
@@ -68,7 +69,8 @@ function getTagId(tag: EditorTag): string {
  * TypesEditorView: the category list on the left and the tags within the
  * selected category on the right. Edits live in a local, id-keyed model (see
  * tagsEditorModel.ts) until Save (or a category rename, which saves at once),
- * which validates, serializes back to YAML, and persists via `api.saveTags`;
+ * which sorts each category's tags by name, validates, serializes back to YAML,
+ * and persists via `api.saveTags`;
  * Revert reloads from disk. A category can only be deleted once empty. Since views never unmount, an unsaved draft survives tab
  * switches.
  *
@@ -99,7 +101,7 @@ export default function TagsEditorView() {
     fetchTags()
       .then((cats) => {
         if (cancelled) return;
-        const editor = fromLoaded(cats);
+        const editor = sortTags(fromLoaded(cats));
         setCategories(editor);
         setSavedSnapshot(snapshotOf(editor));
         const wanted = reselectNameRef.current;
@@ -204,7 +206,8 @@ export default function TagsEditorView() {
   // --- Save / Revert ---
 
   const save = (model: EditorCategory[]) => {
-    const toSave = dropBlankTags(model);
+    // Re-sort on Save (not on every edit), so newly added or renamed tags land in place.
+    const toSave = sortTags(dropBlankTags(model));
     const validationError = validate(toSave);
     if (validationError) { setError(validationError); return; }
     setSaving(true);

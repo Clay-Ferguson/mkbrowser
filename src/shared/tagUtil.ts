@@ -77,7 +77,8 @@ interface TagNode {
   children: TagNode[];
 }
 
-function compareTagNames(a: string, b: string): number {
+/** Order for tag names wherever tag definitions are listed or persisted: alphabetical, case-insensitive. */
+export function compareTagNames(a: string, b: string): number {
   return a.localeCompare(b, undefined, { sensitivity: 'base' });
 }
 
@@ -286,16 +287,18 @@ export function insertTagIntoText(text: string, tag: string): string {
 }
 
 /**
- * Converts a TagCategory[] back to the canonical tags.yaml YAML string.
+ * Converts a TagCategory[] back to the canonical tags.yaml YAML string. Categories
+ * and the tags within each are written alphabetically by name, whatever their input order.
  *
  * See: (USER_GUIDE.md#managing-your-hashtag-library-tags-editor)
  */
 export function serializeTagsToYaml(categories: TagCategory[]): string {
   const hashtags: Record<string, Record<string, { description: string }>> = {};
-  for (const cat of categories) {
+  for (const cat of sortTagCategories(categories)) {
     const catMap: Record<string, { description: string }> = {};
     hashtags[cat.name] = catMap;
-    for (const tag of cat.tags) {
+    const sortedTags = [...cat.tags].sort((a, b) => compareTagNames(a.tag, b.tag));
+    for (const tag of sortedTags) {
       const desc = tag.description.trim();
       catMap[tag.tag] = { description: desc ? desc + '\n' : '\n' };
     }
