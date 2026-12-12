@@ -181,7 +181,7 @@ export default function AIModelsView() {
 
   return (
     <div className="flex-1 flex flex-col min-h-0 bg-slate-900">
-      <main className="flex-1 min-h-0 flex flex-col max-w-5xl w-full mx-auto px-4 py-6">
+      <main className="flex-1 min-h-0 flex flex-col w-full px-8 py-6">
         <section className="flex-1 min-h-0 flex flex-col bg-slate-800 rounded-lg border border-slate-700">
           {/* Body */}
           <div className="flex flex-1 min-h-0">
