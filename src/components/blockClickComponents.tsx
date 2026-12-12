@@ -53,16 +53,18 @@ export function isEditClick(e: React.MouseEvent): boolean {
 
 /**
  * Returns a mouseup handler that opens the editor at `line` (the source line within the current
- * column; the column's offset is added here). Shared by the block elements below, so every
- * click-to-edit target applies the same guards (isEditClick).
+ * column; the column's offset is added here). Shared by the block elements below and by fenced
+ * code blocks (CustomPre), so every click-to-edit target applies the same guards (isEditClick).
+ * `line` may instead be a function of the click, for blocks that resolve the exact line under
+ * the mouse (a code block spans many source lines).
  */
-export function useBlockEditClick(line: number) {
+export function useBlockEditClick(line: number | ((e: React.MouseEvent<HTMLElement>) => number)) {
   const { onEditClick, lineOffset } = useContext(BlockClickContext);
 
-  return (e: React.MouseEvent) => {
+  return (e: React.MouseEvent<HTMLElement>) => {
     if (!isEditClick(e)) return;
     e.stopPropagation();
-    void onEditClick(line + lineOffset);
+    void onEditClick((typeof line === 'function' ? line(e) : line) + lineOffset);
   };
 }
 
