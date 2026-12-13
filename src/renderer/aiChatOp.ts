@@ -3,6 +3,7 @@ import { api } from './api';
 import { runOp } from './runOp';
 import { refreshDirectory } from './directoryLoader';
 import { hasHumanMd } from '../shared/ai/aiPatterns';
+import { HUMAN_FILENAME } from '../shared/specialFiles';
 import { navigateToBrowserPath, setAppError, setPendingEditFile, useAS } from '../store';
 
 /**
@@ -17,7 +18,7 @@ import { navigateToBrowserPath, setAppError, setPendingEditFile, useAS } from '.
  */
 export function startAiChat(folderPath: string): void {
   if (hasHumanMd(useAS.getState().currentEntries)) {
-    setAppError('This folder already contains an AI conversation. Please navigate to a different folder to start a new chat.');
+    setAppError(`This folder already contains an AI conversation (found a file named "${HUMAN_FILENAME}"). Please navigate to a different folder to start a new chat.`);
     return;
   }
   runOp(async () => {

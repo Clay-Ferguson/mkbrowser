@@ -221,6 +221,47 @@ describe('AiFileLogHandler', () => {
     }
   });
 
+  it('writes no horizontal rules in prompt, response or error files', async () => {
+    const handler = new AiFileLogHandler();
+    handler.handleChatModelStart({}, [[new SystemMessage('sys'), new HumanMessage('a')]], 'run-ok');
+    handler.handleLLMEnd(makeResult('b', new AIMessage({ content: 'b', additional_kwargs: { extra: 1 } })), 'run-ok');
+    handler.handleChatModelStart({}, [[new HumanMessage('c')]], 'run-bad');
+    handler.handleLLMError(new Error('d'), 'run-bad');
+
+    const files = await settledLogs();
+    expect(files).toHaveLength(4);
+    const bodies = files.map((file) => fs.readFileSync(path.join(LOG_DIR, file), 'utf-8'));
+    for (const body of bodies) expect(body).not.toMatch(/^---$/m);
+    // Guards the block that used to carry its own rule.
+    expect(bodies.some((body) => body.includes('_additional_kwargs:_'))).toBe(true);
+  });
+
+  it('puts no blank line after any heading in a prompt file', async () => {
+    const handler = new AiFileLogHandler();
+    const toolCall = new AIMessage({
+      content: '',
+      tool_calls: [{ name: 'mk_read_file', args: { path: '/x.md' }, id: 'c1' }],
+    });
+    handler.handleChatModelStart(
+      {},
+      [[
+        new SystemMessage('sys'),
+        new HumanMessage('question?'),
+        toolCall,
+        new ToolMessage({ content: 'file contents', tool_call_id: 'c1' }),
+        new AIMessage('the answer'),
+      ]],
+      'run-1',
+    );
+
+    const [promptFile] = await settledLogs();
+    const body = fs.readFileSync(path.join(LOG_DIR, promptFile!), 'utf-8');
+    expect(body).toMatch(/^# AI prompt\n- \*\*time:/);
+    expect(body).toContain('## [1] system\nsys\n\n## [2] human\nquestion?\n\n## [3] ai\n_tool calls:_\n');
+    // The blank line after the metadata keeps it from rendering as part of the content.
+    expect(body).toContain('## [4] tool\n_tool_call_id: c1_\n\nfile contents\n\n## [5] ai\nthe answer\n');
+  });
+
   it('logs each round-trip of a tool loop separately', async () => {
     const handler = new AiFileLogHandler();
     const toolCall = new AIMessage({

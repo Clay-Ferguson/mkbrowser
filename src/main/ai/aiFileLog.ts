@@ -184,14 +184,21 @@ export function renderMessages(messages: BaseMessage[]): string {
     const meta: string[] = [];
     if (typeof name === 'string' && name.length > 0) meta.push(`name: ${name}`);
     if (typeof toolCallId === 'string' && toolCallId.length > 0) meta.push(`tool_call_id: ${toolCallId}`);
-    const metaLine = meta.length > 0 ? `\n_${meta.join(' · ')}_\n` : '';
+    const metaLine = meta.length > 0 ? `_${meta.join(' · ')}_\n\n` : '';
 
     const reasoning = getReasoningContent(msg);
     const reasoningBlock = reasoning ? `\n\n_reasoning:_\n${reasoning}` : '';
 
-    return `## [${i + 1}] ${type}\n${metaLine}\n${renderContent(msg?.content)}${renderToolCalls(msg)}${reasoningBlock}`;
+    // Content sits directly under its heading, with no blank line, to keep the
+    // logs compact. A tool-calling AI message often has no content, so drop the
+    // blank line that would otherwise lead the blocks after it.
+    const content = renderContent(msg?.content);
+    const extras = `${renderToolCalls(msg)}${reasoningBlock}`;
+    const body = content ? content + extras : extras.trimStart();
+
+    return `## [${i + 1}] ${type}\n${metaLine}${body}`;
   });
-  return blocks.join('\n\n---\n\n');
+  return blocks.join('\n\n');
 }
 
 /**
@@ -205,7 +212,7 @@ function renderAdditionalKwargs(message: unknown): string {
   const meaningful = Object.entries(kwargs).filter(([, v]) => v !== undefined);
   if (meaningful.length === 0) return '';
   const json = JSON.stringify(Object.fromEntries(meaningful), null, 2);
-  return `\n\n---\n\n_additional_kwargs:_\n\`\`\`json\n${json}\n\`\`\``;
+  return `\n\n_additional_kwargs:_\n\`\`\`json\n${json}\n\`\`\``;
 }
 
 /** Build the `# ...` header block that opens every log file. */
@@ -213,7 +220,7 @@ function renderHeader(title: string, fields: Record<string, string | number | un
   const lines = Object.entries(fields)
     .filter(([, v]) => v !== undefined && v !== '')
     .map(([k, v]) => `- **${k}:** ${String(v)}`);
-  return `# ${title}\n\n${lines.join('\n')}\n\n---\n\n`;
+  return `# ${title}\n${lines.join('\n')}\n\n`;
 }
 
 // ---------------------------------------------------------------------------

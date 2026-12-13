@@ -119,8 +119,11 @@ export async function findNextNumberedFile(dir: string, baseName: string): Promi
  * Walk up the folder hierarchy from the current HUMAN.md's parent folder to
  * gather all prior conversation turns. Each turn folder is expected to contain
  * exactly one of AI.md or HUMAN.md; walking stops at the first folder that
- * contains neither (the conversation root). A folder containing both is an
- * error.
+ * contains neither, or when it would add two HUMAN.md turns in a row (the
+ * conversation root was the previous folder, and this HUMAN.md belongs to some
+ * other chat higher up the tree). `gatherThreadEntries` stops by the same rule,
+ * so the model is sent the same turns the AI Chat tab shows. A folder
+ * containing both files is an error.
  *
  * Returns messages in chronological order (oldest first), ready to pass as
  * the `history` parameter to `invokeAI` / `streamAI`.
@@ -140,6 +143,9 @@ export async function gatherConversationHistory(
   // Start walking from the parent of the current H-folder
   let walker = path.dirname(currentHumanFolder);
 
+  // The turn just below `walker`; starts as 'human' because the current prompt is one.
+  let lastAddedRole: 'ai' | 'human' = 'human';
+
   for (;;) {
 
     const aiFileExists = existsSync(path.join(walker, AI_FILENAME));
@@ -156,11 +162,16 @@ export async function gatherConversationHistory(
       try {
         const content = await fs.readFile(aiFile, 'utf-8');
         history.unshift(new AIMessage(content));
+        lastAddedRole = 'ai';
       } catch {
         // AI.md missing or unreadable — stop here
         break;
       }
     } else if (humanFileExists) {
+      // Two consecutive HUMAN.md files means we've gone past the top of the conversation
+      if (lastAddedRole === 'human') {
+        break;
+      }
       // Human folder — look for HUMAN.md
       const humanFile = path.join(walker, HUMAN_FILENAME);
       try {
@@ -168,6 +179,7 @@ export async function gatherConversationHistory(
         // Historical turns: includeImages=false to avoid re-sending costly images
         const processed = await preprocessPrompt(rawContent, walker, false);
         history.unshift(new HumanMessage(processed.text));
+        lastAddedRole = 'human';
       } catch {
         // HUMAN.md missing or unreadable — stop here
         break;
