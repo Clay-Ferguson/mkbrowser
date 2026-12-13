@@ -1013,6 +1013,8 @@ export interface ElectronAPI {
   // AI Usage Statistics in AI Settings. See: (USER_GUIDE.md#ai-usage-statistics)
   getAiUsage: () => Promise<AIUsageWithCosts>;
   resetAiUsage: () => Promise<void>;
+  /** Opens the AI log folder in the OS file manager, creating it first if needed. See: (USER_GUIDE.md#ai-logs) */
+  openAiLogsFolder: () => Promise<void>;
   queueScriptedAnswer: (answer: string) => Promise<void>;
   // Builds the AI Chat tab's thread. See: (ai_chat.md#how-the-thread-is-gathered)
   gatherThreadEntries: (folderPath: string) => Promise<{ isThread: boolean; entries: Array<{ role: 'human' | 'ai'; folderPath: string; filePath: string; fileName: string; modifiedTime: number; createdTime: number }>; childFolders: Array<{ role: 'human' | 'ai'; name: string; path: string; aiHint?: string }> }>;

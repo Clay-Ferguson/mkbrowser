@@ -16,8 +16,8 @@ import { BUTTON_CLASS_DLG_BLUE, BUTTON_CLASS_LINK_RED, SETTINGS_CHECKBOX_CLASS }
  * Settings page for all AI-related configuration: enabling AI, choosing the
  * active model (models themselves are defined on the AI Models tab, opened by
  * the "Configure Models" button here), choosing the active persona (defined on
- * the AI Personas tab, opened by "Configure Personas"), and viewing per-model
- * usage statistics.
+ * the AI Personas tab, opened by "Configure Personas"), viewing per-model
+ * usage statistics, and opening the AI log folder ("Browse Logs").
  *
  * AI config lives on AppConfig (not AppSettings), so it is mirrored into the
  * store via `saveAiConfig` to keep the editor, ThreadView, and this form in sync
@@ -123,6 +123,11 @@ function AISettingsView() {
       setUsageData(fresh);
       setShowResetConfirm(false);
     }, 'Failed to reset usage: ');
+  };
+
+  // Opens the AI log folder in the OS file manager. See: (USER_GUIDE.md#ai-logs)
+  const handleBrowseLogs = () => {
+    runOp(() => api.openAiLogsFolder(), 'Failed to open the AI logs folder: ');
   };
 
   return (
@@ -326,6 +331,18 @@ function AISettingsView() {
                   )}
                 </div>
               </section>
+            )}
+
+            {/* AI log folder. See: (USER_GUIDE.md#ai-logs) */}
+            {aiEnabled && (
+              <button
+                type="button"
+                onClick={handleBrowseLogs}
+                className={BUTTON_CLASS_DLG_BLUE}
+                data-testid="ai-settings-browse-logs-button"
+              >
+                Browse Logs
+              </button>
             )}
           </div>
         </div>

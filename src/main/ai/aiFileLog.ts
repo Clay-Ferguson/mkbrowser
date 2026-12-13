@@ -44,6 +44,7 @@ import { BaseCallbackHandler } from '@langchain/core/callbacks/base';
 import type { BaseMessage } from '@langchain/core/messages';
 import type { LLMResult } from '@langchain/core/outputs';
 import { logger } from '../../shared/logUtil';
+import { formatDateTimeSeconds12 } from '../../shared/timeUtil';
 import { getAdditionalKwargs, getReasoningContent, getUsageMetadata } from './messageUtil';
 
 /** Set to false to stop writing AI prompt/response logs to disk. */
@@ -59,6 +60,16 @@ const RUN_STATE_TTL_MS = 10 * 60 * 1000;
  */
 function logDir(): string {
   return path.join(app.getPath('logs'), 'ai');
+}
+
+/**
+ * Create the log directory if it doesn't exist yet and return its path. Also
+ * used by the "Browse Logs" button, which may be clicked before any AI call.
+ */
+export async function ensureAiLogDir(): Promise<string> {
+  const dir = logDir();
+  await fs.promises.mkdir(dir, { recursive: true });
+  return dir;
 }
 
 // ---------------------------------------------------------------------------
@@ -241,8 +252,7 @@ export function flushAiFileLogWrites(): Promise<void> {
  * millisecond and retries rather than losing either record.
  */
 async function writeLogFile(stampMs: number, suffix: string, body: string): Promise<void> {
-  const dir = logDir();
-  await fs.promises.mkdir(dir, { recursive: true });
+  const dir = await ensureAiLogDir();
 
   let ms = stampMs;
   for (let attempt = 0; attempt < 100; attempt++) {
@@ -338,7 +348,7 @@ class AiFileLogHandler extends BaseCallbackHandler {
       const conversation = messages[0] ?? [];
       const body =
         renderHeader('AI prompt', {
-          time: new Date(stampMs).toISOString(),
+          time: formatDateTimeSeconds12(stampMs),
           runId,
           run: runName,
           model: describeModel(llm),
@@ -359,7 +369,7 @@ class AiFileLogHandler extends BaseCallbackHandler {
 
       const body =
         renderHeader('AI response', {
-          time: new Date().toISOString(),
+          time: formatDateTimeSeconds12(Date.now()),
           runId,
           durationMs: Date.now() - startedAt,
           usage: describeUsage(output, message),
@@ -380,7 +390,7 @@ class AiFileLogHandler extends BaseCallbackHandler {
       const { stampMs, startedAt } = this.takeRun(runId);
       const body =
         renderHeader('AI error', {
-          time: new Date().toISOString(),
+          time: formatDateTimeSeconds12(Date.now()),
           runId,
           durationMs: Date.now() - startedAt,
         }) + `${err?.message ?? String(err)}\n\n\`\`\`\n${err?.stack ?? ''}\n\`\`\``;

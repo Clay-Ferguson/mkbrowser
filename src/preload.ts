@@ -100,6 +100,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // AI Usage Statistics in AI Settings. See: (USER_GUIDE.md#ai-usage-statistics)
   getAiUsage: () => ipcRenderer.invoke('get-ai-usage'),
   resetAiUsage: () => ipcRenderer.invoke('reset-ai-usage'),
+  // "Browse Logs" in AI Settings. See: (USER_GUIDE.md#ai-logs)
+  openAiLogsFolder: () => ipcRenderer.invoke('open-ai-logs-folder'),
   queueScriptedAnswer: (answer: string) => ipcRenderer.invoke('queue-scripted-answer', answer),
   // Builds the AI Chat tab's thread. See: (ai_chat.md#how-the-thread-is-gathered)
   gatherThreadEntries: (folderPath: string) => ipcRenderer.invoke('gather-thread-entries', folderPath),

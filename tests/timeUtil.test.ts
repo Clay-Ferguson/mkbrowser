@@ -16,6 +16,7 @@ import {
   generateTimestampFileName,
   formatTimestamp,
   formatDateTime12,
+  formatDateTimeSeconds12,
   toTimestamp,
   TIMESTAMP_FILENAME_RE,
   NO_TIMESTAMP,
@@ -604,6 +605,20 @@ describe('formatDateTime12', () => {
     expect(formatDateTime12(at(0, 0), true)).toBe('2026-11-08');
     expect(formatDateTime12(at(0, 1), true)).toBe('2026-11-08 12:01 AM');
     expect(formatDateTime12(at(12, 0), true)).toBe('2026-11-08 12:00 PM');
+  });
+});
+
+describe('formatDateTimeSeconds12', () => {
+  const at = (h: number, m: number, s: number) => new Date(2026, 9, 4, h, m, s).getTime();
+
+  it('formats as YYYY-MM-DD hh:mm:ss AM/PM, zero-padded', () => {
+    expect(formatDateTimeSeconds12(at(9, 5, 7))).toBe('2026-10-04 09:05:07 AM');
+    expect(formatDateTimeSeconds12(at(22, 24, 7))).toBe('2026-10-04 10:24:07 PM');
+  });
+
+  it('shows midnight as 12 AM and noon as 12 PM', () => {
+    expect(formatDateTimeSeconds12(at(0, 0, 0))).toBe('2026-10-04 12:00:00 AM');
+    expect(formatDateTimeSeconds12(at(12, 0, 0))).toBe('2026-10-04 12:00:00 PM');
   });
 });
 

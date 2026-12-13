@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain, dialog, Menu, protocol, net, shell, nativeImage } from 'electron';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
 import started from 'electron-squirrel-startup';
 import { initConfig, getConfig, updateConfig, flushConfig } from './main/configMgr';
@@ -35,6 +36,7 @@ import { handleAskAI, handleRewriteContent, handleRewriteContentSection, handleR
 import { hasScriptedAnswer, queueScriptedAnswer } from './main/ai/langGraph';
 import type { StreamCallbacks } from './main/ai/langGraph';
 import { getUsageWithCosts, resetUsage } from './main/ai/usageTracker';
+import { ensureAiLogDir } from './main/ai/aiFileLog';
 import { readExifMetadata, readImageDimensions, writeExifMetadata } from './main/exifUtil';
 import { logger, toErrorMessage } from './shared/logUtil';
 import { exportFolderContents, exportToPdf } from './main/exportUtil';
@@ -1165,6 +1167,14 @@ function setupIpcHandlers(): void {
   // See: (USER_GUIDE.md#ai-usage-statistics)
   ipcMain.handle('reset-ai-usage', async () => {
     await resetUsage();
+  });
+
+  // Open the AI log folder in the OS file manager. Uses openExternal with a file://
+  // URL rather than openPath, which on Linux can wait on `xdg-open` for as long as a
+  // newly started file manager stays open. Rejects on failure; the renderer reports it.
+  // See: (USER_GUIDE.md#ai-logs)
+  ipcMain.handle('open-ai-logs-folder', async () => {
+    await shell.openExternal(pathToFileURL(await ensureAiLogDir()).href);
   });
 
   // Reply to AI: create an H subfolder with an empty HUMAN.md for the user to write in

@@ -18,7 +18,7 @@ const { tmpLogs } = vi.hoisted(() => {
 
 vi.mock('electron', () => ({ app: { getPath: () => tmpLogs } }));
 
-import { AiFileLogHandler, flushAiFileLogWrites, formatStamp, renderMessages } from '../src/main/ai/aiFileLog';
+import { AiFileLogHandler, ensureAiLogDir, flushAiFileLogWrites, formatStamp, renderMessages } from '../src/main/ai/aiFileLog';
 
 // aiFileLog appends 'ai' to app.getPath('logs').
 const LOG_DIR = path.join(tmpLogs, 'ai');
@@ -71,6 +71,16 @@ describe('formatStamp', () => {
     expect(a).toBe('2026-11-12--14-30-05-123');
     expect(a.length).toBe(b.length);
     expect(a < b).toBe(true);
+  });
+});
+
+describe('ensureAiLogDir', () => {
+  it('creates the log folder when missing and leaves existing logs alone', async () => {
+    expect(fs.existsSync(LOG_DIR)).toBe(false);
+    expect(await ensureAiLogDir()).toBe(LOG_DIR);
+    fs.writeFileSync(path.join(LOG_DIR, 'a.md'), 'x');
+    expect(await ensureAiLogDir()).toBe(LOG_DIR);
+    expect(listLogs()).toEqual(['a.md']);
   });
 });
 
@@ -172,6 +182,22 @@ describe('AiFileLogHandler', () => {
 
     const errFile = files.find((f) => f.endsWith('-error.md'))!;
     expect(fs.readFileSync(path.join(LOG_DIR, errFile), 'utf-8')).toContain('rate limited');
+  });
+
+  it('writes a human-readable time line in prompt, response and error files', async () => {
+    const handler = new AiFileLogHandler();
+    handler.handleChatModelStart({}, [[new HumanMessage('a')]], 'run-ok');
+    handler.handleLLMEnd(makeResult('b'), 'run-ok');
+    handler.handleChatModelStart({}, [[new HumanMessage('c')]], 'run-bad');
+    handler.handleLLMError(new Error('d'), 'run-bad');
+
+    const files = await settledLogs();
+    expect(files).toHaveLength(4);
+    for (const file of files) {
+      expect(fs.readFileSync(path.join(LOG_DIR, file), 'utf-8')).toMatch(
+        /^- \*\*time:\*\* \d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2} (AM|PM)$/m,
+      );
+    }
   });
 
   it('logs each round-trip of a tool loop separately', async () => {

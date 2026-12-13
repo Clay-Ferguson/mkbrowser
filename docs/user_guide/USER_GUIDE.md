@@ -147,6 +147,7 @@ MkBrowser is a file explorer and Markdown editor that helps you manage Markdown 
     * [Allowed Folders](#allowed-folders)
     * [API keys for cloud providers](#api-keys-for-cloud-providers)
     * [AI Usage Statistics](#ai-usage-statistics)
+    * [AI Logs](#ai-logs)
   * [Attaching files with `#file:`](#attaching-files-with-file)
     * [Patterns and wildcards](#patterns-and-wildcards)
     * [What gets sent to the AI](#what-gets-sent-to-the-ai)
@@ -1767,7 +1768,7 @@ Turn on **Enable AI Features** to show AI chat features in the UI.
 If this is off:
 
 - AI chat features are hidden/disabled.
-- Agentic Mode, model selection, personas, and usage statistics are not shown.
+- Agentic Mode, model selection, personas, usage statistics, and the **Browse Logs** button are not shown.
 
 ### AI Model
 
@@ -1943,6 +1944,12 @@ In [Agentic Mode](#agentic-mode), answering one question can take several calls 
 Each request's cost is computed when it is made, from the **Input $/1M** and **Output $/1M** prices of the model that served it (see [Configuring AI Models](#configuring-ai-models)). Changing a model's prices later doesn't change past costs, and usage stays listed under the name the model had at the time.
 
 Use **Reset** to clear the saved usage stats. This cannot be undone.
+
+### AI Logs
+
+MkBrowser saves every prompt it sends to a model, and every response, as Markdown files in a log folder on your computer (`~/.config/mk-browser/logs/ai` on Linux). Click **Browse Logs** at the bottom of AI Settings to open that folder in your system's file manager.
+
+Log files are never deleted automatically, so you may want to clear out old ones from time to time.
 
 
 ## Attaching files with `#file:`

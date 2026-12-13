@@ -452,6 +452,17 @@ export function formatDateTime12(ms: number, omitMidnightTime = false): string {
   return `${date} ${formatTime12(ms)}`;
 }
 
+/**
+ * Formats a timestamp as a local `YYYY-MM-DD hh:mm:ss AM/PM` (12-hour,
+ * zero-padded) — formatDateTime12 with seconds, for log entries.
+ */
+export function formatDateTimeSeconds12(ms: number): string {
+  const d = new Date(ms);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const hours = d.getHours();
+  return `${formatDateYmd(ms)} ${pad(hours % 12 || 12)}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${hours < 12 ? 'AM' : 'PM'}`;
+}
+
 /** Returns the current date/time formatted as `MM/DD/YY HH:MM AM/PM`. */
 export function formatTimestamp(): string {
   return `${formatDate()} ${formatTime12(Date.now())}`;

@@ -345,7 +345,7 @@ Local inference runs against a `llama-server` that **you** start and manage your
 
 Every LLM round-trip is mirrored to disk as a pair of Markdown files, so that when an AI feature misbehaves there is something to inspect afterwards. The debug `console.log` lines from `createDebugLog` (`src/main/ai/aiLog.ts`) never include prompt or response bodies; this does.
 
-**Location:** `~/.config/mk-browser/logs/ai` on Linux — Electron's `app.getPath('logs')` plus an `ai` subfolder, resolved lazily in `logDir()`. It sits beside the `config.yaml` and `ai-usage.json` this app already writes under `userData`, and stays correct on macOS/Windows.
+**Location:** `~/.config/mk-browser/logs/ai` on Linux — Electron's `app.getPath('logs')` plus an `ai` subfolder, resolved lazily in `logDir()`. It sits beside the `config.yaml` and `ai-usage.json` this app already writes under `userData`, and stays correct on macOS/Windows. The **Browse Logs** button at the bottom of AI Settings opens it in the OS file manager (`open-ai-logs-folder` in `main.ts`).
 
 **Filenames** are `YYYY-MM-DD--HH-MM-SS-mmm-<kind>.md`, in local time:
 
