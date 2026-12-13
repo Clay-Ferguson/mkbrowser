@@ -5,6 +5,7 @@ import { DEFAULT_AI_REWRITE_PERSONA } from '../../shared/ai/aiPrompts';
 import { getAiConfig, useAS } from '../../store';
 import { saveAiConfig } from '../../renderer/config';
 import ConfirmDialog from '../dialogs/ConfirmDialog';
+import CodeMirrorEditor from '../editor/CodeMirrorEditor';
 import { BUTTON_CLASS_DLG_SAVE, BUTTON_CLASS_DLG_CANCEL, BUTTON_CLASS_LINK_MUTED, BUTTON_CLASS_LINK_RED, DLG_INPUT_CLASS_ALT_COMPACT } from '../../renderer/styles';
 import {
   fromConfig,
@@ -32,7 +33,8 @@ function snapshotOf(personas: EditorPersona[]): string {
 /**
  * AI Personas tab: defines the named personas (instructions woven into the
  * system prompt for AI Chat and AI Rewrite). Two panes, like AIModelsView: the
- * persona list on the left and the selected persona's instructions on the right.
+ * persona list on the left and the selected persona's instructions on the right,
+ * in the same Markdown editor that files are edited in.
  * Edits live in a local, id-keyed model (see aiPersonasEditorModel.ts) until
  * Save, which validates and persists `aiRewritePrompts` (and the active
  * `aiRewritePrompt`, following a rename) via `saveAiConfig`; Revert reloads.
@@ -277,17 +279,25 @@ export default function AIPersonasView() {
                     <span className="truncate">Persona &ldquo;{selected.name || 'unnamed'}&rdquo;</span>
                   </div>
                   <div className="flex-1 min-h-0 flex flex-col pl-4 pr-6 py-3 border-t border-slate-700">
-                    <label htmlFor="ai-personas-prompt" className="text-sm text-slate-400 mb-1">
+                    <div className="text-sm text-slate-400 mb-1">
                       Persona Instructions
-                    </label>
-                    <textarea
-                      id="ai-personas-prompt"
-                      value={selected.prompt}
-                      onChange={(e) => updatePrompt(selected.id, e.target.value)}
-                      placeholder={DEFAULT_AI_REWRITE_PERSONA}
-                      className="flex-1 min-h-0 w-full bg-slate-700 border border-slate-600 text-slate-200 rounded px-3 py-2 outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 resize-none text-sm font-mono placeholder:text-slate-500"
-                      data-testid="ai-personas-prompt-textarea"
-                    />
+                    </div>
+                    <div className="flex-1 min-h-0 flex flex-col border border-slate-600 rounded overflow-hidden focus-within:ring-2 focus-within:ring-blue-500 focus-within:border-blue-500 [--cm-content-min-height:100%]">
+                      {/* Keyed by persona, so each one gets its own editor: undo can't bring back
+                          another persona's text, and text still in the old editor's onChange
+                          debounce is delivered to the persona it was typed for. */}
+                      <CodeMirrorEditor
+                        key={selected.id}
+                        value={selected.prompt}
+                        onChange={(prompt) => updatePrompt(selected.id, prompt)}
+                        placeholder={DEFAULT_AI_REWRITE_PERSONA}
+                        language="markdown"
+                        fillHeight
+                        openGlobalSearch={false}
+                        ariaLabel="Persona Instructions"
+                        testId="ai-personas-prompt-editor"
+                      />
+                    </div>
                     <p className="text-xs text-slate-500 mt-2">
                       These instructions are added to the system prompt for AI Chat and AI Rewrite whenever this persona is active.
                     </p>

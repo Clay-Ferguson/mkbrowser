@@ -126,10 +126,10 @@ On the left are the personas we've already defined, and on the right are the ins
     await expect(personaRows.filter({ hasText: PERSONA_NAME })).toBeVisible({ timeout: 5000 });
 
     // ── 7. Write the instructions ─────────────────────────────────────
-    const promptTextarea = mainWindow.getByTestId('ai-personas-prompt-textarea');
-    await insertText(mainWindow, PERSONA_INSTRUCTIONS, true, promptTextarea);
-    await expect(promptTextarea).toHaveValue(PERSONA_INSTRUCTIONS);
-    await takeScreenshot(mainWindow, promptTextarea, screenshotDir, step++, 'instructions-entered');
+    const promptEditor = mainWindow.getByTestId('ai-personas-prompt-editor');
+    await insertText(mainWindow, PERSONA_INSTRUCTIONS, true, promptEditor);
+    await expect(promptEditor).toHaveText(PERSONA_INSTRUCTIONS);
+    await takeScreenshot(mainWindow, promptEditor, screenshotDir, step++, 'instructions-entered');
     writeNarration(
       screenshotDir,
       step++,

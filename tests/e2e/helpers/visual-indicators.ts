@@ -53,7 +53,8 @@ export async function showHighlightOverlay(
     // find the CodeMirror editor container or fall back to the focused element.
     let target = el as HTMLElement | null;
     if (!target) {
-      const cmEditor = document.querySelector('.cm-editor');
+      // Active view first: visited views stay mounted while hidden, and may hold an editor too.
+      const cmEditor = document.querySelector('[data-active-view] .cm-editor') ?? document.querySelector('.cm-editor');
       if (cmEditor) {
         // Prefer the rounded container div wrapping the editor
         target = (cmEditor.parentElement?.closest('.rounded') ?? cmEditor) as HTMLElement;

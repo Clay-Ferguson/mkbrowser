@@ -34,7 +34,9 @@ export function createFontSizeTheme(fontSize: FontSize) {
       overflow: 'auto',
     },
     '.cm-content, .cm-gutter': {
-      minHeight: '75px',
+      // A host showing the editor as a fixed-height field sets this to 100%, so clicking the
+      // blank area below short text still lands on the content and focuses the editor.
+      minHeight: 'var(--cm-content-min-height, 75px)',
     },
     '.cm-content': {
       caretColor: 'white',

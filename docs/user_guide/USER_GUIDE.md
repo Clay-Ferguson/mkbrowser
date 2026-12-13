@@ -2102,7 +2102,7 @@ Personas are defined on the **AI Personas** tab. To open it, go to **AI Settings
 The tab is laid out like the [AI Models tab](#configuring-ai-models): your personas, by name, on the left, and the selected persona's **Persona Instructions** on the right.
 
 - **＋** (next to the **AI Personas** heading) adds a persona and puts its name in edit mode — type a name (e.g. `Academic`, `Casual`, `Concise`) and press Enter. Then type its instructions in the **Persona Instructions** box.
-- Click a persona to see and edit its instructions.
+- Click a persona to see and edit its instructions. The **Persona Instructions** box is the same editor used for Markdown files, so instructions can include Markdown and get the same syntax highlighting, spell checking, and right-click menu.
 - Hover a persona to show **✎** (rename) and **✕** (delete, after a confirmation).
 - The active persona is marked **Active**.
 

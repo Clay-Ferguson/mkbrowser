@@ -153,8 +153,8 @@ test.describe('AI Rewrite Persona Demo', () => {
     // ── 7. Show the Hemingway persona's instructions ──────────────────
     await demoClick(hemingwayRow);
     await expect(hemingwayRow).toHaveAttribute('aria-pressed', 'true');
-    const personaPrompt = personasView.getByTestId('ai-personas-prompt-textarea');
-    await expect(personaPrompt).toHaveValue(/Ernest Hemingway/, { timeout: 5000 });
+    const personaPrompt = personasView.getByTestId('ai-personas-prompt-editor');
+    await expect(personaPrompt).toContainText(/Ernest Hemingway/, { timeout: 5000 });
     await mainWindow.waitForTimeout(300);
 
     await takeScreenshot(mainWindow, personaPrompt, screenshotDir, step++, 'hemingway-persona-instructions');
@@ -289,7 +289,8 @@ test.describe('AI Rewrite Persona Demo', () => {
     await mainWindow.waitForTimeout(1000);
 
     // ── 12. Type our rough draft into the editor ───────────────────────
-    const cmEditor = mainWindow.locator('.cm-editor').first();
+    // Scoped to the active view: the AI Personas tab stays mounted (hidden) with its own editor.
+    const cmEditor = mainWindow.locator('[data-active-view] .cm-editor').first();
     await expect(cmEditor).toBeVisible({ timeout: 10000 });
     await takeScreenshot(mainWindow, null, screenshotDir, step++, 'editor-open');
     writeNarration(

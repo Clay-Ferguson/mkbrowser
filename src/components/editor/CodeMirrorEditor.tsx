@@ -303,6 +303,16 @@ interface CodeMirrorEditorProps {
   onReviewComplete?: (finalText: string) => void;
   /** Called when the user cancels the review; the editor restores the pre-review document. */
   onReviewCancel?: () => void;
+  /**
+   * Whether the editor opens its search panel, pre-set to the global search highlight, when one
+   * is active at mount. Defaults to true; turn it off for an editor whose text isn't a file's
+   * content (e.g. persona instructions), which a file search has nothing to do with.
+   */
+  openGlobalSearch?: boolean;
+  /** Accessible name for the editable area, for a host that shows the editor as a form field. */
+  ariaLabel?: string;
+  /** Put on the editable element (`.cm-content`), as JsCodeInput does. */
+  testId?: string;
 }
 
 export interface CodeMirrorEditorHandle {
@@ -388,7 +398,7 @@ function applyGoToLine(view: EditorView, goToLine: number): boolean {
  */
 function applyPostMountFocus(
   view: EditorView,
-  cfg: { goToLine?: number; showPropsInEditor: boolean; autoFocus: boolean },
+  cfg: { goToLine?: number; showPropsInEditor: boolean; autoFocus: boolean; openGlobalSearch: boolean },
   onGoToLineComplete: (() => void) | undefined,
 ): void {
   // If goToLine is specified, scroll to that line and position cursor
@@ -406,7 +416,7 @@ function applyPostMountFocus(
   }
 
   // If there's a global search term active, open the search panel pre-populated
-  const highlightText = getGlobalHighlightText();
+  const highlightText = cfg.openGlobalSearch ? getGlobalHighlightText() : null;
   if (highlightText) {
     openSearchPanel(view);
     view.dispatch({
@@ -431,7 +441,7 @@ function applyPostMountFocus(
  *
  * See: (USER_GUIDE.md#editing-files)
  */
-function CodeMirrorEditor({ ref, value, onChange, placeholder, language = 'text', autoFocus = false, goToLine, onGoToLineComplete, goToPosition, onGoToPositionComplete, onEscape, onForceCancel, onSave, onSaveKeepEditing, onSelectionChange, showPropsInEditor = true, readOnly = false, filePath, fillHeight = false, showTopBorder = false, onViewModeClick, reviewText = null, onReviewComplete, onReviewCancel }: CodeMirrorEditorProps) {
+function CodeMirrorEditor({ ref, value, onChange, placeholder, language = 'text', autoFocus = false, goToLine, onGoToLineComplete, goToPosition, onGoToPositionComplete, onEscape, onForceCancel, onSave, onSaveKeepEditing, onSelectionChange, showPropsInEditor = true, readOnly = false, filePath, fillHeight = false, showTopBorder = false, onViewModeClick, reviewText = null, onReviewComplete, onReviewCancel, openGlobalSearch = true, ariaLabel, testId }: CodeMirrorEditorProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const editorRef = useRef<HTMLDivElement>(null);
   const viewRef = useRef<EditorView | null>(null);
@@ -481,6 +491,9 @@ function CodeMirrorEditor({ ref, value, onChange, placeholder, language = 'text'
     showPropsInEditor,
     fontSize,
     wordWrap,
+    openGlobalSearch,
+    ariaLabel,
+    testId,
   });
 
   // Effect events: the keymap, DOM handlers and update listener inside the once-created
@@ -783,6 +796,12 @@ function CodeMirrorEditor({ ref, value, onChange, placeholder, language = 'text'
 
     if (cfg.placeholder) {
       extensions.push(placeholderExt(cfg.placeholder));
+    }
+    if (cfg.ariaLabel) {
+      extensions.push(EditorView.contentAttributes.of({ 'aria-label': cfg.ariaLabel }));
+    }
+    if (cfg.testId) {
+      extensions.push(EditorView.contentAttributes.of({ 'data-testid': cfg.testId }));
     }
 
     if (cfg.language === 'markdown') {
