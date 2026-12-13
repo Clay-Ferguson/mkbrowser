@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect } from './fixtures/electronApp';
-import { takeScreenshot, writeNarration, demoClick, insertText, logScreenshotSummary, cleanupScreenshots, cleanupTestDataFiles, resetSettings, activeView } from './helpers/mediaUtils';
+import { takeScreenshot, writeNarration, demoClick, insertText, logScreenshotSummary, cleanupScreenshots, cleanupTestDataFiles, resetSettings, activeView, ACTION_BAR_FADE_MS } from './helpers/mediaUtils';
 
 /**
  * E2E Demo Test — AI Chat Feature
@@ -208,7 +208,11 @@ test.describe('AI Chat Demo', () => {
       We will click one of the "Show in Browse View" icons to jump into the underlying folders.`
     );
 
-    const showInBrowserButton = activeView(mainWindow).getByTestId('show-in-browser-button').last();
+    // The button is part of the hover-revealed action bar, so hover and wait out the fade first.
+    const actionBar = activeView(mainWindow).getByTestId('entry-action-bar').last();
+    const showInBrowserButton = actionBar.getByTestId('show-in-browser-button');
+    await actionBar.hover();
+    await mainWindow.waitForTimeout(ACTION_BAR_FADE_MS);
     await expect(showInBrowserButton).toBeVisible({ timeout: 5000 });
     await takeScreenshot(mainWindow, showInBrowserButton, screenshotDir, step++, 'highlight-show-in-browser');
     writeNarration(

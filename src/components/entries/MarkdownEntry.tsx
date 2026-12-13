@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { clsx } from 'clsx';
-import { DocumentTextIcon, ArrowLeftEndOnRectangleIcon, TagIcon as TagIconOutline, AdjustmentsHorizontalIcon as PropsIconOutline, PaperClipIcon } from '@heroicons/react/24/outline';
+import { DocumentTextIcon, TagIcon as TagIconOutline, AdjustmentsHorizontalIcon as PropsIconOutline, PaperClipIcon } from '@heroicons/react/24/outline';
 import { TagIcon as TagIconSolid, AdjustmentsHorizontalIcon as PropsIconSolid } from '@heroicons/react/24/solid';
 import { api, ipcErrorMessage } from '../../renderer/api';
 import { saveAiConfig, saveSettings } from '../../renderer/config';
@@ -56,7 +56,7 @@ import {
   type BaseEntryProps,
   type AttachMenuProps,
 } from './common';
-import { BUTTON_CLASS_BLUE, BUTTON_CLASS_SM_PURPLE, BUTTON_CLASS_ICON_SOLID_BLUE, MARKDOWN_CONTENT_AREA, MARKDOWN_EDIT_AREA, MARKDOWN_EDIT_HEADER, ENTRY_CONTENT_BG_APP, ENTRY_LOADING, ENTRY_EDITOR_ICON_BTN, ENTRY_EDITOR_ICON_BTN_ACTIVE } from '../../renderer/styles';
+import { BUTTON_CLASS_SM_PURPLE, BUTTON_CLASS_ICON_SOLID_BLUE, MARKDOWN_CONTENT_AREA, MARKDOWN_EDIT_AREA, MARKDOWN_EDIT_HEADER, ENTRY_CONTENT_BG_APP, ENTRY_LOADING, ENTRY_EDITOR_ICON_BTN, ENTRY_EDITOR_ICON_BTN_ACTIVE } from '../../renderer/styles';
 
 
 interface MarkdownEntryProps extends BaseEntryProps, AttachMenuProps {
@@ -325,6 +325,13 @@ function MarkdownEntry(props: MarkdownEntryProps) {
     void replyToAiAndNavigate(entry.path, view).finally(() => setIsReplyLoading(false));
   };
 
+  // "Show in Browse View" (AI Chat tab only): jumps to this turn's file in its folder.
+  // See: (ai_chat.md#what-the-view-shows)
+  const handleShowInBrowseView = () => {
+    setHighlightItem(entry.path);
+    navigateToBrowserPath(getParentPath(entry.path), entry.path);
+  };
+
   // Saves the file and sends it to the AI, ending the edit session only once the
   // answer is ready (together with the navigation to the response folder).
   //
@@ -418,6 +425,7 @@ function MarkdownEntry(props: MarkdownEntryProps) {
         onMoveToBottom={onMoveToBottom}
         className="-mr-1.5"
         isAttachment={isAttachment}
+        onShowInBrowseView={view === 'thread' ? handleShowInBrowseView : undefined}
         {...bindAttachMenu(entry.path, props)}
       />
       {hasCutItems && onPasteAsAttachment && !entry.hasAttachFolder && (
@@ -429,21 +437,6 @@ function MarkdownEntry(props: MarkdownEntryProps) {
           aria-label="Paste cut items as attachments to this file"
         >
           <PaperClipIcon className="w-4 h-4 text-white" />
-        </button>
-      )}
-      {view === 'thread' && (
-        <button
-          type="button"
-          onClick={() => {
-            const folderPath = getParentPath(entry.path);
-            setHighlightItem(entry.path);
-            navigateToBrowserPath(folderPath, entry.path);
-          }}
-          className={BUTTON_CLASS_BLUE}
-          title="Show in Browse View"
-          data-testid="show-in-browser-button"
-        >
-          <ArrowLeftEndOnRectangleIcon className="w-5 h-5" />
         </button>
       )}
       {isAiFile && (
