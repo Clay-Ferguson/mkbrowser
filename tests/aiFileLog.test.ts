@@ -184,6 +184,27 @@ describe('AiFileLogHandler', () => {
     expect(fs.readFileSync(path.join(LOG_DIR, errFile), 'utf-8')).toContain('rate limited');
   });
 
+  it('writes a human-readable duration line in response and error files', async () => {
+    const start = Date.now();
+    const spy = vi.spyOn(Date, 'now').mockReturnValue(start);
+    try {
+      const handler = new AiFileLogHandler();
+      handler.handleChatModelStart({}, [[new HumanMessage('a')]], 'run-ok');
+      handler.handleChatModelStart({}, [[new HumanMessage('c')]], 'run-bad');
+      spy.mockReturnValue(start + 182_400);
+      handler.handleLLMEnd(makeResult('b'), 'run-ok');
+      handler.handleLLMError(new Error('d'), 'run-bad');
+    } finally {
+      spy.mockRestore();
+    }
+
+    const files = (await settledLogs()).filter((f) => !f.endsWith('-prompt.md'));
+    expect(files).toHaveLength(2);
+    for (const file of files) {
+      expect(fs.readFileSync(path.join(LOG_DIR, file), 'utf-8')).toMatch(/^- \*\*duration:\*\* 3m 2s$/m);
+    }
+  });
+
   it('writes a human-readable time line in prompt, response and error files', async () => {
     const handler = new AiFileLogHandler();
     handler.handleChatModelStart({}, [[new HumanMessage('a')]], 'run-ok');

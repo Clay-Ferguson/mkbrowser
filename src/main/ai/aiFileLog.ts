@@ -44,7 +44,7 @@ import { BaseCallbackHandler } from '@langchain/core/callbacks/base';
 import type { BaseMessage } from '@langchain/core/messages';
 import type { LLMResult } from '@langchain/core/outputs';
 import { logger } from '../../shared/logUtil';
-import { formatDateTimeSeconds12 } from '../../shared/timeUtil';
+import { formatDateTimeSeconds12, formatDuration } from '../../shared/timeUtil';
 import { getAdditionalKwargs, getReasoningContent, getUsageMetadata } from './messageUtil';
 
 /** Set to false to stop writing AI prompt/response logs to disk. */
@@ -371,7 +371,7 @@ class AiFileLogHandler extends BaseCallbackHandler {
         renderHeader('AI response', {
           time: formatDateTimeSeconds12(Date.now()),
           runId,
-          durationMs: Date.now() - startedAt,
+          duration: formatDuration(Date.now() - startedAt),
           usage: describeUsage(output, message),
         }) +
         (generation?.text ?? '') +
@@ -392,7 +392,7 @@ class AiFileLogHandler extends BaseCallbackHandler {
         renderHeader('AI error', {
           time: formatDateTimeSeconds12(Date.now()),
           runId,
-          durationMs: Date.now() - startedAt,
+          duration: formatDuration(Date.now() - startedAt),
         }) + `${err?.message ?? String(err)}\n\n\`\`\`\n${err?.stack ?? ''}\n\`\`\``;
 
       enqueueLogWrite(() => writeLogFile(stampMs, 'error', body), 'aiFileLog error write failed');

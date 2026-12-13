@@ -17,6 +17,7 @@ import {
   formatTimestamp,
   formatDateTime12,
   formatDateTimeSeconds12,
+  formatDuration,
   toTimestamp,
   TIMESTAMP_FILENAME_RE,
   NO_TIMESTAMP,
@@ -619,6 +620,36 @@ describe('formatDateTimeSeconds12', () => {
   it('shows midnight as 12 AM and noon as 12 PM', () => {
     expect(formatDateTimeSeconds12(at(0, 0, 0))).toBe('2026-10-04 12:00:00 AM');
     expect(formatDateTimeSeconds12(at(12, 0, 0))).toBe('2026-10-04 12:00:00 PM');
+  });
+});
+
+describe('formatDuration', () => {
+  const ms = (h: number, m: number, s: number) => ((h * 60 + m) * 60 + s) * 1000;
+
+  it('formats hours, minutes and seconds', () => {
+    expect(formatDuration(ms(0, 3, 2))).toBe('3m 2s');
+    expect(formatDuration(ms(2, 15, 40))).toBe('2h 15m 40s');
+  });
+
+  it('omits zero-valued units', () => {
+    expect(formatDuration(ms(0, 0, 30))).toBe('30s');
+    expect(formatDuration(ms(0, 1, 0))).toBe('1m');
+    expect(formatDuration(ms(1, 0, 0))).toBe('1h');
+    expect(formatDuration(ms(1, 0, 5))).toBe('1h 5s');
+  });
+
+  it('keeps counting in hours past a day', () => {
+    expect(formatDuration(ms(75, 4, 9))).toBe('75h 4m 9s');
+  });
+
+  it('drops partial seconds', () => {
+    expect(formatDuration(10814)).toBe('10s');
+    expect(formatDuration(59999)).toBe('59s');
+  });
+
+  it('shows anything under a second as <1s', () => {
+    expect(formatDuration(0)).toBe('<1s');
+    expect(formatDuration(999)).toBe('<1s');
   });
 });
 

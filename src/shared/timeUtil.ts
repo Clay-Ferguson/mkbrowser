@@ -463,6 +463,27 @@ export function formatDateTimeSeconds12(ms: number): string {
   return `${formatDateYmd(ms)} ${pad(hours % 12 || 12)}:${pad(d.getMinutes())}:${pad(d.getSeconds())} ${hours < 12 ? 'AM' : 'PM'}`;
 }
 
+/**
+ * Formats an elapsed time in milliseconds as hours, minutes and seconds, e.g.
+ * "3m 2s". Zero-valued units are omitted ("30s", "1h 5s"), and hours is the
+ * largest unit, so multi-day durations just get a large hour count ("75h 4m 9s").
+ * Partial seconds are dropped; anything under one second is "<1s".
+ */
+export function formatDuration(ms: number): string {
+  const totalSeconds = Math.floor(ms / 1000);
+  if (totalSeconds < 1) return '<1s';
+
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const seconds = totalSeconds % 60;
+
+  const parts: string[] = [];
+  if (hours > 0) parts.push(`${hours}h`);
+  if (minutes > 0) parts.push(`${minutes}m`);
+  if (seconds > 0) parts.push(`${seconds}s`);
+  return parts.join(' ');
+}
+
 /** Returns the current date/time formatted as `MM/DD/YY HH:MM AM/PM`. */
 export function formatTimestamp(): string {
   return `${formatDate()} ${formatTime12(Date.now())}`;
