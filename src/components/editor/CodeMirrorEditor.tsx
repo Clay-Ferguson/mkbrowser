@@ -195,6 +195,36 @@ const cursorOverrideTheme = EditorView.theme({
   },
 });
 
+/**
+ * Builds one per-chunk accept/reject button for the AI-review diff. CodeMirror floats these over
+ * the chunk's top-right corner, on top of the text, so they are tiny glyph-only squares (sized in
+ * `em` to fit within one editor line at any font size) rather than the library's default
+ * "Accept"/"Reject" labels. The `name` attribute is what the merge view's base theme keys the
+ * green/red fills on.
+ */
+function createChunkButton(type: 'accept' | 'reject', action: (e: MouseEvent) => void): HTMLElement {
+  const label = type === 'accept' ? 'Accept change' : 'Reject change';
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.name = type;
+  // ✔ / ✖ (the heavy variants). U+FE0E forces the plain-text glyphs: both can otherwise render
+  // as color emoji, which would ignore the button's white text color.
+  const glyph = document.createElement('span');
+  glyph.textContent = type === 'accept' ? '\u2714\uFE0E' : '\u2716\uFE0E';
+  // Flexbox centers the line box, but these glyphs sit high inside it, so nudge them down to look
+  // centered (about 2px at the default 14px font). Relative positioning moves only the glyph;
+  // padding would also shift the button's baseline, and with it the button.
+  glyph.className = 'relative top-[0.14em]';
+  button.appendChild(glyph);
+  button.title = label;
+  button.setAttribute('aria-label', label);
+  button.className = 'inline-flex items-center justify-center w-[1.3em] h-[1.3em] p-0 leading-none font-bold';
+  // mousedown, not click: matches the library's own buttons and, since the action calls
+  // preventDefault, keeps focus and selection in the editor.
+  button.onmousedown = action;
+  return button;
+}
+
 interface CodeMirrorEditorProps {
   /** Imperative handle exposing editor commands (see CodeMirrorEditorHandle). */
   ref?: Ref<CodeMirrorEditorHandle>;
@@ -919,7 +949,7 @@ function CodeMirrorEditor({ ref, value, onChange, placeholder, language = 'text'
         effects: compartments.merge.reconfigure(
           unifiedMergeView({
             original,
-            mergeControls: true,
+            mergeControls: createChunkButton,
             highlightChanges: true,
             gutter: true,
           })
