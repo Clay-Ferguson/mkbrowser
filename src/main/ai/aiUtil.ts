@@ -14,7 +14,7 @@ import { HumanMessage, AIMessage, type BaseMessage } from '@langchain/core/messa
 import { getConfig } from '../configMgr';
 import { recordUsage } from './usageTracker';
 import { getActiveModel } from './aiModel';
-import { DEFAULT_AI_REWRITE_PERSONA, AI_REWRITE_PROMPT, AI_REWRITE_SELECTION_PROMPT, AI_REWRITE_CONTEXT_NOTE } from '../../shared/ai/aiPrompts';
+import { AI_REWRITE_PROMPT, AI_REWRITE_SELECTION_PROMPT, AI_REWRITE_CONTEXT_NOTE } from '../../shared/ai/aiPrompts';
 import { preprocessPrompt, type PreprocessResult } from './promptPreprocess';
 import { ALLOW_DEEP_AGENTS, invokeDeepAgent, streamDeepAgent } from './deepAgent';
 import { readIndexYaml } from '../indexFile';
@@ -401,7 +401,7 @@ async function buildDocumentContext(
  */
 async function invokeRewrite(
   prompt: PreprocessResult,
-  persona: string,
+  persona: string | undefined,
   streamCallbacks: StreamCallbacks | null,
   signal?: AbortSignal,
   onStreamDone?: () => void,
@@ -455,9 +455,9 @@ async function runRewrite(
 ): Promise<{ content: string; usage?: AIUsageInfo } | { error: string }> {
   // Resolve the persona. It's woven into the system prompt by the invocation
   // layer (see resolveActivePersona/buildSystemPrompt), so it's no longer
-  // prefixed to the prompt text here. Fall back to the default editor persona
-  // when the user hasn't selected one.
-  const persona = resolveActivePersona() ?? DEFAULT_AI_REWRITE_PERSONA;
+  // prefixed to the prompt text here. Undefined when the user hasn't selected
+  // one, which leaves the persona section out entirely, just as in AI Chat.
+  const persona = resolveActivePersona();
 
   const { aboveContent, belowContent } = await buildDocumentContext(filePath, hasIndexFile);
 
