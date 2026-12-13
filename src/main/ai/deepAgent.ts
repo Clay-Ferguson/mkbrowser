@@ -24,7 +24,6 @@ import { createDeepAgent } from 'deepagents';
 import type { BaseMessage } from '@langchain/core/messages';
 import {
   buildHumanMessage,
-  extractUsage,
   type AIInvokeResult,
   type StreamCallbacks,
 } from './langGraph';
@@ -36,6 +35,7 @@ import { getConfig } from '../configMgr';
 import { logger } from '../../shared/logUtil';
 import { consumeScriptedAnswer } from './scriptedAnswer';
 import { getReasoningContent } from './messageUtil';
+import { UsageCollector } from './usageCollector';
 import { StreamProcessor } from '../../main/ai/streamProcessor';
 
 /** 
@@ -108,9 +108,11 @@ export async function invokeDeepAgent(
     '| images:', prompt.images.length);
 
   try {
-    const invokePromise = agent.invoke({
-      messages: [...history, humanMsg],
-    });
+    const usageCollector = new UsageCollector();
+    const invokePromise = agent.invoke(
+      { messages: [...history, humanMsg] },
+      { callbacks: [usageCollector] },
+    );
     const timeoutPromise = new Promise<never>((_, reject) => {
       setTimeout(
         () => reject(new Error(`Deep Agent request timed out after ${MODEL_TIMEOUT_MS / 1000}s.`)),
@@ -128,7 +130,7 @@ export async function invokeDeepAgent(
     let content = typeof lastMessage.content === 'string'
       ? lastMessage.content
       : JSON.stringify(lastMessage.content);
-    const usage = extractUsage(lastMessage);
+    const usage = usageCollector.usage;
 
     // Extract thinking content (same logic as invokeAI)
     let thinking = getReasoningContent(lastMessage);

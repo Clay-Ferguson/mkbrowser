@@ -121,6 +121,7 @@ export function estimateCost(model: AIModelConfig | undefined, inputTokens: numb
 
 /**
  * Record token usage from a single AI request against the model that served it.
+ * The counts are the request's totals, over however many model calls it made.
  * Loads current totals, increments, and persists back to disk.
  */
 export function recordUsage(

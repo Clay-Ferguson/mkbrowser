@@ -283,6 +283,15 @@ describe('StreamProcessor — usage metadata', () => {
     expect(processor.result.usage).toEqual({ input_tokens: 8, output_tokens: 0, total_tokens: 8 });
   });
 
+  it('sums usage over every model call in a tool loop', () => {
+    const { processor } = makeProcessor();
+    processor.handleEvent(modelEndEvent({ input_tokens: 100, output_tokens: 10, total_tokens: 110 }));
+    processor.handleEvent(toolStartEvent('mk_read_file', { filePath: '/tmp/a.md' }));
+    processor.handleEvent(modelEndEvent(undefined)); // a call reporting no usage must not reset the total
+    processor.handleEvent(modelEndEvent({ input_tokens: 250, output_tokens: 40, total_tokens: 290 }));
+    expect(processor.result.usage).toEqual({ input_tokens: 350, output_tokens: 50, total_tokens: 400 });
+  });
+
   it('ignores usage metadata without a numeric input_tokens', () => {
     const { processor } = makeProcessor();
     processor.handleEvent(modelEndEvent({ output_tokens: 5 }));

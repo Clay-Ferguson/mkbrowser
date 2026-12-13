@@ -1938,6 +1938,8 @@ It shows:
 - **Estimated Total Cost**
 - A per-model breakdown of requests, tokens, and estimated cost
 
+In [Agentic Mode](#agentic-mode), answering one question can take several calls to the model. That counts as one request, and its tokens and cost include every call.
+
 Each request's cost is computed when it is made, from the **Input $/1M** and **Output $/1M** prices of the model that served it (see [Configuring AI Models](#configuring-ai-models)). Changing a model's prices later doesn't change past costs, and usage stays listed under the name the model had at the time.
 
 Use **Reset** to clear the saved usage stats. This cannot be undone.

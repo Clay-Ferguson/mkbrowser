@@ -12,7 +12,8 @@ import { buildSystemPrompt } from '../../shared/ai/aiPrompts';
 import type { PreprocessResult } from './promptPreprocess';
 import { createChatModel, getActiveModelConfig } from './aiModel';
 import { consumeScriptedAnswer, queueScriptedAnswer, hasScriptedAnswer } from './scriptedAnswer';
-import { getReasoningContent, getUsageMetadata, hasToolCalls } from './messageUtil';
+import { getReasoningContent, hasToolCalls } from './messageUtil';
+import { UsageCollector } from './usageCollector';
 import { StreamProcessor } from '../../main/ai/streamProcessor';
 import { createDebugLog } from './aiLog';
 export { queueScriptedAnswer, hasScriptedAnswer };
@@ -62,7 +63,7 @@ export function resolveActivePersona(): string | undefined {
   return namedPrompt?.prompt;
 }
 
-/** Token usage metadata returned alongside AI responses. */
+/** Token usage returned alongside AI responses, summed over every model call the request made. */
 export interface AIUsageInfo {
   input_tokens: number;
   output_tokens: number;
@@ -75,20 +76,6 @@ export interface AIInvokeResult {
   thinking?: string;
   usage?: AIUsageInfo;
 }
-
-/**
- * Extract usage metadata from a LangChain AIMessage, if present.
- */
-export function extractUsage(message: BaseMessage): AIUsageInfo | undefined {
-  const meta = getUsageMetadata(message);
-  if (!meta) return undefined;
-  return {
-    input_tokens: meta.input_tokens,
-    output_tokens: meta.output_tokens ?? 0,
-    total_tokens: meta.total_tokens ?? (meta.input_tokens + (meta.output_tokens ?? 0)),
-  };
-}
-
 
 /** Callbacks for streaming AI responses. */
 export interface StreamCallbacks {
@@ -203,9 +190,11 @@ export async function invokeAI(prompt: PreprocessResult, history: BaseMessage[] 
   debugLog('invokeAI → invoking graph with', history.length + 1, 'messages (prompt text length:', prompt.text.length, ', images:', prompt.images.length, ')');
   debugLog('invokeAI → provider:', provider, '| model:', modelName);
   try {
-    const result = await graph.invoke({
-      messages: [new SystemMessage(buildSystemPrompt(persona)), ...history, humanMsg],
-    });
+    const usageCollector = new UsageCollector();
+    const result = await graph.invoke(
+      { messages: [new SystemMessage(buildSystemPrompt(persona)), ...history, humanMsg] },
+      { callbacks: [usageCollector] },
+    );
 
     debugLog('invokeAI → graph finished successfully');
     const lastMessage = result.messages[result.messages.length - 1];
@@ -216,7 +205,7 @@ export async function invokeAI(prompt: PreprocessResult, history: BaseMessage[] 
     let content = typeof lastMessage.content === 'string'
       ? lastMessage.content
       : JSON.stringify(lastMessage.content);
-    const usage = extractUsage(lastMessage);
+    const usage = usageCollector.usage;
 
     // Extract thinking content. Sources checked in order:
     // 1. additional_kwargs.reasoning_content (Anthropic, OpenAI o-series via LangChain)

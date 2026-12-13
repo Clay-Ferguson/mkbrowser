@@ -54,3 +54,21 @@ export function getUsageMetadata(msg: unknown): UsageMetadata | undefined {
   }
   return undefined;
 }
+
+/** Token counts summed over one or more model calls. */
+export type UsageTotals = Required<UsageMetadata>;
+
+/**
+ * Add a message's usage to a running total, returning a new total. Messages
+ * without usage leave the total as it was (undefined if nothing reported yet).
+ */
+export function addUsage(total: UsageTotals | undefined, msg: unknown): UsageTotals | undefined {
+  const meta = getUsageMetadata(msg);
+  if (!meta) return total;
+  const output = meta.output_tokens ?? 0;
+  return {
+    input_tokens: (total?.input_tokens ?? 0) + meta.input_tokens,
+    output_tokens: (total?.output_tokens ?? 0) + output,
+    total_tokens: (total?.total_tokens ?? 0) + (meta.total_tokens ?? meta.input_tokens + output),
+  };
+}

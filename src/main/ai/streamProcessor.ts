@@ -6,7 +6,7 @@
  *   - token chunks, including llama.cpp inline `<think>...</think>` tags
  *   - reasoning_content thinking tokens (Anthropic / OpenAI o-series)
  *   - tool-start status lines
- *   - usage metadata from the final chat-model message
+ *   - usage metadata, summed over every chat-model call in the stream
  *
  * This class owns that logic plus the per-stream mutable state (accumulated
  * content / thinking, usage, and the inline think-tag state machine) so the two
@@ -15,7 +15,7 @@
  * This module runs in the main process only — never import from the renderer.
  */
 import type { StreamCallbacks, AIInvokeResult, AIUsageInfo } from './langGraph';
-import { getReasoningContent, getUsageMetadata } from './messageUtil';
+import { addUsage, getReasoningContent } from './messageUtil';
 
 /** Minimal shape of a LangGraph `streamEvents()` v2 event that we read. */
 export interface StreamEventLike {
@@ -177,16 +177,10 @@ export class StreamProcessor {
     this.callbacks.onThinkingChunk(text);
   }
 
-  // ── usage metadata from the final chat-model message ────────────────────────
+  // ── usage metadata ────────────────────────────────────────────────────────
+  // Fires once per model call; a tool loop makes several, so add, don't replace.
   private handleModelEnd(output: unknown): void {
-    if (!output) return;
-    const meta = getUsageMetadata(output);
-    if (!meta) return;
-    this.usage = {
-      input_tokens: meta.input_tokens,
-      output_tokens: meta.output_tokens ?? 0,
-      total_tokens: meta.total_tokens ?? meta.input_tokens + (meta.output_tokens ?? 0),
-    };
+    this.usage = addUsage(this.usage, output);
   }
 }
 
