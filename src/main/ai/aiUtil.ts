@@ -14,7 +14,7 @@ import { HumanMessage, AIMessage, type BaseMessage } from '@langchain/core/messa
 import { getConfig } from '../configMgr';
 import { recordUsage } from './usageTracker';
 import { getActiveModel } from './aiModel';
-import { AI_REWRITE_PROMPT, AI_REWRITE_SELECTION_PROMPT, AI_REWRITE_CONTEXT_NOTE } from '../../shared/ai/aiPrompts';
+import { AI_REWRITE_PROMPT, AI_REWRITE_SELECTION_PROMPT, AI_REWRITE_CONTEXT_NOTE, buildRewriteInstruction } from '../../shared/ai/aiPrompts';
 import { preprocessPrompt, type PreprocessResult } from './promptPreprocess';
 import { ALLOW_DEEP_AGENTS, invokeDeepAgent, streamDeepAgent } from './deepAgent';
 import { readIndexYaml } from '../indexFile';
@@ -472,6 +472,9 @@ async function runRewrite(
     ? `<content>${innerContent}</content>`
     : `<content>\n${innerContent}\n</content>`;
 
+  // Explains <ai> interjections too, but only if the text being rewritten has any.
+  const instruction = buildRewriteInstruction(promptInstruction, innerContent);
+
   // Ordering matters as much as the tags here. When there is surrounding material the
   // context comes FIRST and the instructions come last, so the final thing the model
   // reads is "rewrite only <content>" rather than a wall of sibling prose — leading with
@@ -480,8 +483,8 @@ async function runRewrite(
   // short enough that the instruction can lead as before.
   const prompt: PreprocessResult = {
     text: before || after
-      ? `<context>\n${before}${contentBlock}${after}\n</context>\n\n${AI_REWRITE_CONTEXT_NOTE}\n\n${promptInstruction}`
-      : `${promptInstruction}\n\n${contentBlock}`,
+      ? `<context>\n${before}${contentBlock}${after}\n</context>\n\n${AI_REWRITE_CONTEXT_NOTE}\n\n${instruction}`
+      : `${instruction}\n\n${contentBlock}`,
     images: [],
   };
 

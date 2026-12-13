@@ -78,17 +78,15 @@ export function buildSystemPrompt(persona?: string): string {
  *     continuation collapses the example into one inline run of tags that no longer
  *     resembles what the model will actually be handed.
  *
- * Appended to the end of BOTH rewrite prompts so the convention works identically on
- * the whole-file and selection paths. Note it only reaches the model for interjections
- * inside `<content>` — one sitting outside the selection lands in `<context>`, which
- * {@link AI_REWRITE_CONTEXT_NOTE} tells the model to ignore.
+ * Sent only when the text being rewritten actually has an interjection, so the wording
+ * can state that as fact. {@link buildRewriteInstruction} makes that decision, and does it
+ * the same way for the whole-file and selection paths.
  *
  * See: (USER_GUIDE.md#ai-interjections)
  */
 export const AI_INTERJECTION_PROMPT = //
-`
-The text may contain interjections: blocks wrapped in <ai> and </ai> tags. An interjection is a \
-request the user is making of you, written in place. Do exactly what it asks.
+`The text inside <content> contains one or more interjections: blocks wrapped in <ai> and </ai> tags. \
+An interjection is a request the user is making of you, written in place. Do exactly what it asks.
 
 CARRY OUT THE REQUEST. Write what it asks for into the prose around it, drawing on your own knowledge \
 where the request calls for facts, names, examples, or detail the text does not already contain. This \
@@ -96,7 +94,7 @@ is the whole point of an interjection: it asks for something that is not there y
 sits in MUST come back materially changed. Polishing that passage without doing what the interjection \
 asked is a failed response.
 
-THEN PUT THE BLOCK BACK. Copy the <ai> block into your output word for word, tags included, in the \
+THEN PUT THE BLOCK BACK. Copy each <ai> block into your output word for word, tags included, in the \
 position it already occupies. It is the one piece of text you never rewrite, because the user keeps \
 these requests in the document to edit and re-run later. Keeping the block does not soften the rule \
 above — the surrounding prose still has to change.
@@ -116,17 +114,35 @@ since 1974.
 Describe the architectural style...
 </ai>
 
-The interjection asked you to provide architectural style in your response and so you did that by \
-mentioning Brutalism. However of course, the example above is only an illustration of the ai-tag \
-convention. Its subject matter has nothing to do with the text you are rewriting.`;
+The interjection in that example asked for the architectural style, so the response supplied it by \
+mentioning Brutalism. The example is only an illustration of the ai-tag convention. Its subject \
+matter has nothing to do with the text you are rewriting.`;
+
+/** Matches either half of an `<ai>…</ai>` pair, in any letter case. */
+const AI_TAG_REGEX = /<\/?ai>/i;
+
+/**
+ * Complete a rewrite instruction for the text it will be applied to, adding
+ * {@link AI_INTERJECTION_PROMPT} only when that text contains an `<ai>` or `</ai>` tag.
+ * Most rewrites have no interjections, and explaining them anyway just wastes tokens.
+ *
+ * @param instruction  {@link AI_REWRITE_PROMPT} or {@link AI_REWRITE_SELECTION_PROMPT}.
+ * @param content      Only the text to be rewritten (what goes in `<content>`). Tags in the
+ *                     surrounding `<context>` don't count: {@link AI_REWRITE_CONTEXT_NOTE}
+ *                     tells the model not to rewrite anything there.
+ *
+ * See: (USER_GUIDE.md#ai-interjections)
+ */
+export function buildRewriteInstruction(instruction: string, content: string): string {
+  return AI_TAG_REGEX.test(content) ? `${instruction}\n\n${AI_INTERJECTION_PROMPT}` : instruction;
+}
 
 // Instructions for a whole-file AI Rewrite. See: (USER_GUIDE.md#how-to-use-rewrite)
 export const AI_REWRITE_PROMPT = //
 `Rewrite and improve the text inside the <content> tag. \
 Fix grammar, improve clarity, and enhance readability while preserving the original meaning and general structure. \
 Return ONLY the rewritten text that replaces what was inside <content> — no preamble, no explanation, and nothing that came from outside <content>. \
-Just the improved text.
-`+AI_INTERJECTION_PROMPT;
+Just the improved text.`;
 
 
 /**
@@ -161,5 +177,4 @@ or trimming it to fit a sentence boundary. \
 Fix grammar, improve clarity, and enhance readability while preserving the original meaning and general structure. \
 Return ONLY the rewritten excerpt, which will replace the selection exactly as you return it — no preamble, no explanation, \
 no markdown code fences, no <content> or <context> tags, and nothing that came from outside <content>. \
-Just the improved text.
-`+AI_INTERJECTION_PROMPT;
+Just the improved text.`;
