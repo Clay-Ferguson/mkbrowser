@@ -2,7 +2,7 @@ import { ChatOpenAI } from "@langchain/openai";
 import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { ChatAnthropic } from "@langchain/anthropic";
 import { getConfig } from '../configMgr';
-import type { AIModelConfig } from '../../shared/shared';
+import type { AIModelConfig, AIProvider } from '../../shared/shared';
 import { createDebugLog } from "./aiLog";
 import { aiFileLogCallbacks } from "./aiFileLog";
 
@@ -11,6 +11,17 @@ const debugLog = createDebugLog('aiModel');
 /** Shown (via the thrown error) when an AI request is made before any model is defined/selected. */
 export const NO_MODEL_CONFIGURED_MESSAGE =
   'No AI model is configured. Open AI Settings → Configure Models to add one.';
+
+/**
+ * The environment variable each provider's API key is read from.
+ *
+ * See: (USER_GUIDE.md#api-keys-for-cloud-providers)
+ */
+export const AI_PROVIDER_KEY_VARS: Record<AIProvider, string> = {
+  ANTHROPIC: 'ANTHROPIC_API_KEY',
+  OPENAI: 'OPENAI_API_KEY',
+  GOOGLE: 'GOOGLE_API_KEY',
+};
 
 /** Trim and lowercase a model name for case-insensitive lookups. */
 function normalizeKey(name: string): string {
@@ -62,20 +73,20 @@ export function createChatModel() {
       // one, so fall back to a placeholder when OPENAI_API_KEY isn't set.
       return new ChatOpenAI({
         model,
-        apiKey: process.env['OPENAI_API_KEY'] || 'no-key',
+        apiKey: process.env[AI_PROVIDER_KEY_VARS.OPENAI] || 'no-key',
         configuration: { baseURL: baseUrl },
         callbacks: aiFileLogCallbacks,
       });
     }
-    warnIfApiKeyMissing('OPENAI_API_KEY');
+    warnIfApiKeyMissing(AI_PROVIDER_KEY_VARS.OPENAI);
     return new ChatOpenAI({ model, callbacks: aiFileLogCallbacks });
   }
   if (provider === 'GOOGLE') {
-    warnIfApiKeyMissing('GOOGLE_API_KEY');
+    warnIfApiKeyMissing(AI_PROVIDER_KEY_VARS.GOOGLE);
     // maxRetries: 2 to fail faster on quota/auth errors instead of silently retrying many times
     return new ChatGoogleGenerativeAI({ model, maxRetries: 2, ...(baseUrl ? { baseUrl } : {}), callbacks: aiFileLogCallbacks });
   }
-  warnIfApiKeyMissing('ANTHROPIC_API_KEY');
+  warnIfApiKeyMissing(AI_PROVIDER_KEY_VARS.ANTHROPIC);
   return new ChatAnthropic({ model, ...(baseUrl ? { anthropicApiUrl: baseUrl } : {}), callbacks: aiFileLogCallbacks });
 }
 

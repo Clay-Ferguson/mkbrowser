@@ -13,7 +13,7 @@ import { fdir } from 'fdir';
 import { HumanMessage, AIMessage, type BaseMessage } from '@langchain/core/messages';
 import { getConfig } from '../configMgr';
 import { recordUsage } from './usageTracker';
-import { getActiveModel } from './aiModel';
+import { getActiveModel, AI_PROVIDER_KEY_VARS } from './aiModel';
 import { AI_REWRITE_PROMPT, AI_REWRITE_SELECTION_PROMPT, AI_REWRITE_CONTEXT_NOTE, buildRewriteInstruction } from '../../shared/ai/aiPrompts';
 import { preprocessPrompt, type PreprocessResult } from './promptPreprocess';
 import { ALLOW_DEEP_AGENTS, invokeDeepAgent, streamDeepAgent } from './deepAgent';
@@ -25,6 +25,24 @@ import { logger } from '../../shared/logUtil';
 import { readAiHint } from './aiHint';
 
 /**
+ * Explain an authentication failure by naming the active model and the
+ * environment variable its key comes from. Naming the model matters most when
+ * the wrong one is selected (e.g. a cloud model instead of the local server).
+ *
+ * See: (USER_GUIDE.md#api-keys-for-cloud-providers)
+ */
+function authErrorMessage(): string {
+  const model = getActiveModel();
+  if (!model) return 'AI authentication failed — check the AI Model selected in AI Settings.';
+
+  const keyVar = AI_PROVIDER_KEY_VARS[model.provider];
+  const problem = process.env[keyVar]
+    ? `the API key in ${keyVar} was rejected. Correct it`
+    : `the ${keyVar} environment variable is not set. Set it`;
+  return `AI authentication failed for "${model.name}" — ${problem} and restart MkBrowser, or choose a different AI Model in AI Settings.`;
+}
+
+/**
  * Convert a raw AI API error into a short, user-friendly message.
  * Falls back to the original message if no known pattern matches.
  */
@@ -34,7 +52,7 @@ export function friendlyAIError(error: unknown): string {
   if (/429|quota|rate.?limit/i.test(raw))
     return 'AI rate limit exceeded — please wait a moment and try again.';
   if (/401|unauthorized|invalid.*key|api.?key/i.test(raw))
-    return 'AI authentication failed — check your API key in settings.';
+    return authErrorMessage();
   if (/403|forbidden|permission/i.test(raw))
     return 'AI access denied — your API key may lack the required permissions.';
   if (/404|model.*not found/i.test(raw))
