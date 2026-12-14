@@ -217,6 +217,7 @@ function MarkdownEntry(props: MarkdownEntryProps) {
 
   const {
     showStreamingDialog,
+    streamError,
     offerSaveThinking,
     handleStreamingDialogClose,
     handleCancelStream,
@@ -272,21 +273,19 @@ function MarkdownEntry(props: MarkdownEntryProps) {
     setIsAiLoading(true);
     await runWithStreamingDialog(async (defer) => {
       const result = await api.askAi(textToSend, entry.path);
-      if ('error' in result) {
-        setAiErrorMessage(result.error);
-      } else {
-        defer(() => void (async () => {
-          // First, so that the reload below also lists the THINK file.
-          await saveThinkingIfEnabled(result.outputPath, result.thinking);
-          // Before the navigation, so that its scroll to the answer is always the last
-          // one queued, whatever ending the edit does (see editingPatch).
-          if (endEdit) handleCancelEdit();
-          navigateToBrowserPath(getParentPath(entry.path), result.outputPath);
-          // The answer is in the folder already being browsed, so nothing else
-          // would reload the listing.
-          refreshDirectory();
-        })());
-      }
+      // Reported by runWithStreamingDialog.
+      if ('error' in result) throw new Error(result.error);
+      defer(() => void (async () => {
+        // First, so that the reload below also lists the THINK file.
+        await saveThinkingIfEnabled(result.outputPath, result.thinking);
+        // Before the navigation, so that its scroll to the answer is always the last
+        // one queued, whatever ending the edit does (see editingPatch).
+        if (endEdit) handleCancelEdit();
+        navigateToBrowserPath(getParentPath(entry.path), result.outputPath);
+        // The answer is in the folder already being browsed, so nothing else
+        // would reload the listing.
+        refreshDirectory();
+      })());
     }, { offerSaveThinking: true }).finally(() => setIsAiLoading(false));
   };
 
@@ -705,6 +704,7 @@ function MarkdownEntry(props: MarkdownEntryProps) {
         <StreamingDialog
           onClose={handleStreamingDialogClose}
           onCancel={handleCancelStream}
+          error={streamError}
           offerSaveThinking={offerSaveThinking}
         />
       )}

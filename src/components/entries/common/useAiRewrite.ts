@@ -85,25 +85,22 @@ export function useAiRewrite({
       const result = selection
         ? await api.rewriteContentSelection(latestContent, selection.from, selection.to, path, hasIndexFile)
         : await api.rewriteContent(latestContent, path, hasIndexFile);
-      if ('error' in result) {
-        logger.error('Rewrite failed:', result.error);
-        onError(result.error);
-      } else {
-        defer(() => {
-          // The request can take many seconds. If the user left edit mode meanwhile
-          // (Cancel / Escape / Ctrl-Q), entering review would strand `reviewing` on a
-          // closed editor and the next edit session would open straight into this
-          // stale proposal; if they kept typing, accepting it would silently drop
-          // everything typed since the request was sent.
-          const current = getItem(path);
-          if (!current?.editing) return;
-          if (current.editContent !== latestContent) {
-            onError('The document was edited while the AI rewrite was running, so the rewrite was discarded.');
-            return;
-          }
-          setItemReviewing(path, true, result.rewrittenContent);
-        });
-      }
+      // Reported by the runner.
+      if ('error' in result) throw new Error(result.error);
+      defer(() => {
+        // The request can take many seconds. If the user left edit mode meanwhile
+        // (Cancel / Escape / Ctrl-Q), entering review would strand `reviewing` on a
+        // closed editor and the next edit session would open straight into this
+        // stale proposal; if they kept typing, accepting it would silently drop
+        // everything typed since the request was sent.
+        const current = getItem(path);
+        if (!current?.editing) return;
+        if (current.editContent !== latestContent) {
+          onError('The document was edited while the AI rewrite was running, so the rewrite was discarded.');
+          return;
+        }
+        setItemReviewing(path, true, result.rewrittenContent);
+      });
     })
       .catch((err: unknown) => reportRewriteError(err, onError))
       .finally(() => setIsRewriting(false));

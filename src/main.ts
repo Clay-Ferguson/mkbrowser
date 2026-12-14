@@ -1059,11 +1059,6 @@ function setupIpcHandlers(): void {
             mainWindow.webContents.send('ai-stream-done');
           }
         },
-        (err) => {
-          if (mainWindow && !mainWindow.isDestroyed()) {
-            mainWindow.webContents.send('ai-stream-error', friendlyAIError(err));
-          }
-        },
       );
       if ('error' in result) return result;
       alertIfCorruptIndex(path.dirname(humanFilePath), result.index);
@@ -1123,22 +1118,17 @@ function setupIpcHandlers(): void {
         mainWindow.webContents.send('ai-stream-done');
       }
     };
-    const onStreamError = (err: unknown) => {
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send('ai-stream-error', friendlyAIError(err));
-      }
-    };
     const cleanup = () => { ipcMain.removeListener('ai-stream-cancel', cancelHandler); };
 
-    return { abortController, callbacks, onStreamDone, onStreamError, cleanup };
+    return { abortController, callbacks, onStreamDone, cleanup };
   };
 
   // Rewrite content via AI: takes raw text, returns improved version
   // See: (USER_GUIDE.md#how-to-use-rewrite)
   ipcMain.handle('rewrite-content', async (_event, content: string, filePath: string, hasIndexFile: boolean) => {
-    const { abortController, callbacks, onStreamDone, onStreamError, cleanup } = setupRewriteStreaming();
+    const { abortController, callbacks, onStreamDone, cleanup } = setupRewriteStreaming();
     try {
-      return await handleRewriteContent(content, filePath, hasIndexFile, callbacks, abortController.signal, onStreamDone, onStreamError);
+      return await handleRewriteContent(content, filePath, hasIndexFile, callbacks, abortController.signal, onStreamDone);
     } catch (error) {
       logger.error('Error in rewrite-content handler:', error);
       return { error: friendlyAIError(error) };
@@ -1150,9 +1140,9 @@ function setupIpcHandlers(): void {
   // Rewrite a selected region of content via AI
   // See: (USER_GUIDE.md#rewriting-a-selection)
   ipcMain.handle('rewrite-content-selection', async (_event, content: string, selectionFrom: number, selectionTo: number, filePath: string, hasIndexFile: boolean) => {
-    const { abortController, callbacks, onStreamDone, onStreamError, cleanup } = setupRewriteStreaming();
+    const { abortController, callbacks, onStreamDone, cleanup } = setupRewriteStreaming();
     try {
-      return await handleRewriteContentSection(content, selectionFrom, selectionTo, filePath, hasIndexFile, callbacks, abortController.signal, onStreamDone, onStreamError);
+      return await handleRewriteContentSection(content, selectionFrom, selectionTo, filePath, hasIndexFile, callbacks, abortController.signal, onStreamDone);
     } catch (error) {
       logger.error('Error in rewrite-content-selection handler:', error);
       return { error: friendlyAIError(error) };

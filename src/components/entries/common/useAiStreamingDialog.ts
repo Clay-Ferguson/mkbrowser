@@ -14,7 +14,8 @@ export interface StreamingRunOptions {
  * Runs an async AI operation. The operation receives a `defer` helper: pass it
  * the post-completion action (navigate / enter review) so it runs immediately
  * for scripted (non-streaming) answers, or is deferred until the user closes
- * the dialog when streaming actually occurred.
+ * the dialog when streaming actually occurred. An operation that fails must
+ * throw, so that the dialog is told and doesn't wait forever.
  */
 export type StreamingRunner = (
   operation: (defer: (action: DeferrableAction) => void) => Promise<void>,
@@ -22,13 +23,15 @@ export type StreamingRunner = (
 ) => Promise<void>;
 
 interface UseAiStreamingDialogOptions {
-  /** Surface an error message (e.g. via an AlertDialog). */
+  /** Surface an error message (e.g. via an AlertDialog) when the streaming dialog isn't open to show it. */
   onError: (message: string) => void;
 }
 
 export interface AiStreamingDialog {
   /** Whether the streaming dialog is currently shown. */
   showStreamingDialog: boolean;
+  /** Why the operation failed, for the streaming dialog to show, or null. */
+  streamError: string | null;
   /** Whether the current operation asked for {@link StreamingRunOptions.offerSaveThinking}. */
   offerSaveThinking: boolean;
   /** Close handler: hides the dialog and runs any deferred action. */
@@ -43,16 +46,18 @@ export interface AiStreamingDialog {
  * Owns the AI streaming-dialog lifecycle: it subscribes to the stream
  * start/chunk events, shows the dialog as soon as the backend commits to the
  * real streaming path, always tears the subscriptions back down (even on
- * throw), surfaces errors via `onError`, and defers a post-completion action
+ * throw), shows errors in the dialog (or via `onError` when it isn't open), and defers a post-completion action
  * until the dialog is closed when streaming occurred.
  *
  * Extracted from the near-identical Ask-AI and AI-Rewrite blocks that each
  * hand-rolled this subscription + deferred-navigation dance.
  *
  * See: (ai_chat.md#asking-the-ai)
+ * See: (ai_chat.md#when-a-request-fails)
  */
 export function useAiStreamingDialog({ onError }: UseAiStreamingDialogOptions): AiStreamingDialog {
   const [showStreamingDialog, setShowStreamingDialog] = useState(false);
+  const [streamError, setStreamError] = useState<string | null>(null);
   const [offerSaveThinking, setOfferSaveThinking] = useState(false);
   const showStreamingDialogRef = useRef(false);
   const pendingNavigationRef = useRef<DeferrableAction | null>(null);
@@ -72,6 +77,7 @@ export function useAiStreamingDialog({ onError }: UseAiStreamingDialogOptions): 
 
   const runWithStreamingDialog: StreamingRunner = async (operation, options) => {
     setOfferSaveThinking(options?.offerSaveThinking ?? false);
+    setStreamError(null);
     // Show the streaming dialog as soon as the backend commits to the real
     // streaming path (ai-stream-start), so it appears instantly in its
     // "pending" state during the (potentially long) model warm-up — well
@@ -110,7 +116,12 @@ export function useAiStreamingDialog({ onError }: UseAiStreamingDialogOptions): 
     await operation(defer)
       .catch((err: unknown) => {
         logger.error('AI streaming operation failed:', err);
-        onError(err instanceof Error ? err.message : 'Unknown error');
+        const message = err instanceof Error ? err.message : 'Unknown error';
+        if (showStreamingDialogRef.current) {
+          setStreamError(message);
+        } else {
+          onError(message);
+        }
       })
       .finally(() => {
         // Always clean up so the subscriptions never leak on throw. These are
@@ -124,6 +135,7 @@ export function useAiStreamingDialog({ onError }: UseAiStreamingDialogOptions): 
 
   return {
     showStreamingDialog,
+    streamError,
     offerSaveThinking,
     handleStreamingDialogClose,
     handleCancelStream,

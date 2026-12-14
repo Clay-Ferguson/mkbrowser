@@ -23,6 +23,17 @@ export const AI_PROVIDER_KEY_VARS: Record<AIProvider, string> = {
   GOOGLE: 'GOOGLE_API_KEY',
 };
 
+/**
+ * How many times a failed request is retried before the error reaches the user.
+ * LangChain's default of 6 backs off for one to two minutes, and it retries every
+ * 5xx and connection failure, including permanent ones: llama.cpp answers 500 when
+ * sent an image without an mmproj loaded. Nothing reports the retries, so for all
+ * that time the streaming dialog just looks hung.
+ *
+ * See: (ai_chat.md#when-a-request-fails)
+ */
+const MAX_RETRIES = 2;
+
 /** Trim and lowercase a model name for case-insensitive lookups. */
 function normalizeKey(name: string): string {
   return name.trim().toLowerCase();
@@ -75,19 +86,19 @@ export function createChatModel() {
         model,
         apiKey: process.env[AI_PROVIDER_KEY_VARS.OPENAI] || 'no-key',
         configuration: { baseURL: baseUrl },
+        maxRetries: MAX_RETRIES,
         callbacks: aiFileLogCallbacks,
       });
     }
     warnIfApiKeyMissing(AI_PROVIDER_KEY_VARS.OPENAI);
-    return new ChatOpenAI({ model, callbacks: aiFileLogCallbacks });
+    return new ChatOpenAI({ model, maxRetries: MAX_RETRIES, callbacks: aiFileLogCallbacks });
   }
   if (provider === 'GOOGLE') {
     warnIfApiKeyMissing(AI_PROVIDER_KEY_VARS.GOOGLE);
-    // maxRetries: 2 to fail faster on quota/auth errors instead of silently retrying many times
-    return new ChatGoogleGenerativeAI({ model, maxRetries: 2, ...(baseUrl ? { baseUrl } : {}), callbacks: aiFileLogCallbacks });
+    return new ChatGoogleGenerativeAI({ model, maxRetries: MAX_RETRIES, ...(baseUrl ? { baseUrl } : {}), callbacks: aiFileLogCallbacks });
   }
   warnIfApiKeyMissing(AI_PROVIDER_KEY_VARS.ANTHROPIC);
-  return new ChatAnthropic({ model, ...(baseUrl ? { anthropicApiUrl: baseUrl } : {}), callbacks: aiFileLogCallbacks });
+  return new ChatAnthropic({ model, maxRetries: MAX_RETRIES, ...(baseUrl ? { anthropicApiUrl: baseUrl } : {}), callbacks: aiFileLogCallbacks });
 }
 
 /**

@@ -61,3 +61,32 @@ describe('friendlyAIError authentication failures', () => {
     );
   });
 });
+
+describe('friendlyAIError server errors', () => {
+  const llamaMessage = 'image input is not supported - hint: if this is unexpected, you may need to provide the mmproj';
+
+  it('shows the explanation from an OpenAI-style response body', () => {
+    const error = Object.assign(new Error(`500 ${llamaMessage}`), { status: 500, error: { code: 500, message: llamaMessage } });
+    expect(friendlyAIError(error)).toBe(`The AI service reported an error: ${llamaMessage}`);
+  });
+
+  it('shows the explanation from an Anthropic-style response body', () => {
+    const body = { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } };
+    const error = Object.assign(new Error(`529 ${JSON.stringify(body)}`), { status: 529, error: body });
+    expect(friendlyAIError(error)).toBe('The AI service reported an error: Overloaded');
+  });
+
+  it('falls back to the message when there is no response body', () => {
+    expect(friendlyAIError(new Error('503 Service Unavailable'))).toBe('The AI service reported an error: 503 Service Unavailable');
+  });
+});
+
+describe('friendlyAIError connection failures', () => {
+  it('names the address of a model with its own Base URL', () => {
+    const local = { ...model('Local', 'OPENAI'), baseUrl: 'http://127.0.0.1:8080/v1' };
+    mockGetConfig.mockReturnValue({ aiModel: 'Local', aiModels: [local] });
+    expect(friendlyAIError(new Error('Connection error.'))).toBe(
+      'Could not reach the AI service at http://127.0.0.1:8080/v1 — check that the server is running.',
+    );
+  });
+});

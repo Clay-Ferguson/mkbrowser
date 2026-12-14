@@ -66,6 +66,14 @@ While the response is being generated, a streaming dialog shows the tokens (plus
 
 The request goes through the `ask-ai` IPC handler in `src/main.ts`, which calls `handleAskAI()` in `src/main/ai/aiUtil.ts`.
 
+### When a request fails
+
+A failure of any kind comes back as the result of the `ask-ai` call, and `runWithStreamingDialog()` (`useAiStreamingDialog.ts`) passes it to the streaming dialog, which stops waiting and shows it below whatever had already streamed in. There is deliberately no separate "stream error" event: some requests are rejected before any streaming starts (for example, an image sent to a model not marked as vision-capable), and an event sent that early could arrive before the dialog is listening. If the dialog isn't open, the error is shown in an alert instead. AI Rewrite works the same way.
+
+`friendlyAIError()` (`src/main/ai/aiUtil.ts`) words the message. For a server error (5xx) it shows the explanation the server gave, because a local server also uses those codes for problems that waiting won't fix: llama.cpp answers 500 "image input is not supported" when it was started without the model's `mmproj` file.
+
+Failed requests are retried before the error is shown, but only `MAX_RETRIES` times (`src/main/ai/aiModel.ts`), which takes a few seconds. LangChain's default keeps the user waiting for one to two minutes with no sign that anything is wrong.
+
 ### What gets sent to the model
 
 - **The prompt** is the file's content after `preprocessPrompt()` (`src/main/ai/promptPreprocess.ts`) has expanded any `#file:<pattern>` directives. Each directive must be on its own line and is matched (with `*` wildcards) against the files in the same folder. Text files are appended to the prompt in an `<attached_files>` block, and image files are attached as images (which requires a vision-capable model — the request is rejected up front otherwise). The conversation's own files and `.INDEX.yaml` never match, because `#file:*` would otherwise send every earlier turn a second time.

@@ -14,6 +14,9 @@ interface StreamingDialogProps {
   /** Abort the in-flight AI stream on the backend (cancelAiStream). Does NOT
    *  close the dialog by itself; handleStop pairs it with onClose. */
   onCancel: () => void;
+  /** Why the request failed, or null. Comes from the request's own result rather
+   *  than a stream event, so that no failure can leave the dialog waiting. */
+  error: string | null;
   /** Show the "Save Chain-of-Thought" checkbox. Off for AI Rewrite, which has
    *  no conversation to save the reasoning in. */
   offerSaveThinking: boolean;
@@ -21,8 +24,8 @@ interface StreamingDialogProps {
 
 /**
  * Live view of an in-flight AI request. On mount it subscribes to the AI stream
- * IPC events (content, thinking, tool-use, done, error) and renders the response
- * as it arrives, walking through pending → streaming → done/error/cancelled
+ * IPC events (content, thinking, tool-use, done) and renders the response
+ * as it arrives, walking through pending → streaming → done/error
  * states that drive the title and footer button. While running, the footer shows
  * a "Stop" button (and ✕/Esc) that aborts the backend stream via onCancel before
  * closing; once finished those just close via onClose. For AI Chat the footer also
@@ -31,16 +34,17 @@ interface StreamingDialogProps {
  * why output is written to the DOM directly instead of through React state.
  *
  * See: (ai_chat.md#asking-the-ai)
+ * See: (ai_chat.md#when-a-request-fails)
  * See: (ai_chat.md#saving-the-reasoning)
  * See: (USER_GUIDE.md#ai-chat)
  * See: (USER_GUIDE.md#saving-the-chain-of-thought)
  */
-function StreamingDialog({ onClose, onCancel, offerSaveThinking }: StreamingDialogProps) {
+function StreamingDialog({ onClose, onCancel, error, offerSaveThinking }: StreamingDialogProps) {
   const saveChainOfThought = useAS(s => s.aiConfig.saveChainOfThought);
   const outputRef = useRef<HTMLPreElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [status, setStatus] = useState<'pending' | 'streaming' | 'done' | 'error' | 'cancelled'>('pending');
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [streamStatus, setStreamStatus] = useState<'pending' | 'streaming' | 'done'>('pending');
+  const status = error === null ? streamStatus : 'error';
   const inThinkingRef = useRef(false);
 
   // Append streamed text by mutating the DOM directly rather than accumulating
@@ -80,7 +84,7 @@ function StreamingDialog({ onClose, onCancel, offerSaveThinking }: StreamingDial
     const cleanups: (() => void)[] = [];
 
     cleanups.push(api.onAiStreamChunk((text) => {
-      setStatus((s) => s === 'pending' ? 'streaming' : s);
+      setStreamStatus((s) => s === 'pending' ? 'streaming' : s);
       if (inThinkingRef.current) {
         // Transition from thinking to content — add a visible gap
         inThinkingRef.current = false;
@@ -95,7 +99,7 @@ function StreamingDialog({ onClose, onCancel, offerSaveThinking }: StreamingDial
     }));
 
     cleanups.push(api.onAiStreamThinking((text) => {
-      setStatus((s) => s === 'pending' ? 'streaming' : s);
+      setStreamStatus((s) => s === 'pending' ? 'streaming' : s);
       if (!inThinkingRef.current) {
         // Add thinking header on first thinking chunk
         appendText('[Thinking]\n', 'text-slate-300 font-semibold');
@@ -110,12 +114,7 @@ function StreamingDialog({ onClose, onCancel, offerSaveThinking }: StreamingDial
     }));
 
     cleanups.push(api.onAiStreamDone(() => {
-      setStatus('done');
-    }));
-
-    cleanups.push(api.onAiStreamError((message) => {
-      setStatus('error');
-      setErrorMessage(message);
+      setStreamStatus('done');
     }));
 
     // Returns the useEffect cleanup (an unsubscribe): invokes each collected AI-stream unsubscribe fn to remove its IPC listener on unmount.
@@ -135,7 +134,7 @@ function StreamingDialog({ onClose, onCancel, offerSaveThinking }: StreamingDial
 
   // The header ✕ and Esc dismiss the dialog: once the response is finished they
   // simply close it; while it's still running they stop the stream first.
-  const isFinished = status === 'done' || status === 'error' || status === 'cancelled';
+  const isFinished = status === 'done' || status === 'error';
   const handleDismiss = isFinished ? onClose : handleStop;
 
   return (
@@ -143,8 +142,7 @@ function StreamingDialog({ onClose, onCancel, offerSaveThinking }: StreamingDial
       title={
         status === 'pending' ? 'Consulting the AI...' :
         status === 'streaming' ? 'Streaming AI Response...' :
-        status === 'done' ? 'AI Answer' :
-        status === 'error' ? 'Error' : 'Stopping...'
+        status === 'done' ? 'AI Answer' : 'Error'
       }
       onClose={handleDismiss}
       className="flex flex-col w-[80vw] h-[75vh] max-w-[900px] max-h-[85vh]"
@@ -166,8 +164,8 @@ function StreamingDialog({ onClose, onCancel, offerSaveThinking }: StreamingDial
                aria-atomic="false"
                className="text-slate-200 text-sm font-mono whitespace-pre-wrap break-words leading-relaxed">
           </pre>
-          {errorMessage && (
-            <p className="text-red-400 font-semibold mt-2">Error: {errorMessage}</p>
+          {error !== null && (
+            <p role="alert" data-testid="streaming-dialog-error" className="text-red-400 font-semibold mt-2">Error: {error}</p>
           )}
         </div>
 

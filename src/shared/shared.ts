@@ -1040,7 +1040,6 @@ export interface ElectronAPI {
   onAiStreamThinking: (callback: (text: string) => void) => () => void;
   onAiStreamTool: (callback: (toolName: string, summary: string) => void) => () => void;
   onAiStreamDone: (callback: () => void) => () => void;
-  onAiStreamError: (callback: (message: string) => void) => () => void;
   cancelAiStream: () => void;
 
   // Calendar file-change and delete events

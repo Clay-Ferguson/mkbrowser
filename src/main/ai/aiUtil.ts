@@ -42,6 +42,27 @@ function authErrorMessage(): string {
 }
 
 /**
+ * The explanation the AI service itself gave for an error, for showing to the user.
+ * The OpenAI and Anthropic SDKs put the parsed response body on `error.error`
+ * (Anthropic's has one more level of `error` inside); anything else falls back to
+ * the message, without the long prefix some SDKs add.
+ */
+function errorDetail(error: unknown, raw: string): string {
+  const body = (error as { error?: { message?: unknown; error?: { message?: unknown } } } | null | undefined)?.error;
+  const reported = body?.error?.message ?? body?.message;
+  const detail = typeof reported === 'string' && reported ? reported : raw.replace(/^\[\w+ Error\]:\s*/i, '');
+  return detail.slice(0, 300);
+}
+
+/** Explain a connection failure, naming the address when the active model has its own Base URL. */
+function connectionErrorMessage(): string {
+  const baseUrl = getActiveModel()?.baseUrl;
+  return baseUrl
+    ? `Could not reach the AI service at ${baseUrl} — check that the server is running.`
+    : 'Could not reach the AI service — check your network connection.';
+}
+
+/**
  * Convert a raw AI API error into a short, user-friendly message.
  * Falls back to the original message if no known pattern matches.
  */
@@ -57,15 +78,13 @@ export function friendlyAIError(error: unknown): string {
   if (/404|model.*not found/i.test(raw))
     return 'AI model not found — check the model name in settings.';
   if (/5\d{2}|server.?error|internal.?error/i.test(raw))
-    return 'AI service is temporarily unavailable — please try again later.';
+    return `The AI service reported an error: ${errorDetail(error, raw)}`;
   if (/timeout|timed?.?out|ETIMEDOUT|ECONNABORTED/i.test(raw))
     return 'AI request timed out — please try again.';
-  if (/ENOTFOUND|ECONNREFUSED|network|fetch failed/i.test(raw))
-    return 'Could not reach the AI service — check your network connection.';
+  if (/ENOTFOUND|ECONNREFUSED|network|fetch failed|connection error/i.test(raw))
+    return connectionErrorMessage();
 
-  // Strip very long SDK error prefixes to keep the message readable
-  const short = raw.replace(/^\[\w+ Error\]:\s*/i, '').slice(0, 200);
-  return short || 'An unknown AI error occurred.';
+  return errorDetail(error, raw) || 'An unknown AI error occurred.';
 }
 
 /**
@@ -152,7 +171,6 @@ export type AskAIResult =
  * @param streamCallbacks   If non-null, use streaming; null = non-streaming invoke
  * @param signal            Optional AbortSignal for cancellation
  * @param onStreamDone      Called when streaming finishes successfully
- * @param onStreamError     Called when streaming throws (before re-throw)
  *
  * See: (ai_chat.md#asking-the-ai)
  * See: (ai_chat.md#where-the-response-goes)
@@ -164,7 +182,6 @@ export async function handleAskAI(
   streamCallbacks: StreamCallbacks | null,
   signal?: AbortSignal,
   onStreamDone?: () => void,
-  onStreamError?: (err: unknown) => void,
 ): Promise<AskAIResult> {
   logger.log("running handleAskAI()");
   const folderPath = path.dirname(humanFilePath);
@@ -204,24 +221,19 @@ export async function handleAskAI(
   if (streamCallbacks && !hasScriptedAnswer()) {
     // ── Streaming path ──
     logger.log("running streaming AI call");
-    try {
-      const result = (ALLOW_DEEP_AGENTS && config.agenticMode)
-        ? await streamDeepAgent(processedPrompt, history, streamCallbacks, signal, persona)
-        : await streamAI(processedPrompt, history, streamCallbacks, signal, persona);
-      content = result.content;
-      thinking = result.thinking;
-      usage = result.usage;
+    const result = (ALLOW_DEEP_AGENTS && config.agenticMode)
+      ? await streamDeepAgent(processedPrompt, history, streamCallbacks, signal, persona)
+      : await streamAI(processedPrompt, history, streamCallbacks, signal, persona);
+    content = result.content;
+    thinking = result.thinking;
+    usage = result.usage;
 
-      // Handle cancellation: mark partial content
-      if (signal?.aborted && content.length > 0) {
-        content += '\n\n---\n*[Response interrupted by user]*';
-      }
-
-      onStreamDone?.();
-    } catch (streamErr) {
-      onStreamError?.(streamErr);
-      throw streamErr;
+    // Handle cancellation: mark partial content
+    if (signal?.aborted && content.length > 0) {
+      content += '\n\n---\n*[Response interrupted by user]*';
     }
+
+    onStreamDone?.();
 
     if (signal?.aborted && content.length === 0) {
       return { error: 'Response cancelled by user' };
@@ -352,22 +364,16 @@ async function invokeRewrite(
   streamCallbacks: StreamCallbacks | null,
   signal?: AbortSignal,
   onStreamDone?: () => void,
-  onStreamError?: (err: unknown) => void,
 ): Promise<AIInvokeResult> {
   const config = getConfig();
   const useDeepAgent = ALLOW_DEEP_AGENTS && config.agenticMode;
 
   if (streamCallbacks && !hasScriptedAnswer()) {
-    try {
-      const result = useDeepAgent
-        ? await streamDeepAgent(prompt, [], streamCallbacks, signal, persona)
-        : await streamAI(prompt, [], streamCallbacks, signal, persona);
-      onStreamDone?.();
-      return result;
-    } catch (streamErr) {
-      onStreamError?.(streamErr);
-      throw streamErr;
-    }
+    const result = useDeepAgent
+      ? await streamDeepAgent(prompt, [], streamCallbacks, signal, persona)
+      : await streamAI(prompt, [], streamCallbacks, signal, persona);
+    onStreamDone?.();
+    return result;
   }
 
   return useDeepAgent ? await invokeDeepAgent(prompt, [], persona) : await invokeAI(prompt, [], persona);
@@ -397,7 +403,6 @@ async function runRewrite(
   streamCallbacks: StreamCallbacks | null,
   signal?: AbortSignal,
   onStreamDone?: () => void,
-  onStreamError?: (err: unknown) => void,
   localContext?: { before: string; after: string },
 ): Promise<{ content: string; usage?: AIUsageInfo } | { error: string }> {
   // Resolve the persona. It's woven into the system prompt by the invocation
@@ -435,7 +440,7 @@ async function runRewrite(
     images: [],
   };
 
-  const result = await invokeRewrite(prompt, persona, streamCallbacks, signal, onStreamDone, onStreamError);
+  const result = await invokeRewrite(prompt, persona, streamCallbacks, signal, onStreamDone);
 
   // If the user cancelled before any content streamed, surface a clean error.
   if (signal?.aborted && result.content.length === 0) {
@@ -466,7 +471,6 @@ export async function handleRewriteContent(
   streamCallbacks: StreamCallbacks | null = null,
   signal?: AbortSignal,
   onStreamDone?: () => void,
-  onStreamError?: (err: unknown) => void,
 ): Promise<{ rewrittenContent: string; usage?: AIUsageInfo } | { error: string }> {
   // Send only the body, then put the front matter back verbatim: the returned string
   // replaces the whole file, so dropping the block here would delete the file's
@@ -481,7 +485,6 @@ export async function handleRewriteContent(
     streamCallbacks,
     signal,
     onStreamDone,
-    onStreamError,
   );
   if ('error' in result) return result;
 
@@ -509,7 +512,6 @@ export async function handleRewriteContentSection(
   streamCallbacks: StreamCallbacks | null = null,
   signal?: AbortSignal,
   onStreamDone?: () => void,
-  onStreamError?: (err: unknown) => void,
 ): Promise<{ rewrittenContent: string; usage?: AIUsageInfo } | { error: string }> {
   const result = await runRewrite(
     AI_REWRITE_SELECTION_PROMPT,
@@ -519,7 +521,6 @@ export async function handleRewriteContentSection(
     streamCallbacks,
     signal,
     onStreamDone,
-    onStreamError,
     // Splicing below uses offsets into the original `content`, so stripping front matter
     // from the context shown to the model can't disturb it.
     { before: stripFrontMatter(content.slice(0, selectionFrom)), after: content.slice(selectionTo) },

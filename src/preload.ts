@@ -135,11 +135,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
     ipcRenderer.on('ai-stream-done', listener);
     return () => { ipcRenderer.removeListener('ai-stream-done', listener); };
   },
-  onAiStreamError: (callback: (message: string) => void) => {
-    const listener = (_event: Electron.IpcRendererEvent, message: string) => callback(message);
-    ipcRenderer.on('ai-stream-error', listener);
-    return () => { ipcRenderer.removeListener('ai-stream-error', listener); };
-  },
   cancelAiStream: () => ipcRenderer.send('ai-stream-cancel'),
 
   // Calendar file-change events (chokidar → renderer)
