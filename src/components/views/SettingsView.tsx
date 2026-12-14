@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import ComboBox, { type ComboBoxOption } from '../ComboBox';
 import CheckboxField from '../dialogs/common/CheckboxField';
 import { SETTINGS_CHECKBOX_CLASS } from '../../renderer/styles';
 import type { ImageSize } from '../../shared/shared';
@@ -19,51 +20,31 @@ import {
 } from '../../store';
 import { saveSettings } from '../../renderer/config';
 
-interface FontSizeOption {
-  value: FontSize;
-  label: string;
-}
-
 // Settings → Appearance: Font Size. See: (USER_GUIDE.md#appearance)
-const fontSizeOptions: FontSizeOption[] = [
+const fontSizeOptions: ComboBoxOption<FontSize>[] = [
   { value: 'small', label: 'Small' },
   { value: 'medium', label: 'Medium' },
   { value: 'large', label: 'Large' },
   { value: 'xlarge', label: 'Extra Large' },
 ];
 
-interface ContentWidthOption {
-  value: ContentWidth;
-  label: string;
-}
-
 // Settings → Appearance: Content Width. See: (USER_GUIDE.md#appearance)
-const contentWidthOptions: ContentWidthOption[] = [
+const contentWidthOptions: ComboBoxOption<ContentWidth>[] = [
   { value: 'narrow', label: 'Narrow' },
   { value: 'medium', label: 'Medium' },
   { value: 'wide', label: 'Wide' },
   { value: 'full', label: 'Full Width' },
 ];
 
-interface IndexTreeWidthOption {
-  value: IndexTreeWidth;
-  label: string;
-}
-
 // Settings → Appearance: Folder Tree width. See: (USER_GUIDE.md#appearance)
 // See: (index_tree.md#toolbar-and-width)
-const indexTreeWidthOptions: IndexTreeWidthOption[] = [
+const indexTreeWidthOptions: ComboBoxOption<IndexTreeWidth>[] = [
   { value: 'narrow', label: 'Narrow' },
   { value: 'medium', label: 'Medium' },
   { value: 'wide', label: 'Wide' },
 ];
 
-interface ImageSizeOption {
-  value: ImageSize;
-  label: string;
-}
-
-const imageSizeOptions: ImageSizeOption[] = [
+const imageSizeOptions: ComboBoxOption<ImageSize>[] = [
   { value: 'small', label: 'Small' },
   { value: 'medium', label: 'Medium' },
   { value: 'large', label: 'Large' },
@@ -233,63 +214,43 @@ function SettingsView() {
             <div className="flex flex-wrap gap-6">
               <div className="flex items-center gap-2">
                 <label className="text-slate-300 text-sm">Font Size:</label>
-                <select
+                <ComboBox
                   value={settings.fontSize}
-                  onChange={(e) => handleFontSizeChange(e.target.value as FontSize)}
-                  className="bg-slate-700 border border-slate-600 text-slate-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
-                >
-                  {fontSizeOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                  options={fontSizeOptions}
+                  onChange={handleFontSizeChange}
+                  className="w-36"
+                />
               </div>
 
               <div className="flex items-center gap-2">
                 <label className="text-slate-300 text-sm">Content Width:</label>
-                <select
+                <ComboBox
                   value={settings.contentWidth}
-                  onChange={(e) => handleContentWidthChange(e.target.value as ContentWidth)}
-                  className="bg-slate-700 border border-slate-600 text-slate-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
-                >
-                  {contentWidthOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                  options={contentWidthOptions}
+                  onChange={handleContentWidthChange}
+                  className="w-36"
+                />
               </div>
 
               <div className="flex items-center gap-2">
                 <label className="text-slate-300 text-sm">Folder Tree:</label>
-                <select
+                <ComboBox
                   value={settings.indexTreeWidth}
-                  onChange={(e) => handleIndexTreeWidthChange(e.target.value as IndexTreeWidth)}
-                  className="bg-slate-700 border border-slate-600 text-slate-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
-                >
-                  {indexTreeWidthOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                  options={indexTreeWidthOptions}
+                  onChange={handleIndexTreeWidthChange}
+                  className="w-36"
+                />
               </div>
 
               <div className="flex items-center gap-2">
                 <label className="text-slate-300 text-sm">Image Size:</label>
-                <select
+                <ComboBox
                   data-testid="settings-image-size"
                   value={settings.imageSize}
-                  onChange={(e) => handleImageSizeChange(e.target.value as ImageSize)}
-                  className="bg-slate-700 border border-slate-600 text-slate-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
-                >
-                  {imageSizeOptions.map((option) => (
-                    <option key={option.value} value={option.value}>
-                      {option.label}
-                    </option>
-                  ))}
-                </select>
+                  options={imageSizeOptions}
+                  onChange={handleImageSizeChange}
+                  className="w-36"
+                />
               </div>
 
               <CheckboxField

@@ -18,7 +18,7 @@ import {
 import { saveAiConfig, saveSettings } from '../../renderer/config';
 import { pinScrollToBottom } from '../../renderer/entryDom';
 import { runOp } from '../../renderer/runOp';
-import EditableCombobox, { type ComboboxOption } from '../EditableCombobox';
+import ComboBox from '../ComboBox';
 import MarkdownEntry from '../entries/MarkdownEntry';
 import ErrorBoundary from '../ErrorBoundary';
 import ThreadAvatar, { ThreadAvatarDefs } from '../ThreadAvatar';
@@ -257,19 +257,16 @@ function ThreadView() {
       </div>
       <div className="ml-auto text-sm text-slate-400 flex items-center gap-2">
         <span className="whitespace-nowrap">Chat with Persona:</span>
-        {/* Select-only (no onChange): personas are defined in the AI Personas tab. */}
-        <EditableCombobox
+        <ComboBox
           data-testid="thread-persona-combobox"
           value={personaName}
-          onSelect={(option: ComboboxOption) => handlePersonaSelect(option.value)}
+          onChange={handlePersonaSelect}
           options={[
             { value: DEFAULT_PERSONA_NAME, label: DEFAULT_PERSONA_NAME },
             ...[...aiRewritePrompts]
               .sort((a, b) => a.name.localeCompare(b.name))
               .map((p) => ({ value: p.name, label: p.name })),
           ]}
-          placeholder="Select a chat persona..."
-          maxVisibleItems={10}
           className="w-64"
         />
       </div>

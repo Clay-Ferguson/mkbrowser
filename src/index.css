@@ -93,9 +93,6 @@
   --color-btn-border: #64748b;        /* outlines on chips / close   */
   --color-btn-border-hover: #cbd5e1;
   --color-btn-row-hover: #1e293b;     /* full-width list-row hover   */
-  --color-btn-input-bg: #0f172a;      /* button welded to an input   */
-  --color-btn-input-bg-hover: #1e293b;
-  --color-btn-input-border: #475569;
   --color-btn-focus: #5d9eff;         /* focus ring / focus border   */
 
   /* -- Scrim buttons floated over image content -- */
@@ -124,13 +121,102 @@
    ONE place button corner radius is defined, so the BUTTON_CLASS_* size pieces in
    `src/renderer/styles.ts` deliberately carry no `rounded-*` class of their own.
    Both rules sit in the base layer so a button with a genuinely different shape (a
-   tab's underline, a circular scrim, a caret welded to an input) can still override
+   tab's underline, a circular scrim, a square-cornered strip) can still override
    them with a utility (`whitespace-normal`, `rounded-none`, `rounded-full`, …).
    (Font is already unified: Tailwind's preflight sets `font: inherit` on buttons.) */
 @layer base {
   button {
     white-space: nowrap;
     @apply rounded;
+  }
+}
+
+/* The app's standard drop-down: components/ComboBox.tsx, the only user of these classes.
+   `appearance: base-select` keeps the native <select> behavior but lets CSS style all of it,
+   including the open list (`::picker(select)`), which the browser draws in the top layer.
+   In the components layer so a width utility (`w-64`, `flex-1`) passed by a caller wins. */
+@layer components {
+  .combo-box {
+    --combo-pad-x: 0.75rem;
+    --combo-pad-y: 0.5rem;
+    --combo-caret-width: 2.0625rem;
+    appearance: base-select;
+    position: relative;
+    display: inline-block;
+    min-width: 0;
+    min-height: 0;
+    padding: var(--combo-pad-y) calc(var(--combo-caret-width) + var(--combo-pad-x)) var(--combo-pad-y) var(--combo-pad-x);
+    border: 1px solid var(--color-slate-600);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-slate-900);
+    color: var(--color-slate-200);
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    white-space: nowrap;
+    /* Cuts off a label too long for the box (with the opaque caret below covering its end).
+       `overflow: hidden` has no effect on a base-select <select>. */
+    contain: paint;
+    cursor: pointer;
+  }
+
+  .combo-box-compact {
+    --combo-pad-x: 0.5rem;
+    --combo-pad-y: 0.25rem;
+  }
+
+  .combo-box:focus,
+  .combo-box:open {
+    outline: none;
+    border-color: var(--color-blue-500);
+  }
+
+  /* The caret (slate-400) and the line separating it from the label. */
+  .combo-box::picker-icon {
+    content: '';
+    position: absolute;
+    inset: 0 0 0 auto;
+    width: var(--combo-caret-width);
+    border-left: 1px solid var(--color-slate-600);
+    background: var(--color-slate-900) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M19 9l-7 7-7-7'/%3E%3C/svg%3E") center / 1rem no-repeat;
+  }
+
+  .combo-box:open::picker-icon {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 15l7-7 7 7'/%3E%3C/svg%3E");
+  }
+
+  .combo-box::picker(select) {
+    appearance: base-select;
+    max-height: 18rem;
+    /* The ::-webkit-scrollbar rules below don't reach into the picker. */
+    scrollbar-color: #444c56 rgb(41, 52, 68);
+    margin-block: 0.25rem;
+    padding: 0;
+    border: 1px solid var(--color-slate-600);
+    border-radius: var(--radius-sm);
+    background-color: var(--color-slate-800);
+    color: var(--color-slate-200);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .combo-box option {
+    min-height: 0;
+    padding: var(--combo-pad-y) var(--combo-pad-x);
+    cursor: pointer;
+  }
+
+  .combo-box option::checkmark {
+    display: none;
+  }
+
+  .combo-box option:checked {
+    background-color: var(--color-slate-700);
+  }
+
+  .combo-box option:hover,
+  .combo-box option:focus {
+    outline: none;
+    background-color: var(--color-blue-600);
+    color: white;
   }
 }
 

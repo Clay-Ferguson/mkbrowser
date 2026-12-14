@@ -6,7 +6,7 @@ import { runOp } from '../../renderer/runOp';
 import { logger } from '../../shared/logUtil';
 import { setCurrentView, showTab, useAS, useIsActiveView } from '../../store';
 import type { AppConfig, AIUsageWithCosts } from '../../shared/shared';
-import EditableCombobox, { type ComboboxOption } from '../EditableCombobox';
+import ComboBox from '../ComboBox';
 import { DEFAULT_PERSONA_NAME } from '../../shared/ai/aiPrompts';
 import ConfirmDialog from '../dialogs/ConfirmDialog';
 import CheckboxField from '../dialogs/common/CheckboxField';
@@ -260,16 +260,13 @@ function AISettingsView() {
                     <h2 className="text-lg font-semibold text-slate-100 mb-3">AI Model</h2>
                     <div className="flex items-center gap-3">
                       {aiModels.length > 0 ? (
-                        <select
-                          value={selectedAiModel}
-                          onChange={(e) => handleAiModelChange(e.target.value)}
-                          className="flex-1 bg-slate-700 border border-slate-600 text-slate-200 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 cursor-pointer"
+                        <ComboBox
                           data-testid="ai-model-select"
-                        >
-                          {aiModels.map((m) => (
-                            <option key={m.name} value={m.name}>{m.name}</option>
-                          ))}
-                        </select>
+                          value={selectedAiModel}
+                          onChange={handleAiModelChange}
+                          options={aiModels.map((m) => ({ value: m.name, label: m.name }))}
+                          className="flex-1"
+                        />
                       ) : (
                         <p className="flex-1 text-amber-400 text-sm" data-testid="ai-no-models-notice">
                           No AI models are defined yet. AI features won&rsquo;t work until you add one.
@@ -290,18 +287,16 @@ function AISettingsView() {
                   <div>
                     <h2 className="text-lg font-semibold text-slate-100 mb-3">AI Persona</h2>
                     <div className="flex items-center gap-3">
-                      {/* Select-only (no onChange): personas are defined on the AI Personas tab. */}
-                      <EditableCombobox
+                      <ComboBox
                         data-testid="ai-persona-combobox"
                         value={personaName}
-                        onSelect={(option: ComboboxOption) => handlePersonaSelect(option.value)}
+                        onChange={handlePersonaSelect}
                         options={[
                           { value: DEFAULT_PERSONA_NAME, label: DEFAULT_PERSONA_NAME },
                           ...[...aiRewritePrompts]
                             .sort((a, b) => a.name.localeCompare(b.name))
                             .map((p) => ({ value: p.name, label: p.name })),
                         ]}
-                        placeholder="Select a persona..."
                         className="flex-1"
                       />
                       <button

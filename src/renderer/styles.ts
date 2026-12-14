@@ -226,10 +226,6 @@ export const BUTTON_CLASS_LINK_BLUE = `${BTN} text-btn-accent-blue hover:text-bt
 /** Dialog title-bar close (XMarkIcon) button. */
 export const BUTTON_CLASS_DLG_CLOSE = `${BTN} flex items-center justify-center w-7 h-7 rounded-md border-2 text-btn-ghost hover:text-btn-ghost-hover border-btn-border hover:border-btn-border-hover`;
 
-/** Dropdown caret welded to the right edge of an EditableCombobox input
- *  (`rounded-l-none` squares off the base radius where it meets the input). */
-export const BUTTON_CLASS_COMBO_TOGGLE = `${BTN} px-2 rounded-l-none border bg-btn-input-bg border-btn-input-border hover:bg-btn-input-bg-hover focus:outline-none focus:border-btn-focus`;
-
 /** "Copy" button revealed on hover over a fenced code block (named `group/code`, set on the
  *  block wrapper in CustomPre — see BUTTON_CLASS_HEADING_LINK for why it must be named). */
 export const BUTTON_CLASS_CODE_COPY = `${BTN} absolute top-2 right-2 p-1.5 rounded bg-btn-neutral/80 hover:bg-btn-neutral-hover text-btn-ghost hover:text-btn-ghost-hover opacity-0 group-hover/code:opacity-100`;

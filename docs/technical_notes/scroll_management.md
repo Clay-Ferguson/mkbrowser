@@ -165,7 +165,6 @@ These scroll their own small containers and don't use the machinery above:
 | `IndexTreeView` | Reveals the selected node: a `useLayoutEffect` keyed on `treeRoot` centers the row on the commit that first renders it |
 | `CustomAnchor` | In-page `#anchor` links (Electron's native hash navigation doesn't reach a nested scroll container) |
 | `HelpSearchBar` | Centers the current find-in-page match |
-| `EditableCombobox` | Keeps the highlighted option visible |
 | `StreamingDialog` | Keeps streamed output scrolled to the bottom |
 | `ThesaurusView` | Resets the synonym strip to the top when a new lookup result arrives |
 | `CodeMirrorEditor` | Scrolls inside the editor through CodeMirror's own `EditorView.scrollIntoView`, never the DOM |

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { clsx } from 'clsx';
 import { DayPicker } from 'react-day-picker';
+import ComboBox, { type ComboBoxOption } from '../ComboBox';
 import Dialog from './common/Dialog';
 import { BUTTON_CLASS_DLG_SAVE, BUTTON_CLASS_DLG_CANCEL, BUTTON_CLASS_TOGGLE_OFF, BUTTON_CLASS_TOGGLE_ON, DLG_INPUT_CLASS_ALT_COMPACT, ICON_HOVER_IMPORTANT } from '../../renderer/styles';
 import 'react-day-picker/style.css';
@@ -15,20 +16,27 @@ interface EditCalendarDialogProps {
 // Recurrence builder choices (the rrule: front-matter block). See: (USER_GUIDE.md#recurring-events)
 const FREQ_OPTIONS = ['none', 'daily', 'weekly', 'monthly', 'yearly'] as const;
 type Freq = typeof FREQ_OPTIONS[number];
-const FREQ_LABELS: Record<Freq, string> = { none: 'No repeat', daily: 'Daily', weekly: 'Weekly', monthly: 'Monthly', yearly: 'Yearly' };
+const FREQ_CHOICES: ComboBoxOption<Freq>[] = [
+  { value: 'none', label: 'No repeat' },
+  { value: 'daily', label: 'Daily' },
+  { value: 'weekly', label: 'Weekly' },
+  { value: 'monthly', label: 'Monthly' },
+  { value: 'yearly', label: 'Yearly' },
+];
 const FREQ_UNITS: Record<Exclude<Freq, 'none'>, string> = { daily: 'day(s)', weekly: 'week(s)', monthly: 'month(s)', yearly: 'year(s)' };
 const DAY_CODES = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'] as const;
 type DayCode = typeof DAY_CODES[number];
-const END_OPTIONS = ['never', 'until', 'count'] as const;
-type EndType = typeof END_OPTIONS[number];
-const END_LABELS: Record<EndType, string> = { never: 'Never', until: 'On date', count: 'After N' };
+type EndType = 'never' | 'until' | 'count';
+const END_CHOICES: ComboBoxOption<EndType>[] = [
+  { value: 'never', label: 'Never' },
+  { value: 'until', label: 'On date' },
+  { value: 'count', label: 'After N' },
+];
 
 // Narrow free-form strings parsed from front matter back into their finite domains.
 const asFreq = (value: string | undefined): Freq =>
   (FREQ_OPTIONS as readonly string[]).includes(value ?? '') ? (value as Freq) : 'none';
 const isDayCode = (value: string): value is DayCode => (DAY_CODES as readonly string[]).includes(value);
-const asEndType = (value: string): EndType =>
-  (END_OPTIONS as readonly string[]).includes(value) ? (value as EndType) : 'never';
 
 /**
  * Editor for a calendar item's scheduling front matter. Reads the existing due
@@ -144,16 +152,14 @@ function EditCalendarDialog({ content, onSave, onCancel }: EditCalendarDialogPro
             </div>
             <div>
               <label className="block text-xs text-slate-400 mb-1">Repeat</label>
-              <select
-                data-testid="calendar-frequency-type-option"
+              <ComboBox
                 value={freq}
-                onChange={(e) => { setFreq(asFreq(e.target.value)); setByday([]); setEndType('never'); }}
-                className={DLG_INPUT_CLASS_ALT_COMPACT}
-              >
-                {FREQ_OPTIONS.map(f => (
-                  <option key={f} value={f}>{FREQ_LABELS[f]}</option>
-                ))}
-              </select>
+                options={FREQ_CHOICES}
+                onChange={(value) => { setFreq(value); setByday([]); setEndType('never'); }}
+                compact
+                className="w-32"
+                data-testid="calendar-frequency-type-option"
+              />
             </div>
             {freq !== 'none' && (
               <div>
@@ -198,16 +204,14 @@ function EditCalendarDialog({ content, onSave, onCancel }: EditCalendarDialogPro
               )}
               <div>
                 <label className="block text-xs text-slate-400 mb-1">Ends</label>
-                <select
+                <ComboBox
                   value={endType}
-                  onChange={(e) => setEndType(asEndType(e.target.value))}
-                  className={DLG_INPUT_CLASS_ALT_COMPACT}
+                  options={END_CHOICES}
+                  onChange={setEndType}
+                  compact
+                  className="w-28"
                   data-testid="calendar-end-type-select"
-                >
-                  {END_OPTIONS.map(o => (
-                    <option key={o} value={o}>{END_LABELS[o]}</option>
-                  ))}
-                </select>
+                />
               </div>
               {endType === 'until' && (
                 <div>

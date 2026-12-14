@@ -1,10 +1,11 @@
 import { useRef, useState } from 'react';
+import ComboBox, { type ComboBoxOption } from '../ComboBox';
 import ConfirmDialog from './ConfirmDialog';
 import Dialog from './common/Dialog';
 import SearchDefinitionsPanel from './SearchDefinitionsPanel';
 import CheckboxField from './common/CheckboxField';
 import JsCodeInput from './common/JsCodeInput';
-import type { SearchDefinition, SearchMatchType, SearchSortBy, SearchSortDirection } from '../../shared/types';
+import type { SearchDefinition, SearchMatchType, SearchSortBy } from '../../shared/types';
 import * as globalHighlight from '../../renderer/globalHighlight';
 import { api } from '../../renderer/api';
 import { initialSearchDefinition, invalidPropertyCols, isSearchDefinitionDirty, parseTagCategoryCols, parseTypeFilter, unknownTagCategories } from '../../shared/searchHelpers';
@@ -14,6 +15,21 @@ import { BUTTON_CLASS_DLG_CANCEL, BUTTON_CLASS_DLG_BLUE, BUTTON_CLASS_DLG_SAVE, 
 // Search's checkbox inputs use a blue-500 accent (vs the blue-600 default
 // in CheckboxField), so override the input class to preserve it.
 const SEARCH_CHECKBOX_CLASS = `${DLG_CHECK_RADIO_BASE} text-blue-500 rounded disabled:opacity-50 disabled:cursor-not-allowed`;
+
+const MATCH_TYPE_OPTIONS: ComboBoxOption<SearchMatchType>[] = [
+  { value: 'literal', label: 'Literal' },
+  { value: 'wildcard', label: 'Wild Card' },
+  { value: 'advanced', label: 'Advanced' },
+];
+
+const SORT_BY_OPTIONS: ComboBoxOption<SearchSortBy>[] = [
+  { value: 'modified-time', label: 'File Modification Time' },
+  // A date in the name, else front matter due/date, else the modified time.
+  // See: (USER_GUIDE.md#best-date)
+  { value: 'best-date', label: 'Best Date' },
+  { value: 'file-name', label: 'File Name' },
+  { value: 'custom', label: 'Custom' },
+];
 
 /** What each Direction option means for the chosen Sort By. */
 const SORT_DIRECTION_HINTS: Record<SearchSortBy, { desc: string; asc: string }> = {
@@ -326,17 +342,14 @@ function SearchDialog({ onSearch, onSave, onCancel, onRenameSearchDefinition, on
               <div className="flex items-end gap-6 mb-3 shrink-0">
                 <div>
                   <label htmlFor="search-mode-select" className={DLG_LABEL_CLASS}>Mode</label>
-                  <select
+                  <ComboBox
                     id="search-mode-select"
                     value={matchType}
-                    onChange={(e) => set('matchType')(e.target.value as SearchMatchType)}
+                    options={MATCH_TYPE_OPTIONS}
+                    onChange={set('matchType')}
+                    className="w-32"
                     data-testid="search-mode-select"
-                    className={`${DLG_INPUT_CLASS_BASE} border-slate-600 focus:border-blue-500`}
-                  >
-                    <option value="literal" data-testid="search-type-literal">Literal</option>
-                    <option value="wildcard" data-testid="search-type-wildcard">Wild Card</option>
-                    <option value="advanced" data-testid="search-type-advanced">Advanced</option>
-                  </select>
+                  />
                 </div>
 
                 <fieldset className="border border-slate-600 rounded-md px-3 pb-2 pt-1">
@@ -437,31 +450,26 @@ function SearchDialog({ onSearch, onSave, onCancel, onRenameSearchDefinition, on
                 <div className="flex gap-3">
                   <div>
                     <label className="block text-xs text-slate-400 mb-1">Sort By</label>
-                    <select
+                    <ComboBox
                       value={sortBy}
-                      onChange={(e) => set('sortBy')(e.target.value as SearchSortBy)}
+                      options={SORT_BY_OPTIONS}
+                      onChange={set('sortBy')}
+                      className="w-56"
                       data-testid="sort-by-select"
-                      className={`${DLG_INPUT_CLASS_BASE} border-slate-600 focus:border-blue-500`}
-                    >
-                      <option value="modified-time">File Modification Time</option>
-                      {/* A date in the name, else front matter due/date, else the
-                          modified time. See: (USER_GUIDE.md#best-date) */}
-                      <option value="best-date">Best Date</option>
-                      <option value="file-name">File Name</option>
-                      <option value="custom">Custom</option>
-                    </select>
+                    />
                   </div>
                   <div>
                     <label className="block text-xs text-slate-400 mb-1">Direction</label>
-                    <select
+                    <ComboBox
                       value={sortDirection}
-                      onChange={(e) => set('sortDirection')(e.target.value as SearchSortDirection)}
+                      options={[
+                        { value: 'desc', label: `DESC (${SORT_DIRECTION_HINTS[sortBy].desc})` },
+                        { value: 'asc', label: `ASC (${SORT_DIRECTION_HINTS[sortBy].asc})` },
+                      ]}
+                      onChange={set('sortDirection')}
+                      className="w-64"
                       data-testid="sort-direction-select"
-                      className={`${DLG_INPUT_CLASS_BASE} border-slate-600 focus:border-blue-500`}
-                    >
-                      <option value="desc">DESC ({SORT_DIRECTION_HINTS[sortBy].desc})</option>
-                      <option value="asc">ASC ({SORT_DIRECTION_HINTS[sortBy].asc})</option>
-                    </select>
+                    />
                   </div>
                 </div>
                 {sortBy === 'custom' && (

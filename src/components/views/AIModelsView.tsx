@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef } from 'react';
 import { clsx } from 'clsx';
 import { logger } from '../../shared/logUtil';
-import { AI_PROVIDERS, AI_PROVIDER_DEFAULT_URLS, AI_PROVIDER_LABELS, AI_PROVIDER_MODEL_EXAMPLES, type AIProvider } from '../../shared/shared';
+import { AI_PROVIDERS, AI_PROVIDER_DEFAULT_URLS, AI_PROVIDER_LABELS, AI_PROVIDER_MODEL_EXAMPLES } from '../../shared/shared';
 import { getAiConfig, useAS } from '../../store';
 import { saveAiConfig } from '../../renderer/config';
+import ComboBox from '../ComboBox';
 import ConfirmDialog from '../dialogs/ConfirmDialog';
 import CheckboxField from '../dialogs/common/CheckboxField';
 import { BUTTON_CLASS_DLG_SAVE, BUTTON_CLASS_DLG_CANCEL, BUTTON_CLASS_LINK_MUTED, BUTTON_CLASS_LINK_RED, DLG_INPUT_CLASS_ALT_COMPACT, SETTINGS_CHECKBOX_CLASS } from '../../renderer/styles';
@@ -35,9 +36,7 @@ function snapshotOf(models: EditorModel[]): string {
   return JSON.stringify(toConfig(models));
 }
 
-function isAIProvider(value: string): value is AIProvider {
-  return (AI_PROVIDERS as readonly string[]).includes(value);
-}
+const PROVIDER_OPTIONS = AI_PROVIDERS.map((p) => ({ value: p, label: AI_PROVIDER_LABELS[p] }));
 
 /**
  * AI Models tab: defines the AI models the app can use. There are no built-in
@@ -290,17 +289,15 @@ export default function AIModelsView() {
                   <div className="flex-1 overflow-y-auto pl-4 pr-6 py-3 space-y-3 border-t border-slate-700">
                     <div className="flex items-center gap-2">
                       <label htmlFor="ai-models-provider" className={FIELD_LABEL_CLASS}>Provider:</label>
-                      <select
+                      <ComboBox
                         id="ai-models-provider"
                         value={selected.provider}
-                        onChange={(e) => { if (isAIProvider(e.target.value)) updateField(selected.id, 'provider', e.target.value); }}
-                        className={`${inputCls} cursor-pointer`}
+                        options={PROVIDER_OPTIONS}
+                        onChange={(provider) => updateField(selected.id, 'provider', provider)}
+                        compact
+                        className="w-60"
                         data-testid="ai-models-provider-select"
-                      >
-                        {AI_PROVIDERS.map((p) => (
-                          <option key={p} value={p}>{AI_PROVIDER_LABELS[p]}</option>
-                        ))}
-                      </select>
+                      />
                     </div>
                     <div className="flex items-center gap-2">
                       <label htmlFor="ai-models-model-id" className={FIELD_LABEL_CLASS}>Model ID:</label>

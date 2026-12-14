@@ -33,6 +33,7 @@
   * [Things to preserve if you touch it](#things-to-preserve-if-you-touch-it)
 * [Views Never Unmount](#views-never-unmount)
   * [Why not React's `<Activity>`](#why-not-reacts-activity)
+* [Drop-downs: Use `ComboBox`](#drop-downs-use-combobox)
 * [React Compiler](#react-compiler)
   * [The coding standard (the short list)](#the-coding-standard-the-short-list)
   * [When `memo()` is (and isn't) warranted](#when-memo-is-and-isnt-warranted)
@@ -401,6 +402,18 @@ React 19.2's `<Activity mode="hidden">` looks like a drop-in replacement for the
 2. **Effects that must keep running while hidden stop silently.** There is no error, only missing behaviour.
 
 The payoff is also small. Hidden views only re-render when a slice they select changes, and few such writes happen while the user is on another tab. Revisit this only if profiling shows hidden views costing real time, and start with views that host no editor or imperative library (Settings, AI Settings).
+
+## Drop-downs: Use `ComboBox`
+
+Every ordinary drop-down is `src/components/ComboBox.tsx`. Pass it `value`, `options` (`{ value, label }[]`), and `onChange`, plus `compact` when it sits in a row of compact inputs. Don't write a raw `<select>` with its own classes.
+
+- **It is a native `<select>`.** Keyboard use, type-ahead, accessibility, and drawing the list above dialogs all come from the browser. Playwright's `selectOption()` and `toHaveValue()` work on it, and a test can also click it open and click an option.
+- **The look is the `combo-box` class in `src/index.css`.** It uses `appearance: base-select`, which lets CSS style the open list too.
+- **Give it a width.** With `base-select` the closed box is only as wide as the selected label, so without a width class (`w-36`, `flex-1`) it changes size when the selection changes.
+
+Two drop-downs keep their own `<select>` on purpose: `EditableSelectCell` (a borderless table cell with its own Tab handling) and `PopupMenuComboBox` (it relies on the OS-drawn list, see `popup_menus.md`).
+
+There is no type-your-own-value combobox. The old `EditableCombobox` was removed because every caller only selected from its list.
 
 ## React Compiler
 
