@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react';
-import { Bars3Icon, TrashIcon, ArrowUpIcon, ArrowDownIcon, ArrowLeftEndOnRectangleIcon, ViewfinderCircleIcon } from '@heroicons/react/24/outline';
+import { Bars3Icon, TrashIcon, ArrowUpIcon, ArrowDownIcon, ViewfinderCircleIcon } from '@heroicons/react/24/outline';
 import { api } from '../../../renderer/api';
 import { getParentPath, getFileName, joinPath } from '../../../renderer/pathUtil';
 import { BUTTON_CLASS_NORMAL, BUTTON_CLASS_RED, BUTTON_CLASS_BLUE, HOVER_REVEAL, HOVER_REVEAL_PINNED } from '../../../renderer/styles';
@@ -36,11 +36,6 @@ interface EntryActionBarProps {
   className?: string;
   /** When true, hides the "Reveal in folder tree" button */
   isAttachment?: boolean;
-  /**
-   * When provided (only in the AI Chat tab), shows a "Show in Browse View" button in
-   * place of "Reveal in folder tree" — the two are too similar to be worth showing both
-   */
-  onShowInBrowseView?: () => void;
   /** When provided, adds a menu item that pastes clipboard content as an attachment */
   onPasteClipboardAsAttachment?: () => void;
   /** When provided, adds a menu item that attaches a file chosen with the OS file picker */
@@ -55,8 +50,7 @@ interface EntryActionBarProps {
 
 /**
  * Reusable action button bar rendered on hover over an entry. Shows icon
- * buttons for: delete, reveal in folder tree (replaced by "Show in Browse View"
- * when onShowInBrowseView is provided), and move up/down (only in
+ * buttons for: delete, reveal in folder tree, and move up/down (only in
  * indexed/document mode, when the move handlers are provided), plus a trailing
  * hamburger button opening EntryPopupMenu — which holds the remaining actions
  * (open symlink for a link, open with OS app, view file, bookmark, make folder, remove properties
@@ -78,7 +72,6 @@ export function EntryActionBar({
   onMoveToBottom,
   className = '',
   isAttachment = false,
-  onShowInBrowseView,
   onPasteClipboardAsAttachment,
   onAttachFromFile,
   onCreateAttachment,
@@ -198,21 +191,7 @@ export function EntryActionBar({
       >
         <TrashIcon className="w-5 h-5" />
       </button>
-      {onShowInBrowseView && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onShowInBrowseView();
-          }}
-          className={BUTTON_CLASS_BLUE}
-          title="Show in Browse View"
-          data-testid="show-in-browser-button"
-        >
-          <ArrowLeftEndOnRectangleIcon className="w-5 h-5" />
-        </button>
-      )}
-      {!onShowInBrowseView && !isAttachment && !indexTreeHidden && (
+      {!isAttachment && !indexTreeHidden && (
         <button
           type="button"
           onClick={(e) => {

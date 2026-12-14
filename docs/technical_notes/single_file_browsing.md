@@ -95,7 +95,7 @@ The rules live in `src/store/expandedEdit.ts` as pure predicates over a state sn
 | Check | Excludes |
 |---|---|
 | `settings.expandedEditor` | the default: editing stays inline in the listing |
-| `currentView === 'browser'` | `ThreadView`, which renders entries in a scrolling block and ignores expanded editing |
+| `currentView === 'browser'` | an edit changed while another tab is showing, which must not swap the Browse tab's content behind it |
 | `getParentPath(path) === currentPath` | attachments — `*.attach` contents are rendered by `AttachFolderContents` from another folder, and deliberately keep editing inline |
 | `browseFileName === null` | a file already open in `'browse'` mode, whose caller owns the pane on its own terms |
 

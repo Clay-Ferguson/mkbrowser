@@ -9,7 +9,6 @@
 * [Pending Scroll Requests](#pending-scroll-requests)
   * [`pendingScrollToFile`](#pendingscrolltofile)
   * [`pendingScrollToHeadingSlug`](#pendingscrolltoheadingslug)
-  * [`pendingThreadScrollToBottom`](#pendingthreadscrolltobottom)
 * [The Settle Phase (`entryDom.ts`)](#the-settle-phase-entrydomts)
   * [Settle entry points](#settle-entry-points)
   * [How a settle phase runs](#how-a-settle-phase-runs)
@@ -82,11 +81,10 @@ Code that wants to show something at a particular scroll position rarely owns th
 |------|--------|-------------|--------------|
 | `pendingScrollToFile` | `navigateToBrowserPath(path, scrollToFile)`, `setPendingScrollToFile`, and `setItemEditing` when leaving a maximized edit | `usePendingItemScroll` (layout effect, in `BrowseView`) | `scrollItemIntoView(path, false, true)`: instant centering, then settle |
 | `pendingScrollToHeadingSlug` | `openFileSingle` in `linkRepair.ts` | `BrowseFile` (passive effect); `usePendingBrowseIntents` also handles it | `scrollElementIntoView(slug, true)`: poll for the heading, smooth centering, then settle |
-| `pendingThreadScrollToBottom` | `MarkdownEntry` after a reply is created in the thread view | `ThreadView` (layout effect) | `pinScrollToBottom(main)`: bottom, then settle |
 
 ### `pendingScrollToFile`
 
-Many routes land on a specific file in a listing: search results, the index tree, the calendar, the folder graph, markdown links, the up button, leaving a maximized edit, creating or pasting a file, and the image viewer's jump. All of them go through this flag.
+Many routes land on a specific file in a listing: search results, the index tree, the calendar, the folder graph, markdown links, the up button, leaving a maximized edit, creating or pasting a file, an AI chat's new prompt or answer, and the image viewer's jump. All of them go through this flag.
 
 `usePendingItemScroll` (`src/components/views/usePendingItemScroll.ts`) consumes it in a `useLayoutEffect` with **no dependency array**. Nobody can know in advance which commit will first render the target entry, because that depends on when the folder load resolves. So the effect runs after every commit of `BrowseView` and asks the DOM whether the target is there yet. When the flag is `null`, that check costs nothing. Because the scroll happens before paint, the listing never shows a frame at the old offset. (Its predecessor was a passive effect with a 100 ms timeout, which always painted once at the wrong offset and then jumped.)
 
@@ -104,10 +102,6 @@ A `file.md#slug` link calls `openFileSingle(path, slug)`. If that file is alread
 
 `usePendingBrowseIntents` also consumes this flag, after `pendingScrollToFile` has landed. Today the only producer, `openFileSingle`, always routes to `BrowseFile`, so in practice the listing never sees the flag. The branch is there for any future caller that navigates the listing to a heading.
 
-### `pendingThreadScrollToBottom`
-
-`ThreadView` scrolls to the bottom in a `useLayoutEffect` once the thread has loaded (`loaded` means the entries on screen belong to the current path), the view is active, and the flag is set. The flag stays set until that scroll actually runs, so a request that arrives without a path change isn't lost. The pending-edit effect that opens the reply's editor also calls `pinScrollToBottom`, so the pin follows the bottom down as CodeMirror mounts and grows. No delay is needed for either.
-
 ## The Settle Phase (`entryDom.ts`)
 
 A layout effect only runs when *its own* component commits. An entry that finishes loading its body below the target is a commit of that child, not of `BrowseView`, so it can't re-trigger the effect. Yet that content can still reflow the page and slide the target away. The settle phase in `src/renderer/entryDom.ts` covers that gap.
@@ -118,7 +112,6 @@ A layout effect only runs when *its own* component commits. An entry that finish
 |----------|---------------|------------------------|-----------------|
 | `scrollItemIntoView(path, highlight, settle)` | instant, centered on the entry header | the entry, centered | the entry leaves the DOM |
 | `scrollElementIntoView(id, highlight)` | smooth, centered (after polling for the element) | the element, centered | the element leaves the DOM |
-| `pinScrollToBottom(container)` | instant, to the bottom | `scrollHeight - clientHeight` | n/a |
 | `holdScrollTop(container, top)` | instant, to `top` | `top` | the offset is reached (within tolerance) |
 
 Centering is done by hand (`computeCenteredScrollTop` plus `container.scrollTo`), not with `element.scrollIntoView`. `scrollIntoView` also scrolls every scrollable ancestor, which can break the Electron layout. The container is found with `element.closest('main')`, never with a global `document.querySelector('main')`, because hidden views keep their own `<main>` elements in the DOM. `scrollIntoView` is used only as a fallback when the element has no `<main>` ancestor, and in that case there is no settle phase.
@@ -152,7 +145,7 @@ Centering is done by hand (`computeCenteredScrollTop` plus `container.scrollTo`)
 
 Because views stay mounted while hidden, the DOM always contains content that isn't visible. Scroll code has to account for that:
 
-- **Duplicate ids.** `ThreadView` renders the same `HUMAN.md`/`AI.md` entries as the browser listing, so the same entry-header ids and heading slugs appear twice, and the thread's copy comes earlier in DOM order. Use `getVisibleElementById`, never `document.getElementById`. It returns the first match that passes `checkVisibility()`. The same applies to in-page `#anchor` links in `CustomAnchor`.
+- **Duplicate ids.** A hidden view can hold an element with the same id as a visible one (the Help tab's heading slugs, for example, can match those of a document in the listing), and it may come earlier in DOM order. Use `getVisibleElementById`, never `document.getElementById`. It returns the first match that passes `checkVisibility()`. The same applies to in-page `#anchor` links in `CustomAnchor`.
 - **No layout while hidden.** Measuring or scrolling a `display: none` pane gives nonsense. Gate pending-request consumers on `useIsActiveView(view)` and list it in the effect's deps, so the request runs when the tab is shown. The settle phase cancels itself when its container is hidden.
 - **Don't confuse "tab came back" with "folder changed".** This is the `previousPathRef` bookkeeping described under [Restoring](#restoring).
 
@@ -184,7 +177,7 @@ These scroll their own small containers and don't use the machinery above:
 Most older scroll code was removed because it relied on views unmounting or on timers. In order:
 
 - **Unmount and remount with a save/restore layer** (`a18219b`, January 2026). Every view saved its scroll position into a `scrollPositions` object in the store through a `useScrollPersistence` hook, with a 150 ms debounced save and a restore 50 ms after mount. Commit `ee2b580` removed it when views stopped unmounting. Only the browser's per-folder Map is left, now in `scroll.ts`.
-- **Fixed delays**, such as a 100 ms wait before the item scroll, 50 to 300 ms waits in the thread view, and a 750 ms wait in the index tree. These were replaced by the layout effects and the `ResizeObserver` settle phase described above, most of them in commit `5a09e51`.
+- **Fixed delays**, such as a 100 ms wait before the item scroll, 50 to 300 ms waits in the AI chat thread view (since removed), and a 750 ms wait in the index tree. These were replaced by the layout effects and the `ResizeObserver` settle phase described above, most of them in commit `5a09e51`.
 - **Hide, resize, re-anchor, fade in** (`704432c`, May 2026). A toggle on an image changed the size of every image in the listing at once. To keep the clicked image in view through that reflow, the toggle applied the new size and `opacity: 0` in one store update. It then waited two `requestAnimationFrame`s, so the hidden frame with the new layout had actually painted. While still invisible, it called `scrollIntoView({ behavior: 'instant', block: 'center' })` on the clicked image (found by its `img[src]`), then cleared the flag so the container faded back in over 1 s. The double rAF matters: a CSS opacity transition only animates if its starting value has painted. Commit `3fce48c` removed the technique when image size moved to the Settings view, where no listing is on screen while it changes. It is still a sound pattern for any future single action that resizes most of the visible content.
 
 ## Code Map
@@ -196,7 +189,6 @@ Most older scroll code was removed because it relied on views unmounting or on t
 | Pre-paint scroll to a file | `src/components/views/usePendingItemScroll.ts` |
 | Heading request in single-file mode | `src/components/views/BrowseFile.tsx` |
 | Heading link entry point | `src/renderer/linkRepair.ts` (`openFileSingle`) |
-| Thread scroll to bottom | `src/components/views/ThreadView.tsx` |
 | Pending flags and their actions | `src/store/view.ts` |
 | Centering, settle phase, visible-element lookup | `src/renderer/entryDom.ts` |
 | Views kept mounted (`display: none`) | `src/App.tsx`; `application_tabs.md` |

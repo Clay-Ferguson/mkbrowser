@@ -2,7 +2,6 @@
 import { useRef, useState } from 'react';
 import { ArrowLeftIcon, ArrowRightIcon, Bars3Icon, ClockIcon, XMarkIcon } from '@heroicons/react/24/outline';
 import { showTab, hideTab, setCurrentView, useAS, setCurrentPath, setHighlightItem, setPendingScrollToFile, setFolderGraph, setFolderAnalysis, clearSearchResults, goBack, goForward, canGoBack, canGoForward, type AppView } from '../store';
-import { isAiThreadByEntries } from '../shared/ai/aiPatterns';
 import { getParentPath, isPathInside } from '../renderer/pathUtil';
 import { openJournal } from '../renderer/journal';
 import appLogo from '../../public/icon-256.png';
@@ -23,12 +22,11 @@ interface AppTabButtonsProps {
   onOpenRecentFolder: (folder: string) => void;
 }
 
-// Canonical tab order: Browse, Thread, Search, Analysis, Graph, Settings, AI Settings, AI Models, AI Personas, Types, Tags, Calendar, Help
+// Canonical tab order: Browse, Search, Analysis, Graph, Settings, AI Settings, AI Models, AI Personas, Types, Tags, Calendar, Help
 // See: (application_tabs.md#which-tabs-are-shown)
 // See: (USER_GUIDE.md#tab-bar)
 const allTabs: TabConfig[] = [
   { id: 'browser', label: 'Browse', hasCloseButton: false },
-  { id: 'thread', label: 'AI Chat', hasCloseButton: false },
   { id: 'search-results', label: 'Search' },
   { id: 'folder-analysis', label: 'Analysis' },
   { id: 'folder-graph', label: 'Graph' },
@@ -51,9 +49,7 @@ const allTabs: TabConfig[] = [
  *
  * Tab visibility is driven by store state. Some tabs are shown explicitly
  * (`visibleTabs`, via showTab/hideTab); the rest appear when their data is
- * available (search, analysis, graph, AI thread). Closing a tab clears whatever
- * keeps it visible. The AI Chat tab has no close button: it follows the folder
- * being browsed.
+ * available (search, analysis, graph). Closing a tab clears whatever keeps it visible.
  *
  * See: (application_tabs.md#tab-navigation)
  * See: (application_tabs.md#which-tabs-are-shown)
@@ -105,10 +101,8 @@ function AppTabButtons({ onSelectFolder, onQuit, recentFolders, onOpenRecentFold
     if (currentView === tabId) setCurrentView('browser');
   };
 
-  // The × handler per tab. The 'thread' entry is never used, since AI Chat has
-  // hasCloseButton: false. See: (application_tabs.md#closing-tabs)
+  // The × handler per tab. See: (application_tabs.md#closing-tabs)
   const closeHandlers: Partial<Record<AppView, () => void>> = {
-    'thread': makeCloseHandler('thread', () => hideTab('thread')),
     'search-results': makeCloseHandler('search-results', () => clearSearchResults()),
     'folder-analysis': makeCloseHandler('folder-analysis', () => setFolderAnalysis(null)),
     'folder-graph': makeCloseHandler('folder-graph', () => setFolderGraph(null)),
@@ -122,18 +116,12 @@ function AppTabButtons({ onSelectFolder, onQuit, recentFolders, onOpenRecentFold
     'help': makeCloseHandler('help', () => hideTab('help')),
   };
 
-  // Determine whether the thread tab should be visible based on loaded entries
-  // See: (ai_chat.md#when-the-tab-appears)
-  // See: (application_tabs.md#which-tabs-are-shown)
-  const isInAiThread = useAS(s => isAiThreadByEntries(s.currentEntries)) || currentView === 'thread';
-
   // Explicitly shown tabs plus the data-derived ones. See: (application_tabs.md#which-tabs-are-shown)
   const visibleIds = new Set<AppView>([
     ...visibleTabs,
     ...(hasSearched ? ['search-results' as AppView] : []),
     ...(hasFolderAnalysis ? ['folder-analysis' as AppView] : []),
     ...(hasFolderGraph ? ['folder-graph' as AppView] : []),
-    ...(isInAiThread ? ['thread' as AppView] : []),
   ]);
 
   const tabs = allTabs.filter((tab) => visibleIds.has(tab.id));
@@ -266,7 +254,7 @@ function AppTabButtons({ onSelectFolder, onQuit, recentFolders, onOpenRecentFold
         >
           <ArrowRightIcon className="w-5 h-5" />
         </button>
-        {(currentView === 'browser' || currentView === 'thread') && currentPath !== rootPath && (
+        {currentView === 'browser' && currentPath !== rootPath && (
           <button
             type="button"
             onClick={navigateUp}

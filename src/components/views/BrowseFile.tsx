@@ -149,7 +149,7 @@ function BrowseFile() {
   // other (e.g. a new file in an .attach folder) is left for BrowseView, which
   // decides whether to apply or drop it once the listing is back.
   const entryPath = entry?.path ?? null;
-  const pendingEditFile = useAS(s => (s.pendingEditView === 'browser' ? s.pendingEditFile : null));
+  const pendingEditFile = useAS(s => s.pendingEditFile);
   useEffect(() => {
     if (!pendingEditFile || entryPath !== pendingEditFile) return;
     // An object file switches the editor to Show Properties (see editingPatch); persist that.
@@ -327,7 +327,7 @@ function BrowseFile() {
               {entry.isBrokenLink ? (
                 <BrokenLinkEntry entry={entry} onDelete={handleRefresh} />
               ) : entry.isMarkdown ? (
-                <MarkdownEntry entry={entry} view="browser" onRename={handleRefresh} onDelete={handleRefresh} alwaysExpandedEditor={alwaysExpandedEditor} />
+                <MarkdownEntry entry={entry} onRename={handleRefresh} onDelete={handleRefresh} alwaysExpandedEditor={alwaysExpandedEditor} />
               ) : isImageFile(entry.name) ? (
                 /* allImages drives only the fullscreen viewer's prev/next. Only this one
                    file is on screen, but the listing for currentPath is already loaded, so

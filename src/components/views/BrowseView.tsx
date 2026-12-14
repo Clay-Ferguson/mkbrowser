@@ -16,6 +16,7 @@ import BookmarkDialog from '../dialogs/BookmarkDialog';
 import { saveSettings } from '../../renderer/config';
 import BrowseToolbar from './BrowseToolbar';
 import BrowseEntryList from './BrowseEntryList';
+import ContinueChatButton from './ContinueChatButton';
 import {
   addBookmark,
   cutSelectedItems,
@@ -295,6 +296,7 @@ function BrowseView({ lastExportFolder, onSetLastExportFolder }: BrowseViewProps
             onInsertFolderAt={handleInsertFolderAt}
             onPasteAt={handlePasteAt}
           />
+          <ContinueChatButton />
         </div>
       </main>
 

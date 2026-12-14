@@ -133,11 +133,11 @@ Reconciliation keeps `.INDEX.yaml` consistent with the actual contents of the di
 
 ### When Reconciliation Runs
 
-`reconcileIndexedFiles` takes one flag, `createIfMissing`, which has only two callers' worth of meaning:
+`reconcileIndexedFiles` takes one flag, `createIfMissing`:
 
 | Trigger | `createIfMissing` | Effect |
 |---|---|---|
-| **Enable Document Mode** clicked | `true` | Creates `.INDEX.yaml` if absent, then reconciles |
+| **Enable Document Mode** clicked, or an AI chat started or answered in a folder that isn't a document yet | `true` | Creates `.INDEX.yaml` if absent, then reconciles |
 | **Everything else** (folder navigation, refresh, and the file operations below) | `false` | Reconciles an existing index; does nothing if no `.INDEX.yaml` |
 
 Importantly, reconciliation does **not** run on every file-operation refresh (create, rename) — for performance, not safety. The insert bars call `insertIntoIndexYaml` directly and do not trigger reconciliation. Operations that remove or add files, however, do keep the index in sync themselves rather than waiting for the next navigation: delete, paste (both folders), clipboard paste, and **Join** call `reconcileIndexedFiles` explicitly after they mutate the disk (for Join, that drops the merged-away sources' entries while the surviving target keeps its entry and position), and **Split** splices its `-01` … `-NN` parts into the index directly after the original file's entry via `insertIntoIndexYaml` and then reconciles — the reconcile re-points the original's entry to the new `-00` file in place via its front-matter id (which travels with part 0's content); when the original has no id, `-00` is spliced in too and the reconcile drops the original's entry — so the parts keep the original file's document position instead of being appended at the end. (Concurrency safety is handled separately by the per-directory lock described below, so even if two index operations do overlap they can no longer corrupt the index.)
@@ -224,12 +224,14 @@ Also in `src/main/indexUtil.ts`. Used by the insert bars to add a single new ent
 
 Existing `id` fields on all other entries are preserved.
 
+`appendToIndexYaml` does the same for a list of names that always go at the end. AI Chat uses it to add its numbered files (see [AI Chat](ai_chat.md#where-the-response-goes)). Both are thin wrappers over one locked read-modify-write, `spliceIntoIndex`.
+
 
 ## Atomic, Serialized Index Updates
 
 Every function that changes `.INDEX.yaml` follows the same shape: **read** the file → **modify** the parsed `files`/`options` in memory → **`writeFileAtomic`** the whole thing back. `writeFileAtomic` (temp file + rename) guarantees the *final write* is atomic, so a reader never sees a half-written file. It does **not**, on its own, make the surrounding read-modify-write atomic *as a unit*: two operations on the same directory could both read the old index and then each write back its own version, and the later write would silently drop the earlier one's change (a lost update). Because the UI can fire these in quick succession (an insert right before a move, rapid move clicks), that was a real hazard.
 
-To close it, all mutating operations are funneled through **`withIndexLock(dirPath, fn)`** (`src/main/indexUtil.ts`). It is a per-directory promise-chain mutex: each operation waits for the previous one on the *same* `.INDEX.yaml` to settle before it reads, so reads and writes for a given directory never interleave. Different directories never block each other, everything runs in the single Electron main process (so no OS-thread locking is needed), and the stored chain promise never rejects, so one failed mutation can't break serialization for the next. The functions wrapped by it are `insertIntoIndexYaml`, `moveInIndexYaml`, `moveToEdgeInIndexYaml`, `renameInIndexYaml`, `recordFrontMatterIdInIndex`, and `reconcileIndexedFiles`.
+To close it, all mutating operations are funneled through **`withIndexLock(dirPath, fn)`** (`src/main/indexUtil.ts`). It is a per-directory promise-chain mutex: each operation waits for the previous one on the *same* `.INDEX.yaml` to settle before it reads, so reads and writes for a given directory never interleave. Different directories never block each other, everything runs in the single Electron main process (so no OS-thread locking is needed), and the stored chain promise never rejects, so one failed mutation can't break serialization for the next. The functions wrapped by it are `insertIntoIndexYaml`, `appendToIndexYaml`, `moveInIndexYaml`, `moveToEdgeInIndexYaml`, `renameInIndexYaml`, `recordFrontMatterIdInIndex`, and `reconcileIndexedFiles`.
 
 One consequence: a locked function must not call another locked function on the same directory (it would deadlock on its own lock). That is why `moveInIndexYaml` and `moveToEdgeInIndexYaml` fold the attach-folder reorder (`reorderAttachFolders`) into their own single write instead of delegating it to a separate locked pass. This also removes a gratuitous second disk write.
 

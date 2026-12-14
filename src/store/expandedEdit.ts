@@ -26,8 +26,8 @@ import { getParentPath, getFileName, isSamePath } from '../renderer/pathUtil';
  *
  * The three context checks are what scope this precisely to the folder listing:
  *
- * - `currentView === 'browser'` excludes ThreadView, which renders its entries
- *   in a scrolling block and ignores expanded editing in practice.
+ * - `currentView === 'browser'` excludes an edit changed while another tab is
+ *   showing, which must not swap the Browse tab's content behind it.
  * - `getParentPath(path) === currentPath` excludes attachments: files inside a
  *   `*.attach` folder are rendered by `AttachFolderContents` from a *different*
  *   folder, so they keep editing inline (a deliberate simplification).

@@ -86,9 +86,9 @@ describe('expanded-editor routing', () => {
       expect(browseState()).toEqual({ browseFileName: null, browseFileMode: 'browse' });
     });
 
-    it('leaves ThreadView editing alone', () => {
+    it('leaves an edit alone while another tab is showing', () => {
       browseFolder(true);
-      setCurrentView('thread');
+      setCurrentView('calendar');
       setItemEditing(NOTE, true);
       expect(browseState()).toEqual({ browseFileName: null, browseFileMode: 'browse' });
     });
@@ -193,9 +193,9 @@ describe('expanded-editor routing', () => {
       expect(useAS.getState().items.get(NOTE)?.editing).toBe(true);
     });
 
-    it('only flips the preference when there is nothing to route (ThreadView)', () => {
+    it('only flips the preference when there is nothing to route (another tab is showing)', () => {
       browseFolder(false);
-      setCurrentView('thread');
+      setCurrentView('calendar');
       setItemEditing(NOTE, true);
 
       toggleExpandedEditor(NOTE);

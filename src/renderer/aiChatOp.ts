@@ -1,39 +1,47 @@
-// AI Chat: the Tools menu's "New AI Chat" operation. See: (ai_chat.md#starting-a-conversation)
+// AI Chat: starting a conversation, and the next prompt of one. See: (ai_chat.md#starting-a-conversation)
 import { api } from './api';
 import { runOp } from './runOp';
 import { refreshDirectory } from './directoryLoader';
-import { hasHumanMd } from '../shared/ai/aiPatterns';
-import { HUMAN_FILENAME } from '../shared/specialFiles';
-import { navigateToBrowserPath, setAppError, setPendingEditFile, useAS } from '../store';
+import { navigateToBrowserPath, setAppError, setPendingEditFile } from '../store';
+import type { ChatTurnMode } from '../shared/shared';
 
 /**
- * Starts a new AI conversation in `folderPath` (the folder being browsed) by
- * creating a HUMAN.md turn file via the `replyToAi` IPC call, then navigates to
- * the thread view and opens the new file for editing. Refuses when the folder
- * already holds a conversation. Fire-and-forget: failures reach the app-wide
- * error dialog.
+ * Starts a new AI conversation in `folderPath` (the folder being browsed): the
+ * Tools menu's "New AI Chat". The folder becomes a Document Mode one if it isn't
+ * already, and its first `HUMAN-001.md` is opened for editing. Refused, with the
+ * app-wide error dialog, when the folder already holds a conversation.
  *
  * See: (ai_chat.md#starting-a-conversation)
  * See: (USER_GUIDE.md#ai-chat)
  */
 export function startAiChat(folderPath: string): void {
-  if (hasHumanMd(useAS.getState().currentEntries)) {
-    setAppError(`This folder already contains an AI conversation (found a file named "${HUMAN_FILENAME}"). Please navigate to a different folder to start a new chat.`);
-    return;
-  }
+  openChatTurn(folderPath, 'new');
+}
+
+/**
+ * Opens the next prompt of the conversation in `folderPath` for editing: the
+ * "Continue AI Chat..." button. Creates the next `HUMAN-XXX.md`, or reopens the
+ * last one if it hasn't been answered yet.
+ *
+ * See: (ai_chat.md#continuing-a-conversation)
+ * See: (USER_GUIDE.md#continuing-a-chat)
+ */
+export function continueAiChat(folderPath: string): void {
+  openChatTurn(folderPath, 'continue');
+}
+
+/** Fire-and-forget: failures reach the app-wide error dialog. */
+function openChatTurn(folderPath: string, mode: ChatTurnMode): void {
   runOp(async () => {
-    const result = await api.replyToAi(folderPath, false);
+    const result = await api.startChatTurn(folderPath, mode);
     if ('error' in result) {
-      setAppError('Failed to create AI chat: ' + result.error);
-    } else {
-      const view = 'thread';
-      navigateToBrowserPath(result.folderPath, result.filePath, view);
-      setPendingEditFile(result.filePath, view);
-      // The new HUMAN.md is created directly in the current folder, so
-      // currentPath doesn't change and BrowseView's load effect won't
-      // re-fire on its own. Refresh explicitly so the file appears when
-      // the user switches back to the browse view.
-      refreshDirectory();
+      setAppError(result.error);
+      return;
     }
-  }, 'Failed to create AI chat: ');
+    navigateToBrowserPath(folderPath, result.filePath);
+    setPendingEditFile(result.filePath);
+    // The file is in the folder already being browsed, so currentPath doesn't
+    // change and nothing else would reload the listing.
+    refreshDirectory();
+  }, 'Failed to open the AI chat prompt: ');
 }

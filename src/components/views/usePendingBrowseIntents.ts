@@ -41,7 +41,6 @@ export function usePendingBrowseIntents(mainContainerRef: RefObject<HTMLElement 
   const pendingScrollToFile = useAS(s => s.pendingScrollToFile);
   const pendingScrollToHeadingSlug = useAS(s => s.pendingScrollToHeadingSlug);
   const pendingEditFile = useAS(s => s.pendingEditFile);
-  const pendingEditView = useAS(s => s.pendingEditView);
   const pendingExpandFile = useAS(s => s.pendingExpandFile);
 
   const previousPathRef = useRef<string | null>(null);
@@ -61,8 +60,8 @@ export function usePendingBrowseIntents(mainContainerRef: RefObject<HTMLElement 
   useEffect(() => {
     if (loading) return;
 
-    // Skip browser scroll handling when not in browser view — ThreadView
-    // manages its own scrolling and we don't want to interfere.
+    // Skip browser scroll handling when not in browser view: hidden, the
+    // listing has no layout to scroll.
     if (!isActive) {
       // Keep the tracked folder in sync so returning to this tab isn't mistaken
       // for a folder navigation (which would save a scrollTop belonging to a
@@ -142,7 +141,7 @@ export function usePendingBrowseIntents(mainContainerRef: RefObject<HTMLElement 
     // a row here. Store-only: expanding and editing are state changes the
     // entry renders from, so nothing here waits on the DOM.
     // See: (file_attachments.md#the-pending-edit-request-has-to-survive-an-attachment-path)
-    if (pendingEditFile && pendingEditView === 'browser') {
+    if (pendingEditFile) {
       if (useAS.getState().items.has(pendingEditFile)) {
         setItemExpanded(pendingEditFile, true);
         // An object file switches the editor to Show Properties (see editingPatch); persist that.
@@ -161,7 +160,7 @@ export function usePendingBrowseIntents(mainContainerRef: RefObject<HTMLElement 
       setItemExpanded(pendingExpandFile, true);
       clearPendingExpandFile();
     }
-  }, [loading, pendingScrollToFile, pendingScrollToHeadingSlug, pendingEditFile, pendingEditView, pendingExpandFile, currentPath, isActive, mainContainerRef]);
+  }, [loading, pendingScrollToFile, pendingScrollToHeadingSlug, pendingEditFile, pendingExpandFile, currentPath, isActive, mainContainerRef]);
 
   // Clear any pending debounced save on unmount (entering single-file mode,
   // full app teardown, closing the folder). BrowseView does not unmount on tab

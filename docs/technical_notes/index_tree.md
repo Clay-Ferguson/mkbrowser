@@ -92,7 +92,7 @@ Tree-initiated changes also refresh the browse view when `affectsBrowseListing(f
 
 Several places ask the tree to show a path:
 
-- The entry action bar's "Reveal in folder tree" button calls `revealInTree`. The button is hidden for attachments, in the AI Chat tab (which shows "Show in Browse View" instead), and when the tree is hidden.
+- The entry action bar's "Reveal in folder tree" button calls `revealInTree`. The button is hidden for attachments and when the tree is hidden.
 - The breadcrumb's "Reveal in folder tree" button calls `setPendingIndexTreeReveal(currentPath)` after switching to the Browse tab.
 - Right-clicking a bookmark in `BookmarksPopupMenu` calls `revealInTree`.
 - At startup, a file named on the command line is opened in single-file mode and revealed with `setPendingIndexTreeReveal(file, true)`. The `true` also expands that file's node, as a click would.

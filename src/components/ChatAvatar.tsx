@@ -1,31 +1,33 @@
 /**
- * Avatar graphics for the AI Chat thread view.
+ * Avatar graphics for AI Chat files (HUMAN-XXX.md and AI-XXX.md), drawn by MarkdownEntry.
  *
- * Each avatar is defined ONCE as an SVG <symbol> inside ThreadAvatarDefs,
+ * Each avatar is defined ONCE as an SVG <symbol> inside ChatAvatarDefs,
  * and every conversation turn renders only a tiny <svg><use/></svg> reference
  * to it.  This keeps the DOM cost negligible even with a hundred turns on
  * screen at once — the browser rasterizes the shared symbol, not a fresh
  * copy of the artwork per row.
  *
- * See: (USER_GUIDE.md#chat-thread-view)
+ * See: (ai_chat.md#how-a-conversation-is-displayed)
+ * See: (USER_GUIDE.md#viewing-a-conversation)
  */
 
 /**
  * Hidden SVG block holding the avatar artwork as reusable symbols.
- * Render this exactly once, anywhere inside the thread view.
+ * Rendered exactly once, by App, outside the views: a symbol inside a hidden
+ * (display:none) view could not be relied on from the visible one.
  */
-export function ThreadAvatarDefs() {
+export function ChatAvatarDefs() {
   return (
     <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
       <defs>
-        <clipPath id="thread-avatar-clip">
+        <clipPath id="chat-avatar-clip">
           <circle cx="32" cy="32" r="30" />
         </clipPath>
 
         {/* ---- Human: friendly face in a blue badge ---- */}
-        <symbol id="thread-avatar-human" viewBox="0 0 64 64">
+        <symbol id="chat-avatar-human" viewBox="0 0 64 64">
           <circle cx="32" cy="32" r="30" fill="#1e293b" />
-          <g clipPath="url(#thread-avatar-clip)">
+          <g clipPath="url(#chat-avatar-clip)">
             {/* shoulders / shirt */}
             <path
               d="M 3 64 Q 5 45 32 45 Q 59 45 61 64 Z"
@@ -69,9 +71,9 @@ export function ThreadAvatarDefs() {
         </symbol>
 
         {/* ---- AI: robot head in an emerald badge ---- */}
-        <symbol id="thread-avatar-robot" viewBox="0 0 64 64">
+        <symbol id="chat-avatar-robot" viewBox="0 0 64 64">
           <circle cx="32" cy="32" r="30" fill="#1e293b" />
-          <g clipPath="url(#thread-avatar-clip)">
+          <g clipPath="url(#chat-avatar-clip)">
             {/* antenna */}
             <line x1="32" y1="14" x2="32" y2="8.5" stroke="#94a3b8" strokeWidth="2.2" strokeLinecap="round" />
             <circle cx="32" cy="7.5" r="2.8" fill="#34d399" />
@@ -104,16 +106,16 @@ export function ThreadAvatarDefs() {
   );
 }
 
-interface ThreadAvatarProps {
+interface ChatAvatarProps {
   role: 'human' | 'ai';
 }
 
 /**
  * A ~50px avatar shown to the left of each conversation turn so the reader
  * can tell human vs AI turns at a glance.  Renders only a <use> reference;
- * the artwork itself lives in ThreadAvatarDefs.
+ * the artwork itself lives in ChatAvatarDefs.
  */
-function ThreadAvatar({ role }: ThreadAvatarProps) {
+function ChatAvatar({ role }: ChatAvatarProps) {
   return (
     <svg
       className="w-[50px] h-[50px] flex-shrink-0"
@@ -121,9 +123,9 @@ function ThreadAvatar({ role }: ThreadAvatarProps) {
       role="img"
       aria-label={role === 'human' ? 'Human' : 'AI'}
     >
-      <use href={role === 'human' ? '#thread-avatar-human' : '#thread-avatar-robot'} />
+      <use href={role === 'human' ? '#chat-avatar-human' : '#chat-avatar-robot'} />
     </svg>
   );
 }
 
-export default ThreadAvatar;
+export default ChatAvatar;

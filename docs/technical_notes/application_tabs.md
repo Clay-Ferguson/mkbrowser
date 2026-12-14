@@ -5,7 +5,7 @@
 This application uses a tab layout where each tab is one of the top-level views (aka panels or pages) that we display. The set of views is the `AppView` union type in `src/shared/types.ts`:
 
 ```ts
-export type AppView = 'browser' | 'search-results' | 'settings' | 'folder-analysis' | 'ai-settings' | 'ai-models' | 'ai-personas' | 'thread' | 'folder-graph' | 'calendar' | 'types-editor' | 'tags-editor' | 'help';
+export type AppView = 'browser' | 'search-results' | 'settings' | 'folder-analysis' | 'ai-settings' | 'ai-models' | 'ai-personas' | 'folder-graph' | 'calendar' | 'types-editor' | 'tags-editor' | 'help';
 ```
 
 Each view is a component in `src/components/views/`:
@@ -13,7 +13,6 @@ Each view is a component in `src/components/views/`:
 | `AppView` | Tab label | Component |
 |-----------|-----------|-----------|
 | `browser` | Browse | `IndexTreeView` + `BrowseView` (or `BrowseFile` in single-file mode) |
-| `thread` | AI Chat | `ThreadView` |
 | `search-results` | Search | `SearchResultsView` |
 | `folder-analysis` | Analysis | `FolderAnalysisView` |
 | `folder-graph` | Graph | `FolderGraphView` |
@@ -30,24 +29,23 @@ The `browser` view is the main, default tab (see `src/App.tsx`). Any new page sh
 
 ## Tab Navigation
 
-The tab bar is the `AppTabButtons` component (`src/components/AppTabButtons.tsx`). It holds the app logo (which opens the File menu), the tab buttons, the System menu button, the Back/Forward buttons, and an "Up Level" button that appears on the Browse and AI Chat tabs when browsing below the root folder.
+The tab bar is the `AppTabButtons` component (`src/components/AppTabButtons.tsx`). It holds the app logo (which opens the File menu), the tab buttons, the System menu button, the Back/Forward buttons, and an "Up Level" button that appears on the Browse tab when browsing below the root folder.
 
 The active tab is `currentView` in the single Zustand store (the view slice, `src/store/view.ts`). Clicking a tab button calls `setCurrentView(tab.id)`, and the views re-render to show the new one. Only one tab is active at a time.
 
 ### Which tabs are shown
 
-Not every tab is always in the tab bar. The `allTabs` array in `AppTabButtons` defines the canonical order (Browse, AI Chat, Search, Analysis, Graph, Settings, AI Settings, AI Models, AI Personas, Types, Tags, Calendar, Help), and it is filtered down to the tabs that should currently be visible. A tab is visible for one of two reasons:
+Not every tab is always in the tab bar. The `allTabs` array in `AppTabButtons` defines the canonical order (Browse, Search, Analysis, Graph, Settings, AI Settings, AI Models, AI Personas, Types, Tags, Calendar, Help), and it is filtered down to the tabs that should currently be visible. A tab is visible for one of two reasons:
 
 - **Explicitly shown.** The store's `visibleTabs` set (initially just `browser`) is changed with `showTab(tab)` / `hideTab(tab)`. The System menu opens Settings, AI Settings, Types, Tags, and Help this way (`showTab` then `setCurrentView`). AI Models and AI Personas have no menu items: they are opened only by the **Configure Models** and **Configure Personas** buttons on the AI Settings tab, the same way. The Calendar tab is shown the same way, by `showCalendarForFolder` in the calendar slice, by `src/renderer/calendarNav.ts`, and by `SearchResultsView`. `visibleTabs` is not persisted, so it resets on restart.
 - **Derived from data.** These tabs appear whenever their data exists:
   - Search: `lastSearchDefinition !== null`. It is set as soon as any search runs, so a search with no results still shows the tab.
   - Analysis: `folderAnalysis !== null`.
   - Graph: `folderGraph !== null`.
-  - AI Chat: the current folder's entries contain a `HUMAN.md` or `AI.md` file (`isAiThreadByEntries`), or AI Chat is already the active view.
 
 ### Closing tabs
 
-Every tab except Browse and AI Chat has a close (×) button. Closing a tab clears whatever keeps it visible: `hideTab` for the explicitly shown tabs, `clearSearchResults()` for Search, `setFolderAnalysis(null)` for Analysis, and `setFolderGraph(null)` for Graph. If the closed tab was the active one, the view falls back to Browse. The AI Chat tab has no close button, because its visibility follows the folder being browsed.
+Every tab except Browse has a close (×) button. Closing a tab clears whatever keeps it visible: `hideTab` for the explicitly shown tabs, `clearSearchResults()` for Search, `setFolderAnalysis(null)` for Analysis, and `setFolderGraph(null)` for Graph. If the closed tab was the active one, the view falls back to Browse.
 
 ## Mounting and Scroll Position (important)
 
@@ -84,7 +82,7 @@ setCurrentView('search-results');
 
 Related helpers:
 
-- `navigateToBrowserPath(path, scrollToFile?, view = 'browser')` sets the folder, switches the view, and exits single-file browsing, all in one atomic state update.
+- `navigateToBrowserPath(path, scrollToFile?)` sets the folder, switches to the Browse tab, and exits single-file browsing, all in one atomic state update.
 - `showTab(tab)` / `hideTab(tab)` / `isTabVisible(tab)` manage the `visibleTabs` set. Call `showTab` before `setCurrentView` for any tab that is not data-derived, or the view will be active with no tab button.
 - `showCalendarForFolder(folder)` shows and selects the Calendar tab and starts loading, in one update.
 - `useIsActiveView(view)` is the hook that tells a component whether its view is the one on screen.

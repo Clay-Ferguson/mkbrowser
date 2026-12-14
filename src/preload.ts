@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from 'electron';
-import type { AppConfig, ElectronAPI, CalendarEventResult, HtmlExportOptions, SearchDefinition } from './shared/shared';
+import type { AppConfig, ElectronAPI, CalendarEventResult, ChatTurnMode, HtmlExportOptions, SearchDefinition } from './shared/shared';
 import { TEST_HOOKS_ARG } from './shared/shared';
 
 // Expose protected methods to the renderer process
@@ -91,20 +91,18 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // Runs a .sh file (the tree's Run menu item). See: (USER_GUIDE.md#running-shell-scripts)
   runShellScript: (filePath: string) =>
     ipcRenderer.invoke('run-shell-script', filePath),
-  // AI Chat: Ask AI and Reply. See: (ai_chat.md#code-map)
+  // AI Chat: Ask AI, and starting the next prompt. See: (ai_chat.md#code-map)
   // See: (USER_GUIDE.md#ai-chat)
-  askAi: (prompt: string, parentFolderPath: string) =>
-    ipcRenderer.invoke('ask-ai', prompt, parentFolderPath),
-  replyToAi: (parentFolderPath: string, createSubFolder: boolean) =>
-    ipcRenderer.invoke('reply-to-ai', parentFolderPath, createSubFolder),
+  askAi: (prompt: string, humanFilePath: string) =>
+    ipcRenderer.invoke('ask-ai', prompt, humanFilePath),
+  startChatTurn: (folderPath: string, mode: ChatTurnMode) =>
+    ipcRenderer.invoke('start-chat-turn', folderPath, mode),
   // AI Usage Statistics in AI Settings. See: (USER_GUIDE.md#ai-usage-statistics)
   getAiUsage: () => ipcRenderer.invoke('get-ai-usage'),
   resetAiUsage: () => ipcRenderer.invoke('reset-ai-usage'),
   // "Browse Logs" in AI Settings. See: (USER_GUIDE.md#ai-logs)
   openAiLogsFolder: () => ipcRenderer.invoke('open-ai-logs-folder'),
   queueScriptedAnswer: (answer: string) => ipcRenderer.invoke('queue-scripted-answer', answer),
-  // Builds the AI Chat tab's thread. See: (ai_chat.md#how-the-thread-is-gathered)
-  gatherThreadEntries: (folderPath: string) => ipcRenderer.invoke('gather-thread-entries', folderPath),
   // AI Rewrite of a whole file or a selection. See: (USER_GUIDE.md#ai-rewrite)
   rewriteContent: (content: string, filePath: string, hasIndexFile: boolean) => ipcRenderer.invoke('rewrite-content', content, filePath, hasIndexFile),
   rewriteContentSelection: (content: string, selectionFrom: number, selectionTo: number, filePath: string, hasIndexFile: boolean) => ipcRenderer.invoke('rewrite-content-selection', content, selectionFrom, selectionTo, filePath, hasIndexFile),

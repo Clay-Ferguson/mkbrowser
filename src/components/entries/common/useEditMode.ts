@@ -117,7 +117,7 @@ export function useEditMode({ path }: UseEditModeOptions): EditModeState {
 
   const isEditing = item?.editing ?? false;
   // Until the seeding effect below has written editContent (edit mode entered
-  // from a store intent — search-result Edit, New File, thread Reply), derive
+  // from a store intent — search-result Edit, New File, Continue AI Chat), derive
   // it from the saved content. Otherwise the editor mounts empty and the seed
   // arrives as an external sync — an undoable whole-doc insert, so the first
   // Ctrl+Z blanks the file.

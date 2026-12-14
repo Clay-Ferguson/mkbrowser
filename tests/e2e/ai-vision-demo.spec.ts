@@ -19,19 +19,14 @@ test.describe('AI Vision Demo', () => {
 
     cleanupScreenshots(screenshotDir);
     cleanupTestDataFiles();
-    await resetSettings(mainWindow, { aiEnabled: true });
 
-    // Clean up any previously created AI chat folders (H, H1, H2, …), HUMAN.md files,
-    // and A folders inside ai-vision-demo
+    // An earlier run's chat left the demo folder in Document Mode; the chat files
+    // themselves are removed by cleanupTestDataFiles.
     const visionDemoDir = path.join(__dirname, '../../mkbrowser-test/ai-vision-demo');
-    for (const entry of fs.readdirSync(visionDemoDir, { withFileTypes: true })) {
-      const entryPath = path.join(visionDemoDir, entry.name);
-      if (entry.isDirectory() && (/^H\d*$/.test(entry.name) || entry.name === 'A')) {
-        fs.rmSync(entryPath, { recursive: true, force: true });
-      } else if (!entry.isDirectory() && entry.name === 'HUMAN.md') {
-        fs.rmSync(entryPath, { force: true });
-      }
-    }
+    const visionIndexFile = path.join(visionDemoDir, '.INDEX.yaml');
+    fs.rmSync(visionIndexFile, { force: true });
+
+    await resetSettings(mainWindow, { aiEnabled: true });
 
     const aiAnswer =
       `- What's in the image: Mont Saint-Michel—the iconic tidal island with a medieval abbey at the top and a village on the slopes. It's lit up, with water and marshes around that reflect the lights.
@@ -114,14 +109,14 @@ test.describe('AI Vision Demo', () => {
     await demoClick(newAiChatItem);
     await mainWindow.waitForTimeout(2000);
 
-    // ── 7. Now on the Chat tab — screenshot and narrate ───────────────
+    // ── 7. The prompt's editor is open ────────────────────────────────
     const cmEditor = mainWindow.locator('.cm-editor').first();
     await expect(cmEditor).toBeVisible({ timeout: 10000 });
-    await takeScreenshot(mainWindow, null, screenshotDir, step++, 'chat-tab-open');
+    await takeScreenshot(mainWindow, null, screenshotDir, step++, 'prompt-editor-open');
     writeNarration(
       screenshotDir,
       step++,
-      `This is the Chat tab, with the editor open and ready. 
+      `The editor is open and ready. 
       This is where we'll enter our question about the image.`
     );
 
@@ -169,39 +164,24 @@ test.describe('AI Vision Demo', () => {
       The AI identified the image as Mont Saint Michel, the iconic tidal island in Normandy, France.`
     );
 
-    // ── 12. Switch to Browse tab ──────────────────────────────────────
-    const browseTab = mainWindow.getByTestId('tab-button-browser');
-    await expect(browseTab).toBeVisible({ timeout: 5000 });
-    await takeScreenshot(mainWindow, browseTab, screenshotDir, step++, 'highlight-browse-tab');
-    writeNarration(
-      screenshotDir,
-      step++,
-      `Now let's go back to the Browse tab to see our files and folders.`
-    );
-
-    await demoClick(browseTab);
+    // ── 12. Back to the top: image, question and answer in one folder ──
+    const entries = mainContent.getByTestId('browser-entry-markdown');
+    await expect(entries).toHaveCount(2);
+    await expect(entries.nth(0)).toContainText('HUMAN-001.md');
+    await expect(entries.nth(1)).toContainText('AI-002.md');
+    await mainContent.evaluate((el) => { el.scrollTop = 0; });
     await mainWindow.waitForTimeout(1000);
 
-    // ── 13. Navigate up one level ─────────────────────────────────────
-    const upLevelButton = mainWindow.getByTestId('navigate-up-button');
-    await expect(upLevelButton).toBeVisible({ timeout: 5000 });
-    await takeScreenshot(mainWindow, upLevelButton, screenshotDir, step++, 'highlight-up-level');
+    await takeScreenshot(mainWindow, null, screenshotDir, step++, 'whole-conversation');
     writeNarration(
       screenshotDir,
       step++,
-      `We're back on the Browse tab.
-      We will click the "Up Level" button to go back up one level in the folder hierarchy to see where we started.`
+      `If we scroll back up, we can see that the image, our question, and the AI's answer are all together in this one folder. From here, we can continue the conversation whenever we like, with the "Continue AI Chat" button at the bottom.`
     );
 
-    await demoClick(upLevelButton);
-    await mainWindow.waitForTimeout(1000);
-
-    await takeScreenshot(mainWindow, null, screenshotDir, step++, 'back-at-start');
-    writeNarration(
-      screenshotDir,
-      step++,
-      `This is the folder where we started, and we can see that the AI's answer folder has been created alongside our original image. From here, we can continue the conversation by branching at any point, and we can do it all from the Browse tab or from the Chat tab.`
-    );
+    // Leave the checked-in folder as it was found.
+    cleanupTestDataFiles();
+    fs.rmSync(visionIndexFile, { force: true });
 
     logScreenshotSummary(screenshotDir);
   });

@@ -14,7 +14,7 @@ import { takeScreenshot, writeNarration, demoClick, insertText, logScreenshotSum
  * NOTE: This is a work-in-progress demo. Narrations are written assuming more
  * of the demo follows — they should not sound like an ending.
  *
- * See: (ai_chat.md#what-the-view-shows)
+ * See: (USER_GUIDE.md#selecting-the-active-persona)
  */
 test.describe('AI Chat Persona Demo', () => {
   test('define an AI persona and start a chat with it', async ({ mainWindow }) => {
@@ -23,13 +23,12 @@ test.describe('AI Chat Persona Demo', () => {
 
     cleanupScreenshots(screenshotDir);
     cleanupTestDataFiles();
-    await resetSettings(mainWindow, { aiEnabled: true, seedModel: true });
 
-    // Delete any leftover HUMAN.md in the folder we start out in (mkbrowser-test).
-    // If it already exists, starting a new chat warns that the file is present,
-    // which would interrupt the demo. Removing it ensures a clean run every time.
-    const testDataDir = path.resolve(path.join(__dirname, '../../mkbrowser-test'));
-    fs.rmSync(path.join(testDataDir, 'HUMAN.md'), { force: true });
+    // A conversation takes over a folder (it becomes a Document Mode one), so the
+    // demo gets its own rather than converting mkbrowser-test itself.
+    fs.mkdirSync(path.join(__dirname, '../../mkbrowser-test/my-pirate-chat'), { recursive: true });
+
+    await resetSettings(mainWindow, { aiEnabled: true, seedModel: true });
 
     let step = 1;
 
@@ -147,6 +146,19 @@ test.describe('AI Chat Persona Demo', () => {
       `Now let's start a brand new chat conversation with our Pirate agent.`
     );
 
+    // ── Enter the folder the conversation will live in ────────────────
+    const chatFolder = mainContent.getByText('my-pirate-chat').first();
+    await expect(chatFolder).toBeVisible({ timeout: 10000 });
+    await takeScreenshot(mainWindow, chatFolder, screenshotDir, step++, 'highlight-chat-folder');
+    writeNarration(
+      screenshotDir,
+      step++,
+      `Each conversation lives in its own folder, and we have an empty one ready for this chat, so we'll go into it.`
+    );
+
+    await demoClick(chatFolder);
+    await mainWindow.waitForTimeout(1000);
+
     // ── 7. Open the Tools menu ────────────────────────────────────────
     const toolsMenuButton = mainWindow.getByTestId('tools-menu-button');
     await expect(toolsMenuButton).toBeVisible({ timeout: 5000 });
@@ -181,7 +193,7 @@ test.describe('AI Chat Persona Demo', () => {
     writeNarration(
       screenshotDir,
       step++,
-      `A new chat has started, and here in the Chat tab we have an editor ready for our message.
+      `A new chat has started, and we have an editor ready for our message.
       We will enter a prompt to begin a conversation with the Agent.`
     );
 
@@ -237,29 +249,31 @@ When the sun dips below the horizon and the moon rises like a silver doubloon ov
        We have learned a little something about pirate nightlife.`
     );
 
-    // ── 12. Click the "Reply" button to continue the conversation ─────
-    const replyButton = activeView(mainWindow).getByTestId('ai-reply-button');
-    await expect(replyButton).toBeVisible({ timeout: 5000 });
-    await takeScreenshot(mainWindow, replyButton, screenshotDir, step++, 'highlight-reply');
+    // ── 12. Click "Continue AI Chat..." ───────────────────────────────
+    const continueButton = activeView(mainWindow).getByTestId('continue-ai-chat-button');
+    await expect(continueButton).toBeVisible({ timeout: 5000 });
+    await continueButton.scrollIntoViewIfNeeded();
+    await mainWindow.waitForTimeout(500);
+    await takeScreenshot(mainWindow, continueButton, screenshotDir, step++, 'highlight-continue');
     writeNarration(
       screenshotDir,
       step++,
-      `On the Pirate's answer file there's a reply button.
+      `Below the Pirate's answer there's a "Continue AI Chat" button.
       We will click it to ask a follow-up question.`
     );
 
-    await demoClick(replyButton);
+    await demoClick(continueButton);
     await mainWindow.waitForTimeout(2000);
 
     // ── 13. Type the follow-up question ───────────────────────────────
-    const replyEditor = mainWindow.locator('.cm-editor').first();
-    await expect(replyEditor).toBeVisible({ timeout: 10000 });
+    const followUpEditor = mainWindow.locator('.cm-editor').first();
+    await expect(followUpEditor).toBeVisible({ timeout: 10000 });
 
     const secondPrompt =
       "Ahoy! I've heard there's a newfangled device sailors put on their ships nowadays to navigate better. Have you heard of it?";
     await insertText(mainWindow, secondPrompt, true);
 
-    await takeScreenshot(mainWindow, replyEditor, screenshotDir, step++, 'second-prompt-entered');
+    await takeScreenshot(mainWindow, followUpEditor, screenshotDir, step++, 'second-prompt-entered');
     writeNarration(
       screenshotDir,
       step++,
@@ -299,13 +313,9 @@ So keep yer glowin' boxes, matey. I'll take me sextant and a sky full o' stars a
     await expect(mainWindow.getByText('Magic in a tin').first()).toBeVisible({ timeout: 30000 });
     await mainWindow.waitForTimeout(1000);
 
-    // The answer is long, so scroll the chat container to the bottom to be
+    // The answer is long, so scroll the folder listing to the bottom to be
     // sure the Pirate's full reply is visible on screen.
-    await mainWindow.evaluate(() => {
-      const scrollers = Array.from(document.querySelectorAll('main, [class*="overflow-y-auto"]'));
-      const scroller = scrollers.find((el) => el.scrollHeight > el.clientHeight);
-      if (scroller) scroller.scrollTop = scroller.scrollHeight;
-    });
+    await mainContent.evaluate((el) => { el.scrollTop = el.scrollHeight; });
     await mainWindow.waitForTimeout(1000);
 
     await takeScreenshot(mainWindow, null, screenshotDir, step++, 'second-pirate-response');

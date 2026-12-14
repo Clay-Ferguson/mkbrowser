@@ -69,7 +69,6 @@ describe('openWikiLink', () => {
       currentPath: '/notes',
       browseFileName: null,
       pendingEditFile: null,
-      pendingEditView: null,
       indexTreeRoot: null,
     });
   });
@@ -111,7 +110,6 @@ describe('openWikiLink', () => {
     expect(state.currentPath).toBe('/notes');
     expect(state.browseFileName).toBe('My Note.md');
     expect(state.pendingEditFile).toBe('/notes/My Note.md');
-    expect(state.pendingEditView).toBe('browser');
   });
 
   it('never creates a target outside the linking file\'s folder', async () => {

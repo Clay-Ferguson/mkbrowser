@@ -5,7 +5,6 @@ import { TagIcon as TagIconSolid, AdjustmentsHorizontalIcon as PropsIconSolid } 
 import { api, ipcErrorMessage } from '../../renderer/api';
 import { saveAiConfig, saveSettings } from '../../renderer/config';
 import type { FileEntry } from '../../global';
-import type { AppView } from '../../shared/types';
 import { splitFrontMatter, getPropsFromYaml, getFrontMatterError, removeFrontMatterProperty } from '../../shared/frontMatterUtil';
 import { getTagsFromYaml, isYamlParseable, removeTagFromText } from '../../shared/tagUtil';
 import { CALENDAR_PROPS } from '../../shared/calendarUtil';
@@ -15,8 +14,6 @@ import {
   setHighlightItem,
   clearItemGoToLine,
   navigateToBrowserPath,
-  setPendingEditFile,
-  setPendingThreadScrollToBottom,
   setItemContent,
   getItemEditContent,
   setAppError,
@@ -42,7 +39,9 @@ import { getFileName, getParentPath } from '../../renderer/pathUtil';
 import { openCalendarAtDate } from '../../renderer/calendarNav';
 import { extractTimestamp } from '../../shared/timeUtil';
 import { trackScrollbarPress, pressStartedOnScrollbar } from '../../renderer/scrollbarPress';
-import { HUMAN_FILENAME, AI_FILENAME } from '../../shared/specialFiles';
+import { refreshDirectory } from '../../renderer/directoryLoader';
+import { isLastPrompt, parseChatFileName } from '../../shared/ai/aiPatterns';
+import ChatAvatar from '../ChatAvatar';
 import {
   useEditableEntry,
   useEditorChrome,
@@ -61,39 +60,9 @@ import { BUTTON_CLASS_SM_PURPLE, BUTTON_CLASS_ICON_SOLID_BLUE, MARKDOWN_CONTENT_
 
 interface MarkdownEntryProps extends BaseEntryProps, AttachMenuProps {
   entry: FileEntry;
-  view: AppView;
   // The paperclip button: pastes the cut items into this file's attach folder. See: (file_attachments.md#paperclip-button-srccomponentsentriesmarkdownentrytsx)
   onPasteAsAttachment?: (filePath: string) => void;
   isAttachment?: boolean;
-}
-
-
-/**
- * Creates the reply HUMAN.md for the next conversation turn and navigates to it.
- * Module-level (not in the component) so its try/catch/finally doesn't make the
- * React Compiler bail out on MarkdownEntry.
- *
- * See: (ai_chat.md#replying-to-the-ai)
- * See: (scroll_management.md#pendingthreadscrolltobottom)
- */
-async function replyToAiAndNavigate(entryPath: string, view: AppView): Promise<void> {
-  try {
-    const parentFolder = getParentPath(entryPath);
-    const result = await api.replyToAi(parentFolder, true);
-    if ('error' in result) {
-      setAppError('Could not create the reply: ' + result.error);
-    } else {
-      if (view === 'thread') {
-        navigateToBrowserPath(result.folderPath, undefined, 'thread');
-        setPendingThreadScrollToBottom();
-      } else {
-        navigateToBrowserPath(result.folderPath, result.filePath, view);
-      }
-      setPendingEditFile(result.filePath, view);
-    }
-  } catch (err) {
-    setAppError('Could not create the reply: ' + ipcErrorMessage(err));
-  }
 }
 
 
@@ -159,8 +128,9 @@ async function saveCalendarProps(path: string, newContent: string): Promise<void
  * Entry component for Markdown files. Expands inline to show a rendered MarkdownView; clicking
  * the content area (or any block) opens an inline CodeMirror editor. Supports:
  * - AI rewrite of the whole document or a selected range (via the shared streaming dialog)
- * - Ask AI (sends the file content to the AI; only shown for HUMAN.md files)
- * - Reply (creates a new HUMAN.md for the next conversation turn; only shown for AI.md files)
+ * - Ask AI (sends the file content to the AI; only shown for the last
+ *   HUMAN-XXX.md prompt of a conversation)
+ * - A human or robot avatar beside the content of HUMAN-XXX.md / AI-XXX.md files
  * - Tags panel and front-matter properties display/editing
  * - Calendar-info editing via a dedicated dialog
  * - Paste-as-attachment workflows (both cut-items and clipboard), plus creating
@@ -173,12 +143,14 @@ async function saveCalendarProps(path: string, newContent: string): Promise<void
  * See: (USER_GUIDE.md#editing-files)
  */
 function MarkdownEntry(props: MarkdownEntryProps) {
-  const { entry, view, onMoveUp, onMoveDown, onMoveToTop, onMoveToBottom, onPasteAsAttachment, isAttachment = false, alwaysExpandedEditor = false } = props;
+  const { entry, onMoveUp, onMoveDown, onMoveToTop, onMoveToBottom, onPasteAsAttachment, isAttachment = false, alwaysExpandedEditor = false } = props;
   const item = useAS(s => s.items.get(entry.path));
+  // AI Chat files are recognized by name alone. See: (ai_chat.md#files-of-a-conversation)
+  const chatRole = parseChatFileName(entry.name)?.role;
   const hasCutItems = useAS(s => hasAnyCutItems(s.items));
 
   const { core, rename, del, loading, content, edit } = useEditableEntry(props, {
-    defaultExpanded: true,
+    defaultExpanded: chatRole !== 'think',
     errorMessage: '*Error reading file*',
   });
   const { isRenaming, isExpanded, isSelected, isHighlighted, isBookmarked } = core;
@@ -190,6 +162,12 @@ function MarkdownEntry(props: MarkdownEntryProps) {
   const hasIndexFile = useAS(s => s.hasIndexFile);
   const { aiEnabled, selectedPromptName, tagsVisible, setTagsVisible } = useAiConfig();
 
+  // The Ask AI button, offered only while editing the conversation's last prompt. Checking
+  // `isEditing` first keeps the scan of the listing off every other store change.
+  // See: (ai_chat.md#asking-the-ai)
+  const canAskAi = useAS(s => aiEnabled && chatRole === 'human' && !isAttachment && edit.isEditing
+    && isLastPrompt(s.currentEntries.map((e) => e.name), entry.name));
+
   const [showCalendarDialog, setShowCalendarDialog] = useState(false);
   // Front matter of the unsaved edit buffer, populated only by a calendar-dialog save during an
   // edit (see the meta/propsDisplay block below). Cleared when edit mode ends, at which point the
@@ -199,7 +177,6 @@ function MarkdownEntry(props: MarkdownEntryProps) {
   const [pendingCursorPos, setPendingCursorPos] = useState<number | null>(null);
   const [isAiLoading, setIsAiLoading] = useState(false);
   const [hasSelection, setHasSelection] = useState(false);
-  const [isReplyLoading, setIsReplyLoading] = useState(false);
   const [aiErrorMessage, setAiErrorMessage] = useState<string | null>(null);
   const editorRef = useRef<CodeMirrorEditorHandle>(null);
 
@@ -279,67 +256,44 @@ function MarkdownEntry(props: MarkdownEntryProps) {
     saveSettings();
   };
 
-  // AI Chat turn files get the Ask AI / Reply buttons, only while AI is enabled. See: (ai_chat.md#overview)
-  const isHumanFile = aiEnabled && entry.name === HUMAN_FILENAME;
-  const isAiFile = aiEnabled && entry.name === AI_FILENAME;
-
+  // See: (ai_chat.md#where-the-response-goes)
+  // See: (USER_GUIDE.md#ai-chat)
+  //
   // `endEdit` closes the edit session once the answer is in — see onAskAI for why
   // that can't happen before the request instead.
   //
   // Promise .finally() instead of try/finally: the React Compiler bails out on
   // any try statement with a finalizer, which would de-optimize this component.
-  // See: (ai_chat.md#where-the-response-goes)
-  // See: (USER_GUIDE.md#ai-chat)
-  // See: (scroll_management.md#pendingthreadscrolltobottom)
   const handleAskAi = async (promptContent: string | undefined, endEdit: boolean) => {
     const textToSend = promptContent || content;
     if (!textToSend) return;
     setIsAiLoading(true);
     await runWithStreamingDialog(async (defer) => {
-      const parentFolder = getParentPath(entry.path);
-      const result = await api.askAi(textToSend, parentFolder);
+      const result = await api.askAi(textToSend, entry.path);
       if ('error' in result) {
         setAiErrorMessage(result.error);
       } else {
         defer(() => {
-          if (view === 'thread') {
-            navigateToBrowserPath(result.responseFolder, undefined, 'thread');
-            setPendingThreadScrollToBottom();
-          } else {
-            navigateToBrowserPath(result.responseFolder);
-          }
-          // Deliberately after the navigation, never before it: navigating has
-          // already cleared browseFileName, so setItemEditing's expanded-edit
-          // routing is a no-op here and can't queue a pendingScrollToFile for the
-          // folder we just left (which would linger until it is next opened).
-          // See: (single_file_browsing.md#entering-single-file-mode-expanded-editing)
+          // Before the navigation: ending an expanded edit queues a scroll back to
+          // the prompt (see editingPatch), which the one to the answer must replace.
           if (endEdit) handleCancelEdit();
+          navigateToBrowserPath(getParentPath(entry.path), result.outputPath);
+          // The answer is in the folder already being browsed, so nothing else
+          // would reload the listing.
+          refreshDirectory();
         });
       }
     }).finally(() => setIsAiLoading(false));
   };
 
-  // Reply on an AI.md: starts the next HUMAN.md turn. See: (USER_GUIDE.md#replying-in-a-thread)
-  const handleReply = () => {
-    setIsReplyLoading(true);
-    void replyToAiAndNavigate(entry.path, view).finally(() => setIsReplyLoading(false));
-  };
-
-  // "Show in Browse View" (AI Chat tab only): jumps to this turn's file in its folder.
-  // See: (ai_chat.md#what-the-view-shows)
-  const handleShowInBrowseView = () => {
-    setHighlightItem(entry.path);
-    navigateToBrowserPath(getParentPath(entry.path), entry.path);
-  };
-
   // Saves the file and sends it to the AI, ending the edit session only once the
-  // answer is ready (together with the navigation to the response folder).
+  // answer is ready (together with the scroll to the answer).
   //
   // The editor deliberately stays open for the duration — save-and-close here is
   // what broke expanded-editor mode. Maximized editing is hosted by BrowseFile
   // (see store/expandedEdit.ts), so ending the edit routes straight back to the
   // folder listing, unmounting this component mid-request and taking the
-  // streaming dialog and the deferred navigation down with it: the answer landed
+  // streaming dialog and the deferred refresh down with it: the answer landed
   // on disk but the user saw neither.
   // See: (ai_chat.md#asking-the-ai)
   const onAskAI = () => {
@@ -361,9 +315,9 @@ function MarkdownEntry(props: MarkdownEntryProps) {
   const headerRight = edit.isEditing ? (
     <EntryEditToolbar
       {...chrome.toolbarProps}
-      // HUMAN.md is the user's own prompt to the AI — rewriting it with AI
+      // A HUMAN file is the user's own prompt to the AI — rewriting it with AI
       // would defeat its purpose, so the button never appears while editing it.
-      showRewrite={chrome.canRewrite && !isHumanFile}
+      showRewrite={chrome.canRewrite && !(aiEnabled && chatRole === 'human')}
       onAiRewrite={handleAiRewrite}
       rewriteDisabled={edit.saving || isRewriting}
       isRewriting={isRewriting}
@@ -398,7 +352,7 @@ function MarkdownEntry(props: MarkdownEntryProps) {
         </>
       }
       middleExtras={
-        isHumanFile && !reviewing ? (
+        canAskAi && !reviewing ? (
           <button
             type="button"
             data-testid="ask-ai-button"
@@ -425,7 +379,6 @@ function MarkdownEntry(props: MarkdownEntryProps) {
         onMoveToBottom={onMoveToBottom}
         className="-mr-1.5"
         isAttachment={isAttachment}
-        onShowInBrowseView={view === 'thread' ? handleShowInBrowseView : undefined}
         {...bindAttachMenu(entry.path, props)}
       />
       {hasCutItems && onPasteAsAttachment && !entry.hasAttachFolder && (
@@ -437,17 +390,6 @@ function MarkdownEntry(props: MarkdownEntryProps) {
           aria-label="Paste cut items as attachments to this file"
         >
           <PaperClipIcon className="w-4 h-4 text-white" />
-        </button>
-      )}
-      {isAiFile && (
-        <button
-          type="button"
-          data-testid="ai-reply-button"
-          onClick={handleReply}
-          disabled={isReplyLoading}
-          className={`${BUTTON_CLASS_SM_PURPLE} flex-shrink-0`}
-        >
-          {isReplyLoading ? 'Creating...' : 'Reply'}
         </button>
       )}
     </>
@@ -639,6 +581,24 @@ function MarkdownEntry(props: MarkdownEntryProps) {
     <InvalidFrontMatterWarning error={frontMatterError} onMouseUp={handleFrontMatterErrorMouseUp} />
   ) : null;
 
+  // The rendered file, as shown whenever it isn't being edited.
+  const viewBody = (
+    <>
+      {frontMatterWarning}
+      {propsDisplay}
+      {objectCard}
+      <ErrorBoundary label="markdown content" resetKeys={[content]}>
+        <MarkdownView
+          content={content || ''}
+          showToc={showToc}
+          entryPath={entry.path}
+          onEditClick={edit.handleEditClick}
+        />
+      </ErrorBoundary>
+    </>
+  );
+  const avatarRole = chatRole === 'human' || chatRole === 'ai' ? chatRole : null;
+
   // During an in-place AI review (the CodeMirror unified merge view inside the live editor) the
   // tag pills/picker are hidden — TagsPicker writes into the edit buffer, which the editor
   // deliberately ignores during a review. Front matter is forced visible so a diff chunk in a
@@ -702,21 +662,16 @@ function MarkdownEntry(props: MarkdownEntryProps) {
                 {...chrome.reviewProps}
               />
             </>
-          ) : (
-            <>
-              {frontMatterWarning}
-              {propsDisplay}
-              {objectCard}
-              <ErrorBoundary label="markdown content" resetKeys={[content]}>
-                <MarkdownView
-                  content={content || ''}
-                  showToc={showToc}
-                  entryPath={entry.path}
-                  onEditClick={edit.handleEditClick}
-                />
-              </ErrorBoundary>
-            </>
-          )}
+          ) : avatarRole ? (
+            // The avatar has its own column, so the content is pushed right rather than down.
+            // See: (ai_chat.md#how-a-conversation-is-displayed)
+            <div className="flex items-start gap-3">
+              <ChatAvatar role={avatarRole} />
+              <div className={clsx('flex-1 min-w-0 min-h-[50px] border-l-4 pl-4', avatarRole === 'human' ? 'border-blue-500' : 'border-emerald-500')}>
+                {viewBody}
+              </div>
+            </div>
+          ) : viewBody}
         </div>
       </EntryShell>
       {showCalendarDialog && (

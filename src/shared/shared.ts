@@ -442,9 +442,8 @@ export interface AppConfig {
   agenticAllowedFolders?: string;
   /**
    * The name of the currently selected rewrite prompt. This is also the persona
-   * the AI Chat tab's "Chat with Persona" box selects.
+   * AI Chat uses.
    *
-   * See: (ai_chat.md#what-the-view-shows)
    * See: (USER_GUIDE.md#selecting-the-active-persona)
    */
   aiRewritePrompt?: string;
@@ -505,13 +504,6 @@ export interface FileEntry {
   /** File size in bytes (from the same stat as modifiedTime); undefined when stat failed */
   size?: number;
   content?: string;
-  /**
-   * Preview text from HUMAN.md or AI.md for AI conversation folders
-   *
-   * See: (ai_chat.md#how-the-thread-is-gathered)
-   * See: (USER_GUIDE.md#ai-conversation-hint-text)
-   */
-  aiHint?: string;
   /**
    * Position from .INDEX.yaml; undefined means not listed (appears after indexed entries)
    *
@@ -831,6 +823,16 @@ export interface ThesaurusLookup {
   synonyms: string[];
 }
 
+/**
+ * Why a chat prompt file is being started: `new` begins a conversation (and
+ * refuses when the folder already holds one), `continue` adds to the folder's
+ * conversation (or returns its unanswered prompt).
+ *
+ * See: (ai_chat.md#starting-a-conversation)
+ * See: (ai_chat.md#continuing-a-conversation)
+ */
+export type ChatTurnMode = 'new' | 'continue';
+
 export interface ElectronAPI {
   /** Platform path separator: '\\' on Windows, '/' elsewhere. */
   pathSep: string;
@@ -1006,18 +1008,16 @@ export interface ElectronAPI {
   checkHtmlExportTarget: (sourceFolder: string, outputFolder: string) => Promise<HtmlExportTargetCheck>;
   // Runs a .sh file (the tree's Run menu item). See: (USER_GUIDE.md#running-shell-scripts)
   runShellScript: (filePath: string) => Promise<{ success: boolean; error?: string }>;
-  // AI Chat: Ask AI and Reply. See: (ai_chat.md#code-map)
+  // AI Chat: Ask AI, and starting the next prompt. See: (ai_chat.md#code-map)
   // See: (USER_GUIDE.md#ai-chat)
-  askAi: (prompt: string, parentFolderPath: string) => Promise<{ outputPath: string; responseFolder: string; usage?: { input_tokens: number; output_tokens: number; total_tokens: number } } | { error: string }>;
-  replyToAi: (parentFolderPath: string, createSubFolder: boolean) => Promise<{ folderPath: string; filePath: string } | { error: string }>;
+  askAi: (prompt: string, humanFilePath: string) => Promise<{ outputPath: string; usage?: { input_tokens: number; output_tokens: number; total_tokens: number } } | { error: string }>;
+  startChatTurn: (folderPath: string, mode: ChatTurnMode) => Promise<{ filePath: string } | { error: string }>;
   // AI Usage Statistics in AI Settings. See: (USER_GUIDE.md#ai-usage-statistics)
   getAiUsage: () => Promise<AIUsageWithCosts>;
   resetAiUsage: () => Promise<void>;
   /** Opens the AI log folder in the OS file manager, creating it first if needed. See: (USER_GUIDE.md#ai-logs) */
   openAiLogsFolder: () => Promise<void>;
   queueScriptedAnswer: (answer: string) => Promise<void>;
-  // Builds the AI Chat tab's thread. See: (ai_chat.md#how-the-thread-is-gathered)
-  gatherThreadEntries: (folderPath: string) => Promise<{ isThread: boolean; entries: Array<{ role: 'human' | 'ai'; folderPath: string; filePath: string; fileName: string; modifiedTime: number; createdTime: number }>; childFolders: Array<{ role: 'human' | 'ai'; name: string; path: string; aiHint?: string }> }>;
   // AI Rewrite of the whole file. See: (USER_GUIDE.md#how-to-use-rewrite)
   rewriteContent: (content: string, filePath: string, hasIndexFile: boolean) => Promise<{ rewrittenContent: string; usage?: { input_tokens: number; output_tokens: number; total_tokens: number } } | { error: string }>;
   // AI Rewrite Selection. See: (USER_GUIDE.md#rewriting-a-selection)

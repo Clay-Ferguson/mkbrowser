@@ -13,6 +13,7 @@ import {
   appendNewEntries,
   moveInIndexYaml,
   moveToEdgeInIndexYaml,
+  appendToIndexYaml,
   insertIntoIndexYaml,
   renameInIndexYaml,
   getSortedDirEntries,
@@ -457,6 +458,14 @@ describe('insertIntoIndexYaml', () => {
 // of the freshly inserted file is tracked without waiting for the next reconcile.
 // Insert never adds an id to a file.
 // ---------------------------------------------------------------------------
+
+describe('appendToIndexYaml', () => {
+  it('adds names at the end, in the given order, moving any already listed', async () => {
+    writeIndex({ files: [{ name: 'b.md' }, { name: 'a.md' }, { name: 'a.md.attach' }] });
+    await appendToIndexYaml(tmpDir, ['z.md', 'b.md']);
+    expect(readIndex().files.map((f: IndexEntry) => f.name)).toEqual(['a.md', 'a.md.attach', 'z.md', 'b.md']);
+  });
+});
 
 describe('insertIntoIndexYaml seeds identity at insert time', () => {
   function readRaw(name: string) {
@@ -909,7 +918,7 @@ describe('getSortedDirEntries and readDirectory agree on indexed ordering (issue
     writeIndex({ files: [{ name: 'c.md' }, { name: 'a.md' }, { name: 'b.md' }] });
 
     const exportOrder = (await getSortedDirEntries(tmpDir)).map((e) => e.name);
-    const displayOrder = (await readDirectory(tmpDir, false)).map((e) => e.name);
+    const displayOrder = (await readDirectory(tmpDir)).map((e) => e.name);
 
     // Indexed entries follow the index; extras come after, by natural name order.
     const expected = ['c.md', 'a.md', 'b.md', 'extra1.md', 'extra2.md', 'zsub'];

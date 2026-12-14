@@ -20,14 +20,14 @@ import { BUTTON_CLASS_DLG_BLUE, BUTTON_CLASS_LINK_RED, SETTINGS_CHECKBOX_CLASS }
  * usage statistics, and opening the AI log folder ("Browse Logs").
  *
  * AI config lives on AppConfig (not AppSettings), so it is mirrored into the
- * store via `saveAiConfig` to keep the editor, ThreadView, and this form in sync
+ * store via `saveAiConfig` to keep the editor and this form in sync
  * without a full config reload.
  *
  * See: (USER_GUIDE.md#ai-settings)
  */
 function AISettingsView() {
   // AI config (lives top-level on AppConfig, not AppSettings) is mirrored into
-  // the store so this form, the editor, and ThreadView all stay in sync. Read
+  // the store so this form and the editor stay in sync. Read
   // the reactive values here; writes go through saveAiConfigField below.
   const {
     aiEnabled,
@@ -40,8 +40,7 @@ function AISettingsView() {
     aiRewritePrompts,
     agenticAllowedFolders: storedAgenticAllowedFolders,
   } = useAS(s => s.aiConfig);
-  // The active persona is always read from the store (ThreadView can change it
-  // too). See: (ai_chat.md#what-the-view-shows)
+  // The active persona, used by AI Chat and AI Rewrite. See: (USER_GUIDE.md#selecting-the-active-persona)
   const personaName = aiRewritePrompt || DEFAULT_PERSONA_NAME;
 
   // The Allowed Folders textarea keeps a local draft for keystroke

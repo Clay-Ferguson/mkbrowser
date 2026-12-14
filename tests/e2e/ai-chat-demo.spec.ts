@@ -1,7 +1,7 @@
 import * as fs from 'fs';
 import * as path from 'path';
 import { test, expect } from './fixtures/electronApp';
-import { takeScreenshot, writeNarration, demoClick, insertText, logScreenshotSummary, cleanupScreenshots, cleanupTestDataFiles, resetSettings, activeView, ACTION_BAR_FADE_MS } from './helpers/mediaUtils';
+import { takeScreenshot, writeNarration, demoClick, insertText, logScreenshotSummary, cleanupScreenshots, cleanupTestDataFiles, resetSettings, activeView } from './helpers/mediaUtils';
 
 /**
  * E2E Demo Test — AI Chat Feature
@@ -19,17 +19,13 @@ test.describe('AI Chat Demo', () => {
 
     cleanupScreenshots(screenshotDir);
     cleanupTestDataFiles();
+
+    // A conversation takes over a folder (it becomes a Document Mode one), so the
+    // demo gets its own rather than converting mkbrowser-test itself.
+    const chatDir = path.join(__dirname, '../../mkbrowser-test/my-tokyo-trip');
+    fs.mkdirSync(chatDir, { recursive: true });
+
     await resetSettings(mainWindow, { aiEnabled: true });
-
-    // Clean up any previously created AI chat folders (A, A1, A2, …) in mkbrowser-test
-    const testDataDir = path.join(__dirname, '../../mkbrowser-test');
-    for (const entry of fs.readdirSync(testDataDir, { withFileTypes: true })) {
-      if (entry.isDirectory() && /^A\d*$/.test(entry.name)) {
-        fs.rmSync(path.join(testDataDir, entry.name), { recursive: true, force: true });
-      }
-    }
-
-    fs.rmSync(path.join(testDataDir, 'HUMAN.md'), { force: true });
 
     // ── Chat transcript ───────────────────────────────────────────────
     const humanMessage1 =
@@ -61,6 +57,20 @@ test.describe('AI Chat Demo', () => {
       This lets you have a back and forth conversation with an AI, where each question and response is stored in it's own file.`
     );
 
+    // ── Enter the folder the conversation will live in ────────────────
+    const chatFolder = mainContent.getByText('my-tokyo-trip').first();
+    await expect(chatFolder).toBeVisible({ timeout: 10000 });
+    await takeScreenshot(mainWindow, chatFolder, screenshotDir, step++, 'highlight-chat-folder');
+    writeNarration(
+      screenshotDir,
+      step++,
+      `We have an empty folder here for planning a trip.
+      An AI conversation lives in a single folder, so we'll go into this one to start ours.`
+    );
+
+    await demoClick(chatFolder);
+    await mainWindow.waitForTimeout(1000);
+
     // ── 2. Open Tools menu ────────────────────────────────────────────
     const toolsMenuButton = mainWindow.getByTestId('tools-menu-button');
     await expect(toolsMenuButton).toBeVisible({ timeout: 5000 });
@@ -87,17 +97,17 @@ test.describe('AI Chat Demo', () => {
 
     await demoClick(newAiChatItem);
 
-    // Wait for the AI chat folder to be created and the editor to open
+    // Wait for the first prompt file to be created and the editor to open
     await mainWindow.waitForTimeout(2000);
 
-    // ── 4. HUMAN.md is open in edit mode — type the first question ───
+    // ── 4. HUMAN-001.md is open in edit mode — type the first question ───
     const cmEditor = mainWindow.locator('.cm-editor').first();
     await expect(cmEditor).toBeVisible({ timeout: 10000 });
     await takeScreenshot(mainWindow, null, screenshotDir, step++, 'editor-open');
     writeNarration(
       screenshotDir,
       step++,
-      `A new AI chat folder has been created, and the editor is open and ready for our question.`
+      `Our first prompt file has been created, named Human 001, and the editor is open and ready for our question.`
     );
 
     await insertText(mainWindow, humanMessage1, true);
@@ -140,25 +150,26 @@ test.describe('AI Chat Demo', () => {
       Now let's ask a follow up question.`
     );
 
-    // ── 7. Click the "Reply" button ───────────────────────────────────
-    const replyButton = activeView(mainWindow).getByTestId('ai-reply-button');
-    await expect(replyButton).toBeVisible({ timeout: 5000 });
-    await takeScreenshot(mainWindow, replyButton, screenshotDir, step++, 'highlight-reply');
+    // ── 7. Click "Continue AI Chat..." ────────────────────────────────
+    const continueButton = activeView(mainWindow).getByTestId('continue-ai-chat-button');
+    await expect(continueButton).toBeVisible({ timeout: 5000 });
+    await continueButton.scrollIntoViewIfNeeded();
+    await takeScreenshot(mainWindow, continueButton, screenshotDir, step++, 'highlight-continue');
     writeNarration(
       screenshotDir,
       step++,
-      `Above the AI's answer, there's a Reply button, so we'll click it to continue the conversation.`
+      `Below the conversation there's a "Continue AI Chat" button, so we'll click it to write our next message.`
     );
 
-    await demoClick(replyButton);
+    await demoClick(continueButton);
 
-    // Wait for the reply editor to open
+    // Wait for the next prompt's editor to open
     await mainWindow.waitForTimeout(2000);
 
     // ── 8. Type the second question ───────────────────────────────────
-    const replyEditor = mainWindow.locator('.cm-editor').first();
-    await expect(replyEditor).toBeVisible({ timeout: 10000 });
-    await takeScreenshot(mainWindow, null, screenshotDir, step++, 'reply-editor-open');
+    const followUpEditor = mainWindow.locator('.cm-editor').first();
+    await expect(followUpEditor).toBeVisible({ timeout: 10000 });
+    await takeScreenshot(mainWindow, null, screenshotDir, step++, 'follow-up-editor-open');
     writeNarration(
       screenshotDir,
       step++,
@@ -168,7 +179,7 @@ test.describe('AI Chat Demo', () => {
 
     await insertText(mainWindow, humanMessage2, true);
 
-    await takeScreenshot(mainWindow, replyEditor, screenshotDir, step++, 'second-question-entered');
+    await takeScreenshot(mainWindow, followUpEditor, screenshotDir, step++, 'second-question-entered');
     writeNarration(
       screenshotDir,
       step++,
@@ -200,71 +211,32 @@ test.describe('AI Chat Demo', () => {
     writeNarration(
       screenshotDir,
       step++,
-      `And there's our second answer. 
-      The AI recommends Bar Sekirei, a hidden gem with a library like atmosphere. It is the perfect calm after the storm to end the trip. 
-      As you can see, carrying on an ongoing conversation with the AI is quick and seamless.
-      This entire conversation was conducted in the Chat tab, but under the hood MK Browser stores each exchange in real file system folders. 
-      That means you can browse, edit, or add files to any part of the conversation. 
-      We will click one of the "Show in Browse View" icons to jump into the underlying folders.`
+      `And there's our second answer.
+      The AI recommends Bar Sekirei, a hidden gem with a library like atmosphere. It is the perfect calm after the storm to end the trip.
+      As you can see, carrying on an ongoing conversation with the AI is quick and seamless.`
     );
 
-    // The button is part of the hover-revealed action bar, so hover and wait out the fade first.
-    const actionBar = activeView(mainWindow).getByTestId('entry-action-bar').last();
-    const showInBrowserButton = actionBar.getByTestId('show-in-browser-button');
-    await actionBar.hover();
-    await mainWindow.waitForTimeout(ACTION_BAR_FADE_MS);
-    await expect(showInBrowserButton).toBeVisible({ timeout: 5000 });
-    await takeScreenshot(mainWindow, showInBrowserButton, screenshotDir, step++, 'highlight-show-in-browser');
-    writeNarration(
-      screenshotDir,
-      step++,
-      `Here is the "Show in Browser" button. Clicking it will take us from the Chat tab into the actual file itself.`
-    );
+    // ── 11. The whole conversation is this one folder ─────────────────
+    const files = fs.readdirSync(chatDir).filter((name) => !name.startsWith('.')).sort();
+    expect(files).toEqual(['AI-002.md', 'AI-004.md', 'HUMAN-001.md', 'HUMAN-003.md']);
 
-    await demoClick(showInBrowserButton);
+    // Shown in conversation order, oldest first, each turn with its avatar.
+    const entries = mainContent.getByTestId('browser-entry-markdown');
+    await expect(entries).toHaveCount(4);
+    for (const [i, name] of ['HUMAN-001.md', 'AI-002.md', 'HUMAN-003.md', 'AI-004.md'].entries()) {
+      await expect(entries.nth(i)).toContainText(name);
+      await expect(entries.nth(i).getByRole('img', { name: name.startsWith('HUMAN') ? 'Human' : 'AI', exact: true })).toBeVisible();
+    }
 
-    // ── 12. Now in browser view ─────────────────
+    await mainContent.evaluate((el) => { el.scrollTop = 0; });
     await mainWindow.waitForTimeout(1000);
-
-    await takeScreenshot(mainWindow, null, screenshotDir, step++, 'browser-view-with-images');
+    await takeScreenshot(mainWindow, null, screenshotDir, step++, 'whole-conversation');
     writeNarration(
       screenshotDir,
       step++,
-      `We are now in the Browser tab, looking at the actual files and folders that make up this conversation.`
-    );
-
-    // ── 13. Highlight "Up Level" and navigate up ──────────────────────
-    const upLevelButton = mainWindow.getByTestId('navigate-up-button');
-    await expect(upLevelButton).toBeVisible({ timeout: 5000 });
-    await takeScreenshot(mainWindow, upLevelButton, screenshotDir, step++, 'highlight-up-level');
-    writeNarration(
-      screenshotDir,
-      step++,
-      `We can explore earlier parts of the conversation by navigating up through the folder hierarchy. 
-      We will click the "Up Level" button to go to the parent folder.`
-    );
-
-    await demoClick(upLevelButton);
-    await mainWindow.waitForTimeout(1000);
-
-    await takeScreenshot(mainWindow, null, screenshotDir, step++, 'parent-folder');
-    writeNarration(
-      screenshotDir,
-      step++,
-      `We have moved up one level. We will go up once more to see an earlier turn of the conversation.`
-    );
-
-    // ── 14. Click "Up Level" again  ────────────
-    await demoClick(upLevelButton);
-    await mainWindow.waitForTimeout(1000);
-
-    await takeScreenshot(mainWindow, null, screenshotDir, step++, 'earlier-turn-with-images');
-    writeNarration(
-      screenshotDir,
-      step++,
-      `Here we can see another turn of the conversation. 
-      The ability to attach images, documents, or any other files alongside your chat makes MK Browser's file system based conversation design uniquely powerful. 
-      Each exchange is a real folder you can organize, back up, share, and extend however you like.`
+      `Scrolling back to the top, we can read the whole conversation from start to finish.
+      Each message is a real, numbered file in this one folder, which you can browse, edit, search, back up, or share however you like.
+      And you can add images, documents, or any other files alongside your chat, which makes MK Browser's file system based conversations uniquely powerful.`
     );
 
     logScreenshotSummary(screenshotDir);

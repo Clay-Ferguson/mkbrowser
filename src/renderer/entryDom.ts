@@ -45,9 +45,9 @@ export const buildEntryHeaderId = (filePath: string) => `entry-${encodeURICompon
 /**
  * The first element with `id` that is actually rendered, or null. A plain
  * getElementById is not enough: views stay mounted with display:none
- * (App.tsx), and ThreadView renders the same HUMAN.md/AI.md entries — so the
- * same entry header ids and heading slugs — as the browser listing, earlier in
- * DOM order. getElementById would hand back the hidden copy.
+ * (App.tsx), so a hidden view can hold an element with the same id (a heading
+ * slug in the Help tab, say) earlier in DOM order, and getElementById would hand
+ * back the hidden copy.
  *
  * See: (application_tabs.md#mounting-and-scroll-position-important)
  * See: (scroll_management.md#hidden-views-pitfalls)
@@ -106,23 +106,6 @@ export const scrollItemIntoView = (filePath: string, highlight = false, settle =
   // observe or re-center against, so the settle phase is simply skipped.
   if (settle && scrollContainer) beginSettleCorrections(scrollContainer, centeredOn(element, scrollContainer), 'instant');
   return true;
-};
-
-/**
- * Scrolls `container` to its bottom now, then keeps it pinned there while the
- * page settles. Content that renders after the call — markdown bodies loading
- * their text, a CodeMirror editor mounting — grows `scrollHeight`, and the
- * settle phase follows it, so callers don't have to guess how long rendering
- * takes. Instant, and self-cancelling like every settle phase (user input,
- * container hidden, window elapsed).
- *
- * See: (scroll_management.md#settle-entry-points)
- * See: (scroll_management.md#pendingthreadscrolltobottom)
- */
-export const pinScrollToBottom = (container: HTMLElement): void => {
-  const bottom = () => container.scrollHeight - container.clientHeight;
-  container.scrollTo({ top: bottom(), behavior: 'instant' });
-  beginSettleCorrections(container, bottom, 'instant');
 };
 
 /**

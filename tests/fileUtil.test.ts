@@ -21,7 +21,7 @@ describe('readDirectory attach folder pre-loading', () => {
     fs.mkdirSync(path.join(tmpDir, `foo.md${ATTACH_SUFFIX}`));
     fs.writeFileSync(path.join(tmpDir, `foo.md${ATTACH_SUFFIX}`, 'pic.png'), 'x', 'utf8');
 
-    const entries = await readDirectory(tmpDir, false);
+    const entries = await readDirectory(tmpDir);
     const attach = entries.find((e) => e.name === `foo.md${ATTACH_SUFFIX}`);
     expect(attach?.attachments?.map((a) => a.name)).toEqual(['pic.png']);
   });
@@ -33,7 +33,7 @@ describe('readDirectory attach folder pre-loading', () => {
     fs.symlinkSync(tmpDir, path.join(tmpDir, `a.md${ATTACH_SUFFIX}`));
     fs.symlinkSync(tmpDir, path.join(tmpDir, `b.md${ATTACH_SUFFIX}`));
 
-    const entries = await readDirectory(tmpDir, false);
+    const entries = await readDirectory(tmpDir);
 
     // The links still list as directories; only the pre-load is skipped.
     expect(entries.map((e) => e.name)).toEqual([`a.md${ATTACH_SUFFIX}`, `b.md${ATTACH_SUFFIX}`]);
@@ -51,7 +51,7 @@ describe('readDirectory symlink flag', () => {
     fs.symlinkSync(path.join(tmpDir, 'real-dir'), path.join(tmpDir, 'link-dir'));
     fs.symlinkSync(path.join(tmpDir, 'real.md'), path.join(tmpDir, 'link.md'));
 
-    const byName = new Map((await readDirectory(tmpDir, false)).map((e) => [e.name, e]));
+    const byName = new Map((await readDirectory(tmpDir)).map((e) => [e.name, e]));
 
     expect(byName.get('link-dir')).toMatchObject({ isSymlink: true, isDirectory: true });
     expect(byName.get('link.md')).toMatchObject({ isSymlink: true, isDirectory: false, isMarkdown: true });
@@ -65,7 +65,7 @@ describe('readDirectory symlink flag', () => {
     fs.symlinkSync(path.join(tmpDir, 'real.md'), path.join(tmpDir, 'sub', 'abs.md'));
     fs.symlinkSync('../real.md', path.join(tmpDir, 'sub', 'rel.md'));
 
-    const byName = new Map((await readDirectory(path.join(tmpDir, 'sub'), false)).map((e) => [e.name, e]));
+    const byName = new Map((await readDirectory(path.join(tmpDir, 'sub'))).map((e) => [e.name, e]));
 
     expect(byName.get('abs.md')?.linkTarget).toBe(path.join(tmpDir, 'real.md'));
     expect(byName.get('rel.md')?.linkTarget).toBe(path.join(tmpDir, 'real.md'));
@@ -77,7 +77,7 @@ describe('readDirectory symlink flag', () => {
     fs.symlinkSync(path.join(tmpDir, 'gone-dir'), path.join(tmpDir, 'to-dir'));
     fs.rmdirSync(path.join(tmpDir, 'gone-dir'));
 
-    const byName = new Map((await readDirectory(tmpDir, false)).map((e) => [e.name, e]));
+    const byName = new Map((await readDirectory(tmpDir)).map((e) => [e.name, e]));
 
     expect(byName.get('to-file.md')).toMatchObject({
       isSymlink: true, isBrokenLink: true, isDirectory: false, isMarkdown: false,
@@ -93,7 +93,7 @@ describe('readDirectory symlink flag', () => {
     fs.symlinkSync(path.join(tmpDir, 'real.md'), path.join(tmpDir, 'first.md'));
     fs.symlinkSync(path.join(tmpDir, 'first.md'), path.join(tmpDir, 'second.md'));
 
-    const byName = new Map((await readDirectory(tmpDir, false)).map((e) => [e.name, e]));
+    const byName = new Map((await readDirectory(tmpDir)).map((e) => [e.name, e]));
 
     expect(byName.get('second.md')?.linkTarget).toBe(path.join(tmpDir, 'first.md'));
     expect(byName.get('real.md')).not.toHaveProperty('linkTarget');
@@ -222,7 +222,7 @@ describe('readDirectory I/O fan-out', () => {
     // some entries fd-holding readFile/readdir calls). If those tasks all run
     // at once, the fd-holding ones can exhaust the process's file-descriptor
     // limit (EMFILE) — and because every per-entry failure in readDirectory is
-    // swallowed, the damage is silent: missing aiHints, missing attachments,
+    // swallowed, the damage is silent: missing attachments,
     // and fabricated Date.now() timestamps from the stat-failure fallback.
     //
     // EMFILE itself is ulimit-dependent, so instead of provoking it we measure
@@ -247,7 +247,7 @@ describe('readDirectory I/O fan-out', () => {
       }
     });
     try {
-      const entries = await readDirectory(tmpDir, false);
+      const entries = await readDirectory(tmpDir);
       expect(entries).toHaveLength(fileCount);
     } finally {
       spy.mockRestore();
@@ -266,7 +266,7 @@ describe('isFolderEmpty', () => {
 
   it('counts hidden files, which readDirectory leaves out of the listing', async () => {
     fs.writeFileSync(path.join(tmpDir, '.secret'), '', 'utf8');
-    expect(await readDirectory(tmpDir, false)).toEqual([]);
+    expect(await readDirectory(tmpDir)).toEqual([]);
     expect(await isFolderEmpty(tmpDir)).toBe(false);
   });
 

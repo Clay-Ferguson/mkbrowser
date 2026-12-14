@@ -124,7 +124,7 @@ function BrowseEntryRow({
             )}
           </>
         ) : entry.isMarkdown ? (
-          <MarkdownEntry entry={entry} view="browser" onRename={onRename} onDelete={onDelete} onMoveUp={moveUp} onMoveDown={moveDown} onMoveToTop={moveToTop} onMoveToBottom={moveToBottom} onPasteAsAttachment={onPasteAsAttachment} {...attachMenuHandlers} documentMode={hasIndexFile} />
+          <MarkdownEntry entry={entry} onRename={onRename} onDelete={onDelete} onMoveUp={moveUp} onMoveDown={moveDown} onMoveToTop={moveToTop} onMoveToBottom={moveToBottom} onPasteAsAttachment={onPasteAsAttachment} {...attachMenuHandlers} documentMode={hasIndexFile} />
         ) : isImageFile(entry.name) ? (
           <ImageEntry entry={entry} allImages={allImages} onRename={onRename} onDelete={onDelete} onMoveUp={moveUp} onMoveDown={moveDown} onMoveToTop={moveToTop} onMoveToBottom={moveToBottom} {...attachMenuHandlers} />
         ) : isTextFile(entry.name) ? (

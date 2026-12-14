@@ -63,7 +63,7 @@ function AttachFolderContents({ entries, level, onNavigate, onRename, onDelete, 
                 )}
               </>
             ) : entry.isMarkdown ? (
-              <MarkdownEntry entry={entry} view="browser" onRename={onRename} onDelete={onDelete} isAttachment={true} />
+              <MarkdownEntry entry={entry} onRename={onRename} onDelete={onDelete} isAttachment={true} />
             ) : isImageFile(entry.name) ? (
               <ImageEntry entry={entry} allImages={allImages} onRename={onRename} onDelete={onDelete} isAttachment={true} />
             ) : isTextFile(entry.name) ? (

@@ -15,7 +15,7 @@ import TagsEditorView from './components/views/TagsEditorView';
 import AIModelsView from './components/views/AIModelsView';
 import AIPersonasView from './components/views/AIPersonasView';
 import HelpView from './components/views/HelpView';
-import ThreadView from './components/views/ThreadView';
+import { ChatAvatarDefs } from './components/ChatAvatar';
 import BrowseView from './components/views/BrowseView';
 import ErrorBoundary from './components/ErrorBoundary';
 import BrowseFile from './components/views/BrowseFile';
@@ -404,6 +404,7 @@ function App() {
 
   return (
     <>
+      <ChatAvatarDefs />
       <AppTabButtons onSelectFolder={handleSelectFolder} onQuit={handleQuit} recentFolders={recentFolders} onOpenRecentFolder={handleOpenRecentFolder} />
 
       <div className="flex-1 flex flex-col min-h-0">
@@ -491,14 +492,6 @@ function App() {
           <div {...viewProps('folder-analysis')}>
             <ErrorBoundary>
               <FolderAnalysisView onSearchHashtag={handleSearchHashtag} onSearchPropertyTag={handleSearchPropertyTag} />
-            </ErrorBoundary>
-          </div>
-        )}
-
-        {visitedViews.has('thread') && (
-          <div {...viewProps('thread')}>
-            <ErrorBoundary>
-              <ThreadView />
             </ErrorBoundary>
           </div>
         )}

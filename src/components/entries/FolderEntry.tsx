@@ -49,11 +49,9 @@ function FolderEntry(props: FolderEntryProps) {
   const { inputRef: renameInputRef, newName, setNewName, saving: renameSaving, handleKeyDown, handleSave } = rename;
 
   const hasCutItems = useAS(s => hasAnyCutItems(s.items));
-  const item = useAS(s => s.items.get(entry.path));
   const hasIndexFile = useAS(s => s.hasIndexFile);
   // A link's flyover names its target relative to the root folder. See: (USER_GUIDE.md#symbolic-links)
   const rootPath = useAS(s => s.rootPath);
-  const aiHint = item?.aiHint;
 
   const handleInputClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -112,9 +110,6 @@ function FolderEntry(props: FolderEntryProps) {
           <>
             <span id={buildEntryHeaderId(entry.path)} className={clsx('font-medium truncate flex-shrink-0', indentFolder ? 'text-slate-400 italic' : 'text-folder')} title={withLinkFlyover(undefined, entry.linkTarget, rootPath)}>{indentFolder ? `*${ATTACH_SUFFIX}` : entry.name}</span>
             {entry.isSymlink && <SymlinkBadge />}
-            {aiHint && (
-              <span className="text-slate-400 italic text-sm truncate min-w-0" title={aiHint}>{aiHint}</span>
-            )}
             <span className="flex-1" />
           </>
         )}

@@ -31,7 +31,7 @@ export interface ViewSlice {
   setPendingScrollToFile: (fileName: string) => void;
   setPendingScrollToHeadingSlug: (slug: string) => void;
   clearPendingScrollToHeadingSlug: () => void;
-  setPendingEditFile: (filePath: string, view?: AppView, options?: PendingEditOptions) => void;
+  setPendingEditFile: (filePath: string, options?: PendingEditOptions) => void;
   clearPendingEditFile: () => void;
   setPendingExpandFile: (filePath: string) => void;
   clearPendingExpandFile: () => void;
@@ -42,9 +42,6 @@ export interface ViewSlice {
   setAppMessage: (message: AppMessage | null) => void;
   // The "different file than the one linked" warning. See: (USER_GUIDE.md#inserting-links-to-other-files)
   setLinkIdMismatch: (mismatch: LinkIdMismatch | null) => void;
-  // ThreadView's scroll-to-bottom request. See: (scroll_management.md#pendingthreadscrolltobottom)
-  setPendingThreadScrollToBottom: () => void;
-  clearPendingThreadScrollToBottom: () => void;
   // The Analysis and Graph tabs' data (null closes the tab). See: (USER_GUIDE.md#the-analysis-tab)
   // See: (USER_GUIDE.md#tab-persistence)
   setFolderAnalysis: (data: FolderAnalysisState | null) => void;
@@ -106,17 +103,14 @@ export function createViewSlice(set: StoreSet, get: StoreGet): ViewSlice {
      * Navigate to a path and switch to browser view in a single state update.
      * Optionally set a file to scroll to after render completes.
      *
-     * Optionally accepts a 'view' parameter to specify which view to navigate
-     * to (default is 'browser').
-     *
      * See: (single_file_browsing.md#leaving-single-file-mode-the-index-tree)
      * See: (application_tabs.md#switching-views-from-code)
      * See: (scroll_management.md#pendingscrolltofile)
      */
-    navigateToBrowserPath: (path, scrollToFile, view = 'browser') => {
+    navigateToBrowserPath: (path, scrollToFile) => {
       const newState: Partial<AppState> = {
         currentPath: path,
-        currentView: view,
+        currentView: 'browser',
         // Every caller of this means "show me the folder listing" (optionally
         // scrolled to a file), so it always exits single-file browsing —
         // unconditionally, since re-navigating to the folder you are already
@@ -239,17 +233,16 @@ export function createViewSlice(set: StoreSet, get: StoreGet): ViewSlice {
     /**
      * Set a file to start editing after navigation completes.
      * @param filePath - The full path of the file to edit
-     * @param view - Which view should consume the pending edit (defaults to 'browser')
      * @param options - Optional seeded buffer / cursor line (see PendingEditOptions)
      */
-    setPendingEditFile: (filePath, view, options) =>
-      set({ pendingEditFile: filePath, pendingEditView: view ?? 'browser', pendingEditOptions: options ?? null }),
+    setPendingEditFile: (filePath, options) =>
+      set({ pendingEditFile: filePath, pendingEditOptions: options ?? null }),
 
     /** Clear the pending edit file (call after editing starts). */
     clearPendingEditFile: () => {
       const state = get();
-      if (state.pendingEditFile === null && state.pendingEditView === null && state.pendingEditOptions === null) return;
-      set({ pendingEditFile: null, pendingEditView: null, pendingEditOptions: null });
+      if (state.pendingEditFile === null && state.pendingEditOptions === null) return;
+      set({ pendingEditFile: null, pendingEditOptions: null });
     },
 
     /**
@@ -311,24 +304,6 @@ export function createViewSlice(set: StoreSet, get: StoreGet): ViewSlice {
 
     /** Show (or, with null, dismiss) the id-link mismatch warning. */
     setLinkIdMismatch: (mismatch) => set({ linkIdMismatch: mismatch }),
-
-    /**
-     * Request ThreadView to scroll to bottom once its thread has loaded.
-     *
-     * See: (ai_chat.md#where-the-response-goes)
-     * See: (scroll_management.md#pendingthreadscrolltobottom)
-     */
-    setPendingThreadScrollToBottom: () => set({ pendingThreadScrollToBottom: true }),
-
-    /**
-     * Clear the pending thread scroll-to-bottom flag (call once the scroll has run).
-     *
-     * See: (scroll_management.md#pendingthreadscrolltobottom)
-     */
-    clearPendingThreadScrollToBottom: () => {
-      if (!get().pendingThreadScrollToBottom) return;
-      set({ pendingThreadScrollToBottom: false });
-    },
 
     /**
      * Set folder analysis results. Non-null shows the Analysis tab; null closes it.
@@ -451,8 +426,8 @@ export function setCurrentPath(path: string): void {
   getState().setCurrentPath(path);
 }
 
-export function navigateToBrowserPath(path: string, scrollToFile?: string, view: AppView = 'browser'): void {
-  getState().navigateToBrowserPath(path, scrollToFile, view);
+export function navigateToBrowserPath(path: string, scrollToFile?: string): void {
+  getState().navigateToBrowserPath(path, scrollToFile);
 }
 
 export function setBrowseFile(folderPath: string, fileName: string, mode?: BrowseFileMode): void {
@@ -483,8 +458,8 @@ export function clearPendingScrollToHeadingSlug(): void {
   getState().clearPendingScrollToHeadingSlug();
 }
 
-export function setPendingEditFile(filePath: string, view?: AppView, options?: PendingEditOptions): void {
-  getState().setPendingEditFile(filePath, view, options);
+export function setPendingEditFile(filePath: string, options?: PendingEditOptions): void {
+  getState().setPendingEditFile(filePath, options);
 }
 
 /**
@@ -547,14 +522,6 @@ export function setLinkIdMismatch(mismatch: LinkIdMismatch | null): void {
  */
 export function getCurrentPath(): string {
   return getState().currentPath;
-}
-
-export function setPendingThreadScrollToBottom(): void {
-  getState().setPendingThreadScrollToBottom();
-}
-
-export function clearPendingThreadScrollToBottom(): void {
-  getState().clearPendingThreadScrollToBottom();
 }
 
 export function setFolderAnalysis(data: FolderAnalysisState | null): void {

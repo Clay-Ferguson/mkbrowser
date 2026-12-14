@@ -25,7 +25,6 @@ export interface IncomingItem {
   createdTime?: number;
   /** File size in bytes from the same stat as modifiedTime, when the caller has it */
   size?: number;
-  aiHint?: string;
 }
 
 /**
@@ -47,7 +46,7 @@ function isReplacedFile(existing: ItemData, item: IncomingItem): boolean {
  * Merge an incoming item with its existing store entry (if any), returning the
  * item to store. Shared merge rules for both upsertItem and upsertItems:
  * - Existing item: refresh metadata, invalidate cached content if the file has
- *   changed since it was cached, and replace aiHint only when one is supplied.
+ *   changed since it was cached.
  * - Existing item that is really a *different* file at the same path: start over
  *   from a fresh entry, so no volatile flag survives the swap. A carried-over
  *   `isCut` would make the next paste move a file nobody cut, and a carried-over
@@ -58,10 +57,8 @@ function mergeItem(existing: ItemData | undefined, item: IncomingItem): ItemData
   const createdTime = item.createdTime ?? item.modifiedTime;
 
   if (!existing || isReplacedFile(existing, item)) {
-    return createItemData(item.path, item.name, item.isDirectory, item.modifiedTime, createdTime, item.aiHint);
+    return createItemData(item.path, item.name, item.isDirectory, item.modifiedTime, createdTime);
   }
-
-  const aiHint = item.aiHint ?? existing.aiHint;
 
   // Invalidate cached content when the file on disk no longer matches the
   // state the content was read at: a *different* mtime (newer, or older after
@@ -78,8 +75,7 @@ function mergeItem(existing: ItemData | undefined, item: IncomingItem): ItemData
   if (!invalidateContent &&
     existing.name === item.name &&
     existing.modifiedTime === item.modifiedTime &&
-    existing.createdTime === createdTime &&
-    existing.aiHint === aiHint) {
+    existing.createdTime === createdTime) {
     return existing;
   }
 
@@ -89,7 +85,6 @@ function mergeItem(existing: ItemData | undefined, item: IncomingItem): ItemData
     isDirectory: item.isDirectory,
     modifiedTime: item.modifiedTime,
     createdTime,
-    aiHint,
   };
 
   if (invalidateContent) {
@@ -231,7 +226,6 @@ function toIncomingItem(file: FileEntry): IncomingItem {
     modifiedTime: file.modifiedTime,
     createdTime: file.createdTime,
     size: file.size,
-    aiHint: file.aiHint,
   };
 }
 
@@ -358,8 +352,7 @@ export function createItemsSlice(set: StoreSet, get: StoreGet): ItemsSlice {
     /**
      * Batch upsert multiple items at once. Purely additive: entries already in
      * the store are merged, never removed. Use it when the incoming items are
-     * *not* a complete listing of one folder (ThreadView gathers entries from a
-     * whole subtree, useEditMode refreshes a single file); for a directory load,
+     * *not* a complete listing of one folder (useEditMode refreshes a single file); for a directory load,
      * use syncDirectoryItems so vanished files get pruned.
      */
     upsertItems: (items) => {

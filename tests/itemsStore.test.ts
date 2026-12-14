@@ -194,7 +194,7 @@ describe('items store — stale entry reconciliation', () => {
       expect(getItem(NOTE)).toBeUndefined();
     });
 
-    it('upsertItems stays purely additive (ThreadView spans many folders)', () => {
+    it('upsertItems stays purely additive (its items are not a complete listing)', () => {
       seedCutNote();
 
       upsertItems([entry('/notes/other.md')]);

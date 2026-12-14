@@ -96,8 +96,7 @@ export async function loadConfig(): Promise<LoadConfigResult> {
 
 /**
  * Persist AI config changes AND mirror them into the reactive store, so all live
- * consumers (the editor's AI Rewrite button, ThreadView's persona dropdown, the
- * settings form) update immediately without remounting. This is the single sync
+ * consumers (the editor's AI Rewrite button, the settings form) update immediately without remounting. This is the single sync
  * point: any code that changes an AI config field should call this instead of
  * `api.updateConfig` directly. Non-AI keys in `updates` are simply persisted.
  *

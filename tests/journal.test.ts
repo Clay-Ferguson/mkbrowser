@@ -81,13 +81,13 @@ describe('startPendingEdit', () => {
   const FILE = '/journal/2026-12-10--Journal.md';
 
   beforeEach(() => {
-    useAS.setState({ items: new Map(), pendingEditFile: null, pendingEditView: null, pendingEditOptions: null });
+    useAS.setState({ items: new Map(), pendingEditFile: null, pendingEditOptions: null });
     syncDirectoryItems(DIR, [{ path: FILE, name: '2026-12-10--Journal.md', isDirectory: false, modifiedTime: 1000, createdTime: 1000 }]);
     setItemContent(FILE, 'saved', 1000);
   });
 
   it('seeds the edit buffer and goToLine from the pending options', () => {
-    setPendingEditFile(FILE, 'browser', { editContent: 'saved\n\n---\n01:40 PM: ', goToLine: GO_TO_DOC_END });
+    setPendingEditFile(FILE, { editContent: 'saved\n\n---\n01:40 PM: ', goToLine: GO_TO_DOC_END });
     startPendingEdit(FILE);
     const item = getItem(FILE);
     expect(item?.editing).toBe(true);
@@ -98,14 +98,14 @@ describe('startPendingEdit', () => {
   it('never replaces the buffer of a file already being edited', () => {
     setItemEditing(FILE, true);
     setItemEditContent(FILE, 'unsaved typing');
-    setPendingEditFile(FILE, 'browser', { editContent: 'seed', goToLine: GO_TO_DOC_END });
+    setPendingEditFile(FILE, { editContent: 'seed', goToLine: GO_TO_DOC_END });
     startPendingEdit(FILE);
     expect(getItem(FILE)?.editContent).toBe('unsaved typing');
     expect(getItem(FILE)?.goToLine).toBe(GO_TO_DOC_END);
   });
 
   it('is a plain edit without options, and clearing drops the options', () => {
-    setPendingEditFile(FILE, 'browser', { editContent: 'seed' });
+    setPendingEditFile(FILE, { editContent: 'seed' });
     clearPendingEditFile();
     expect(useAS.getState().pendingEditOptions).toBeNull();
     setPendingEditFile(FILE);

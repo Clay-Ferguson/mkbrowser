@@ -117,7 +117,6 @@ const initialState: AppState = {
   settings: defaultSettings,
   highlightItem: null,
   pendingEditFile: null,
-  pendingEditView: null,
   pendingEditOptions: null,
   pendingExpandFile: null,
   directoryRefreshNonce: 0,
@@ -134,8 +133,6 @@ const initialState: AppState = {
   folderGraph: null,
   folderGraphFileLinks: null,
   showGraphFileLinks: false,
-  // See: (scroll_management.md#pendingthreadscrolltobottom)
-  pendingThreadScrollToBottom: false,
   rootPath: '',
   // Explicitly shown tabs; AppTabButtons adds the data-derived ones. See: (application_tabs.md#which-tabs-are-shown)
   visibleTabs: new Set<AppState['currentView']>(['browser']),

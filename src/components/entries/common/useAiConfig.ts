@@ -28,7 +28,7 @@ export interface UseAiConfigResult extends AiConfigState {
  * fields are persisted. Subscribing to the store — rather than fetching config
  * once on mount — is what lets long-lived consumers (entries never unmount once
  * their view is visited) react to persona / rewrite-mode changes made later in
- * AISettingsView or ThreadView.
+ * AISettingsView.
  *
  * `tagsVisible` only applies to the markdown editor; text entries can simply
  * ignore it. `setTagsVisible` updates the mirror only; callers that want the

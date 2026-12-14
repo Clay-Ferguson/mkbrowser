@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import fs from 'node:fs';
 import started from 'electron-squirrel-startup';
 import { initConfig, getConfig, updateConfig, flushConfig } from './main/configMgr';
-import type { AppConfig, ReadFileResult, FileReadResult, FileWriteResult, FrontMatterIdResult, ExifWriteResult, ThesaurusLookup, SearchOutcome, SearchDefinition, HtmlExportOptions, HtmlExportResult, HtmlExportTargetCheck, FolderAnalysisResult } from './shared/shared';
+import type { AppConfig, ReadFileResult, FileReadResult, FileWriteResult, FrontMatterIdResult, ExifWriteResult, ThesaurusLookup, SearchOutcome, SearchDefinition, ChatTurnMode, HtmlExportOptions, HtmlExportResult, HtmlExportTargetCheck, FolderAnalysisResult } from './shared/shared';
 import { TEST_HOOKS_ARG } from './shared/shared';
 
 import { readDirectory, isFolderEmpty, deleteEmptyFolder, renameEntry, findSymlinks, createSymlink, isBrokenSymlink } from './main/fileUtil';
@@ -32,7 +32,7 @@ import { lookupThesaurus } from './main/thesaurusUtil';
 import { fetchUrlTitle } from './main/urlTitle';
 import { readClipboardFilePaths } from './main/clipboardFiles';
 import type { TagCategory } from './shared/tagUtil';
-import { handleAskAI, handleRewriteContent, handleRewriteContentSection, handleReplyToAI, gatherThreadEntries, friendlyAIError } from './main/ai/aiUtil';
+import { handleAskAI, handleRewriteContent, handleRewriteContentSection, startChatTurn, friendlyAIError } from './main/ai/aiUtil';
 import { hasScriptedAnswer, queueScriptedAnswer } from './main/ai/langGraph';
 import type { StreamCallbacks } from './main/ai/langGraph';
 import { getUsageWithCosts, resetUsage } from './main/ai/usageTracker';
@@ -310,7 +310,7 @@ function setupIpcHandlers(): void {
 
   // Read directory contents
   ipcMain.handle('read-directory', async (_event, dirPath: string): Promise<FileEntry[]> => {
-    return readDirectory(dirPath, getConfig().aiEnabled ?? false);
+    return readDirectory(dirPath);
   });
 
   // Read a single file's content. Returns a discriminated result so callers can
@@ -1003,13 +1003,13 @@ function setupIpcHandlers(): void {
     }
   });
 
-  // Ask AI: submit a prompt and write the response to A/AI.md (or A1/AI.md, etc.)
+  // Ask AI: submit a prompt and write the response as the conversation's next AI-XXX.md file
   // See: (ai_chat.md#asking-the-ai)
   // See: (USER_GUIDE.md#ai-chat)
   ipcMain.handle('ask-ai', async (
     _event,
     prompt: string,
-    parentFolderPath: string
+    humanFilePath: string
   ) => {
     // Build streaming callbacks that forward to the main renderer window
     const abortController = new AbortController();
@@ -1049,9 +1049,9 @@ function setupIpcHandlers(): void {
     ipcMain.once('ai-stream-cancel', cancelHandler);
 
     try {
-      return await handleAskAI(
+      const result = await handleAskAI(
         prompt,
-        parentFolderPath,
+        humanFilePath,
         callbacks,
         abortController.signal,
         () => {
@@ -1065,6 +1065,9 @@ function setupIpcHandlers(): void {
           }
         },
       );
+      if ('error' in result) return result;
+      alertIfCorruptIndex(path.dirname(humanFilePath), result.index);
+      return { outputPath: result.outputPath, usage: result.usage };
     } catch (error) {
       logger.error('Error in ask-ai handler:', error);
       return { error: friendlyAIError(error) };
@@ -1177,24 +1180,19 @@ function setupIpcHandlers(): void {
     await shell.openExternal(pathToFileURL(await ensureAiLogDir()).href);
   });
 
-  // Reply to AI: create an H subfolder with an empty HUMAN.md for the user to write in
-  // (or, for "New AI Chat", HUMAN.md directly in the folder).
-  // See: (ai_chat.md#replying-to-the-ai)
-  // See: (USER_GUIDE.md#replying-in-a-thread)
-  ipcMain.handle('reply-to-ai', async (_event, parentFolderPath: string, createSubFolder: boolean) => {
+  // Create the HUMAN-XXX.md file for a new conversation or for the next prompt of one
+  // See: (ai_chat.md#starting-a-conversation)
+  // See: (ai_chat.md#continuing-a-conversation)
+  ipcMain.handle('start-chat-turn', async (_event, folderPath: string, mode: ChatTurnMode): Promise<{ filePath: string } | { error: string }> => {
     try {
-      return await handleReplyToAI(parentFolderPath, createSubFolder);
+      const result = await startChatTurn(folderPath, mode);
+      if (!('error' in result)) return result;
+      if (result.index) alertIfCorruptIndex(folderPath, result.index);
+      return { error: result.error };
     } catch (error) {
-      logger.error('Error in reply-to-ai handler:', error);
-      return { error: friendlyAIError(error) };
+      logger.error('Error in start-chat-turn handler:', error);
+      return { error: error instanceof Error ? error.message : 'Unknown error occurred' };
     }
-  });
-
-  // Gather AI conversation thread entries for the ThreadView.
-  // See: (ai_chat.md#how-the-thread-is-gathered)
-  // See: (USER_GUIDE.md#chat-thread-view)
-  ipcMain.handle('gather-thread-entries', async (_event, folderPath: string) => {
-    return gatherThreadEntries(folderPath);
   });
 }
 

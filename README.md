@@ -100,9 +100,8 @@ A comprehensive list of what MkBrowser can do. See the [User Guide](USER_GUIDE.m
 
 | Feature | Description |
 |---------|-------------|
-| AI Chat | Integrated chat with folder-based conversation history (`HUMAN.md`/`AI.md`, plus `THINK.md` for reasoning models). |
-| Branching conversations | Conversations form an `A/H/A/H` folder tree, enabling branching, forking, and multi-agent workflows. |
-| Chat Thread view | Renders a full conversation as a stacked thread with a Reply button. |
+| AI Chat | Integrated chat where each conversation is one Document Mode folder of numbered files (`HUMAN-001.md`, `AI-002.md`, plus `THINK-003.md` for reasoning models). |
+| Chat in the Browse view | The folder's normal view is the conversation, oldest first, with avatars and a **Continue AI Chat...** button. |
 | Multiple providers | Anthropic, OpenAI, Google AI, and llama.cpp (local) models. |
 | Model management | Create/edit/delete named model entries with provider, vision support, and per-token cost. |
 | Agentic Mode | Let the AI read, write, and delete files via tools, scoped to Allowed Folders. |

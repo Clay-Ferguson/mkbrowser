@@ -28,6 +28,9 @@ export function logScreenshotSummary(screenshotDir: string): void {
  */
 const TIMESTAMP_FILE_RE = /^\d{4}-\d{2}-\d{2}--.*\.md$/;
 
+/** AI Chat files (`HUMAN-001.md`, `AI-002.md`, `THINK-003.md`). */
+const CHAT_FILE_RE = /^(HUMAN|AI|THINK)-\d{3,}\.md$/;
+
 export function cleanupTestDataFiles(): void {
   const testDataDir = path.resolve(path.join(__dirname, '../../../mkbrowser-test'));
   logger.log('testDataDir:', testDataDir);
@@ -48,8 +51,8 @@ function cleanupTestDataFilesRecursive(dir: string): void {
   for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
     const fullPath = path.join(dir, entry.name);
     if (entry.isDirectory()) {
-      // 'A'/'H' are AI-chat turn folders; 'my-*' are spec-seeded folders.
-      if (entry.name === 'A' || entry.name === 'H' || entry.name.startsWith('my-')) {
+      // 'my-*' are spec-seeded folders.
+      if (entry.name.startsWith('my-')) {
         fs.rmSync(fullPath, { recursive: true, force: true });
       } else {
         cleanupTestDataFilesRecursive(fullPath);
@@ -57,8 +60,7 @@ function cleanupTestDataFilesRecursive(dir: string): void {
     } else if (
       /^my-.*\.md$/.test(entry.name) ||
       TIMESTAMP_FILE_RE.test(entry.name) ||
-      entry.name === 'AI.md' ||
-      entry.name === 'HUMAN.md'
+      CHAT_FILE_RE.test(entry.name)
     ) {
       fs.unlinkSync(fullPath);
     }
@@ -374,7 +376,7 @@ export async function openEntryMenu(actionBar: Locator): Promise<Locator> {
  * @returns A Locator for the active view container
  *
  * @example
- * await activeView(mainWindow).getByTestId('ai-reply-button').click();
+ * await activeView(mainWindow).getByTestId('continue-ai-chat-button').click();
  *
  * See: (application_tabs.md#mounting-and-scroll-position-important)
  */

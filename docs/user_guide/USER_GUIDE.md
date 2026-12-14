@@ -118,25 +118,20 @@ MkBrowser is a file explorer and Markdown editor that helps you manage Markdown 
     * [Invalid Front Matter](#invalid-front-matter)
   * [Changing a Type Later](#changing-a-type-later)
 * [AI Chat](#ai-chat)
-  * [Chat Thread View](#chat-thread-view)
-    * [AI Conversation Hint Text](#ai-conversation-hint-text)
-    * [Replying in a Thread](#replying-in-a-thread)
+  * [Starting a Chat](#starting-a-chat)
+  * [Continuing a Chat](#continuing-a-chat)
+  * [Viewing a Conversation](#viewing-a-conversation)
+  * [Changing an Earlier Prompt](#changing-an-earlier-prompt)
   * [Benefits of Folder-based Chat History](#benefits-of-folder-based-chat-history)
     * [1. Complete Transparency](#1-complete-transparency)
     * [2. Full Portability](#2-full-portability)
     * [3. Git-Native Version Control](#3-git-native-version-control)
     * [4. Rich Artifact Responses](#4-rich-artifact-responses)
-    * [5. Natural Multi-Agent Support](#5-natural-multi-agent-support)
-    * [6. Consensus Systems](#6-consensus-systems)
-    * [7. Branching Visibility at a Glance](#7-branching-visibility-at-a-glance)
-    * [8. Conversation Search Across Threads](#8-conversation-search-across-threads)
-    * [9. Conversation Forking](#9-conversation-forking)
-    * [10. Human-Readable Without MkBrowser](#10-human-readable-without-mkbrowser)
-    * [11. Minimal Path Depth (H/A Convention)](#11-minimal-path-depth-ha-convention)
-    * [12. Implicit Ordering](#12-implicit-ordering)
-    * [13. Self-Organizing via System Prompt](#13-self-organizing-via-system-prompt)
-    * [14. Attachment-Native](#14-attachment-native)
-    * [15. Replay and Export](#15-replay-and-export)
+    * [5. Conversation Search](#5-conversation-search)
+    * [6. Human-Readable Without MkBrowser](#6-human-readable-without-mkbrowser)
+    * [7. Obvious Ordering](#7-obvious-ordering)
+    * [8. Attachment-Native](#8-attachment-native)
+    * [9. Export](#9-export)
   * [AI Settings](#ai-settings)
     * [Enable AI Features](#enable-ai-features)
     * [AI Model](#ai-model)
@@ -191,9 +186,9 @@ MkBrowser is a file explorer and Markdown editor that helps you manage Markdown 
 
 # Tab Bar
 
-MkBrowser uses a tab bar at the top of the window to switch between views: **Browse**, **AI Chat**, **Search**, **Analysis**, **Graph**, **Settings**, **AI Settings**, **AI Models**, **AI Personas**, **Types**, **Tags**, **Calendar**, and **Help**. The Browse tab is always present. The others appear only when they are active (e.g. Search appears after you run a search; AI Chat appears when you navigate into an AI conversation folder).
+MkBrowser uses a tab bar at the top of the window to switch between views: **Browse**, **Search**, **Analysis**, **Graph**, **Settings**, **AI Settings**, **AI Models**, **AI Personas**, **Types**, **Tags**, **Calendar**, and **Help**. The Browse tab is always present. The others appear only when they are active (e.g. Search appears after you run a search).
 
-Every tab except Browse and AI Chat has an **×** button next to its label. Clicking it closes the tab and returns you to the Browse view. Closing a tab also discards its associated state (e.g. closing Search clears the results; closing Analysis clears the analysis data). The AI Chat tab has no **×**: it follows the folder you are browsing, and goes away when you leave the conversation.
+Every tab except Browse has an **×** button next to its label. Clicking it closes the tab and returns you to the Browse view. Closing a tab also discards its associated state (e.g. closing Search clears the results; closing Analysis clears the analysis data).
 
 At the right end of the tab bar, always visible, are the **Journal** button (a clock icon — see [Journal](#journal)), the **System menu** button, the **Back** / **Forward** buttons, and (when you are in a subfolder) **Up Level**.
 
@@ -1686,29 +1681,46 @@ You can edit your types at any time, and every document using them is displayed 
 
 **🎬 [Demo Video (with Audio): AI Chat](https://clay-ferguson.github.io/videos/ai-chat/)**
 
-MkBrowser includes an integrated AI chat feature that organizes each conversation into a folder-based history. Each turn in the conversation is saved in its own folder as the chat progresses: your prompt is written to `HUMAN.md`, and MkBrowser saves the AI's reply to `AI.md`. When using a reasoning model (such as Gemma 4), MkBrowser also saves the model's internal chain-of-thought to `THINK.md` alongside the reply, so you can see exactly how the model arrived at its answer. 
+MkBrowser includes an integrated AI chat feature that keeps each conversation in a single folder, as ordinary Markdown files. Your prompts and the AI's answers are saved as numbered files, in the order they were written:
 
-As the chat conversation progresses each back and forth turn will result in a new subfolder being created underneath the previous turn, such that you'll end up with a folder structure that looks like `A/H/A/H` (A=AI, H=Human). We use the very short folder names, so that the path can be very long and the conversation can be very long without the folder length limitation being an issue.
+```
+HUMAN-001.md     your first prompt
+AI-002.md        the AI's answer
+HUMAN-003.md     your next prompt
+AI-004.md        the AI's next answer
+```
 
-## Chat Thread View
+When using a reasoning model (such as Gemma 4), MkBrowser also saves the model's internal chain-of-thought to a file named like `THINK-003.md` right after the answer, so you can see exactly how the model arrived at it.
 
-When you navigate into an AI conversation folder (one that contains `HUMAN.md` or `AI.md` files), a **Chat** tab automatically appears in the tab bar. Clicking it switches to the Thread view, which renders the full conversation as a vertically stacked list of turns — oldest at the top, newest at the bottom — so you can read the entire exchange without jumping between files.
+The folder is a [Document Mode](#document-mode) folder, so simply browsing it shows you the whole conversation from top to bottom. You can keep other files in the same folder too, such as images you want to ask about.
 
-The Thread view header shows the name of the active AI persona being used for the conversation.
+The chat buttons and menu items appear only when **Enable AI** is checked in [AI Settings](#ai-settings).
 
-### AI Conversation Hint Text
+## Starting a Chat
 
-In the Browse view, AI conversation folders display a short italic preview of the AI's last response next to the folder name. This gives you a quick at-a-glance summary of what each branch of the conversation contains, without having to open it.
+1. Navigate to the folder you want the conversation to live in. An empty folder is best, but any folder that doesn't already contain a conversation will work.
+2. Open the **Tools** menu and click **New AI Chat**. MkBrowser switches the folder to Document Mode if needed, creates `HUMAN-001.md`, and opens it in the editor.
+3. Type your prompt, then click **Ask AI** in the editor's toolbar.
 
-### Replying in a Thread
+A dialog shows the answer as it is being written, and lets you cancel. When you close it, the answer is in the folder as the last file. If you cancel partway through, the part you received is kept, with a note at the end saying it was interrupted.
 
-While viewing a conversation in the Chat tab, a **Reply** button appears at the bottom of the thread. Clicking it:
+If the folder already contains a conversation, **New AI Chat** tells you so and does nothing. Use **Continue AI Chat...** instead, or start in a different folder.
 
-1. Creates a new `HUMAN.md` file in the correct subfolder for the next turn.
-2. Opens that file immediately in the editor, ready for you to type your next message.
-3. After you save and the AI responds, the thread reloads to show the new exchange.
+## Continuing a Chat
 
-You can also navigate into child branch folders (sibling responses, rephrased prompts) directly from the Thread view and the tab stays on Chat — the breadcrumb updates to show your position in the conversation tree.
+At the bottom of any folder that holds a conversation is a purple **Continue AI Chat...** button. Clicking it creates the next `HUMAN` file and opens it in the editor, so you can type your next prompt and click **Ask AI** again. The AI is sent all of the earlier prompts and answers in the folder, so it remembers the conversation.
+
+If your last prompt hasn't been answered yet, the button reopens that prompt rather than creating another one.
+
+## Viewing a Conversation
+
+A human face is drawn beside each of your prompts, and a robot face beside each of the AI's answers, so you can tell at a glance who wrote what. `THINK` files start out collapsed. Click one's name to read it.
+
+The order of the conversation comes from the numbers in the file names. Moving the files around with Document Mode's arrows changes how the folder looks, but not the order in which the AI is sent the conversation.
+
+## Changing an Earlier Prompt
+
+You can edit any prompt or answer in the conversation, and the AI will see the edited version from then on. The **Ask AI** button, however, is shown only for the last prompt, because answers are always added at the end of the conversation. To ask an earlier prompt again, delete the `HUMAN`, `AI`, and `THINK` files that come after it.
 
 ## Benefits of Folder-based Chat History
 
@@ -1719,43 +1731,25 @@ Conversations are plain files and folders. No database, no proprietary format. I
 Archive a conversation with `tar` or `zip`. Copy it to another machine. Email it. Put it on a USB drive. No export step needed — the filesystem IS the format.
 
 ### 3. Git-Native Version Control
-Every conversation is diffable, branchable, and recoverable with standard Git. You get full history for free. Teams can collaborate on conversations via pull requests.
+Every conversation is diffable and recoverable with standard Git. You get full history for free. Teams can collaborate on conversations via pull requests.
 
 ### 4. Rich Artifact Responses
-The AI's response isn't trapped in a text box. It can be an entire project structure — source code, tests, documentation, configuration files. Ask "build me a React component with tests" and get a folder you can immediately run.
+The AI's response isn't trapped in a text box. In [Agentic Mode](#agentic-mode) it can be an entire project structure — source code, tests, documentation, configuration files. Ask "build me a React component with tests" and get a folder you can immediately run.
 
-### 5. Natural Multi-Agent Support
-Branching (sibling `A`, `A1`, `A2` folders) makes multi-agent workflows native rather than bolted-on. Send the same prompt to Claude and GPT-4, get separate response folders, compare them side-by-side.
+### 5. Conversation Search
+MkBrowser's existing search (literal, wildcard, advanced modes) works immediately across all conversations. "Find every time the AI suggested using a factory pattern" is just a content search.
 
-### 6. Consensus Systems
-A third AI agent can be given two sibling response folders and asked to evaluate, compare, or synthesize them. The multi-agent branching structure makes this architecturally natural.
-
-### 7. Branching Visibility at a Glance
-Listing a directory immediately reveals whether a conversation branched. Seeing `A` and `A1` means two agent replies exist. Seeing `H` and `H1` means the human rephrased. No metadata needed to detect this.
-
-### 8. Conversation Search Across Threads
-MkBrowser's existing search infrastructure (literal, wildcard, advanced modes) works immediately across all conversations. "Find every time Claude suggested using a factory pattern" is just a content search over `AI.md` files.
-
-### 9. Conversation Forking
-"I liked where this was going at turn 5 but turn 7 went off the rails" — copy turns 1–5 into a new conversation root and continue. Filesystem copy makes this trivial.
-
-### 10. Human-Readable Without MkBrowser
+### 6. Human-Readable Without MkBrowser
 Even without the application, conversations are fully navigable and readable in any file manager or terminal. The design degrades gracefully to the simplest possible tools.
 
-### 11. Minimal Path Depth (H/A Convention)
-Single-character folder names maximize the number of turns before hitting filesystem path limits. Linear conversations use bare `H`/`A` (zero overhead). Numbering only appears when branching actually occurs, costing characters only when disambiguation is genuinely needed.
+### 7. Obvious Ordering
+The number in each file's name tells you its place in the conversation, in any tool that can list files.
 
-### 12. Implicit Ordering
-The parent-child relationship encodes turn order. Walking `..` from any folder reconstructs the exact conversation lineage without ambiguity — no manifest file needed for linear threads.
+### 8. Attachment-Native
+Put images or text files in the same folder as the conversation, and include them in a prompt with [`#file:`](#attaching-files-with-file). No special upload UI needed.
 
-### 13. Self-Organizing via System Prompt
-The AI maintains the conversation structure itself via tools, guided by the system prompt. This minimizes custom code and lets the protocol evolve by editing a prompt rather than rewriting application logic.
-
-### 14. Attachment-Native
-Multimodal prompts are natural — drop images, PDFs, or any files alongside `HUMAN.md` or `AI.md` and they're included in the prompt. No special upload UI needed.
-
-### 15. Replay and Export
-A flattener can walk the folder tree and produce a single Markdown document (for sharing), or convert to OpenAI/Anthropic conversation format (for fine-tuning or migration).
+### 9. Export
+A conversation is a document, so the [export](#exporting) features turn it into a single Markdown file, a PDF, or a web page, with every turn in order.
 
 ## AI Settings
 
@@ -1958,13 +1952,13 @@ Log files are never deleted automatically, so you may want to clear out old ones
 
 MkBrowser supports a lightweight “attachment directive” you can put directly into your prompt.
 
-If a line in `HUMAN.md` matches this format:
+If a line in your prompt (a `HUMAN-XXX.md` file) matches this format:
 
 ```markdown
 #file:<pattern>
 ```
 
-MkBrowser will try to match files in the **current conversation folder** (the same folder that contains the `HUMAN.md` you’re editing), read the matched files, and embed their contents into the prompt that is sent to the model.
+MkBrowser will try to match files in the **current conversation folder** (the same folder that contains the prompt you’re editing), read the matched files, and embed their contents into the prompt that is sent to the model.
 
 ### Patterns and wildcards
 
@@ -1990,7 +1984,8 @@ You can include multiple `#file:` lines; matches are deduplicated.
 
 Notes:
 
-- `HUMAN.md` is never attached (even if you try to match it).
+- The conversation's own files (`HUMAN-001.md`, `AI-002.md`, `THINK-003.md`, and so on) are never attached, even if a pattern matches them. The AI is already sent the conversation.
+- Images are sent only with the prompt you are asking, not again with each later prompt. To ask about an image again later, repeat the `#file:` line.
 - If a pattern matches zero files, it’s silently ignored.
 
 ## AI Rewrite
@@ -2119,7 +2114,7 @@ Changes are kept as a draft (the footer says *Unsaved changes*) until you click 
 
 ### Selecting the Active Persona
 
-Pick the active persona from the persona dropdown in **AI Settings**, or from the **Chat with Persona** box in the header of the AI Chat tab — both change the same setting. The active persona is used by AI Chat and by the **Rewrite** button.
+Pick the active persona from the persona dropdown in **AI Settings**. The active persona is used by AI Chat and by the **Rewrite** button.
 
 **Tip:** Create a persona for each writing context you work in — for example, a formal academic tone, plain language for a general audience, or a structured bullet-point format. Switch between them from the dropdown without leaving your document.
 

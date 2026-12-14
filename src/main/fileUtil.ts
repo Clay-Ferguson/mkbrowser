@@ -2,7 +2,6 @@ import path from 'node:path';
 import fs from 'node:fs';
 import type { FileEntry } from "../global";
 import { logger } from '../shared/logUtil';
-import { readAiHint } from './ai/aiHint';
 import { readIndexYaml } from './indexFile';
 import { compareByIndexOrder, renameInIndexYaml } from './indexUtil';
 import { ATTACH_SUFFIX, INDEX_FILENAME } from '../shared/specialFiles';
@@ -12,11 +11,11 @@ import { isInsideOrEqual } from './htmlExport/exportPaths';
 
 /**
  * Bound on concurrently processed directory entries. Each entry's task can hold
- * file descriptors open — readFile for AI hints, readdir/readFile in the
- * recursive .attach pre-load — so an unbounded `Promise.all` over a large
+ * file descriptors open — stat, and readdir/readFile in the recursive
+ * .attach pre-load — so an unbounded `Promise.all` over a large
  * directory can exhaust the process fd limit (EMFILE). That failure mode is
  * especially nasty here because every per-entry error is deliberately swallowed
- * (best-effort listing): EMFILE doesn't crash, it silently drops aiHints and
+ * (best-effort listing): EMFILE doesn't crash, it silently drops
  * attachments and routes stat failures into the fabricated-Date.now() fallback
  * below. Same bound and rationale as RECONCILE_FILE_CONCURRENCY in indexUtil.ts
  * and the other bounded fs fan-outs in this codebase. (Nested .attach recursion
@@ -28,7 +27,7 @@ const READDIR_CONCURRENCY = 32;
  * Read directory contents and return FileEntry[] for the renderer.
  * Pure file-system logic — no Electron APIs.
  */
-export async function readDirectory(dirPath: string, aiEnabled: boolean): Promise<FileEntry[]> {
+export async function readDirectory(dirPath: string): Promise<FileEntry[]> {
   // First check if directory exists and is accessible
   let dirStat: fs.Stats;
   try {
@@ -44,7 +43,7 @@ export async function readDirectory(dirPath: string, aiEnabled: boolean): Promis
   const fileEntries: FileEntry[] = [];
 
   // Build each entry independently and resolve in parallel; the per-entry I/O
-  // (stat, recursive reads, AI hints) is independent, so serial awaits here
+  // (stat, recursive reads) is independent, so serial awaits here
   // would add up to N filesystem round-trips on large or slow directories.
   // Bounded (not Promise.all): see READDIR_CONCURRENCY — an unbounded fan-out
   // risks silent EMFILE degradation on large directories. mapWithConcurrency
@@ -117,17 +116,11 @@ export async function readDirectory(dirPath: string, aiEnabled: boolean): Promis
     // See: (file_attachments.md#backend-file-system-scanning-srcmainfileutilts)
     if (isDirectory && !entry.isSymbolicLink() && entry.name.endsWith(ATTACH_SUFFIX)) {
       try {
-        fileEntry.attachments = await readDirectory(fullPath, aiEnabled);
+        fileEntry.attachments = await readDirectory(fullPath);
       } catch (err) {
         // Unreadable attach folder — leave attachments undefined
         logger.debug(`readDirectory: cannot read attach folder "${fullPath}": ${err}`);
       }
-    }
-
-    // Load AI conversation hint for H*/A* folders when aiEnabled
-    // See: (ai_chat.md#how-the-thread-is-gathered)
-    if (isDirectory && aiEnabled) {
-      fileEntry.aiHint = await readAiHint(fullPath, entry.name);
     }
 
     return fileEntry;

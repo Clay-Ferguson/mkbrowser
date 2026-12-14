@@ -14,6 +14,7 @@ import type {
   FileEntry,
   TypeDefinitions,
 } from './shared';
+import { isThinkFile } from './ai/aiPatterns';
 
 /**
  * Represents a file or folder item that has been encountered during browsing.
@@ -105,15 +106,6 @@ export interface ItemData {
   rewrittenContent?: string;
 
   /**
-   * Preview text from HUMAN.md or AI.md for AI conversation folders.
-   * Only populated when aiEnabled is true in AppConfig.
-   *
-   * See: (ai_chat.md#how-the-thread-is-gathered)
-   * See: (USER_GUIDE.md#ai-conversation-hint-text)
-   */
-  aiHint?: string;
-
-  /**
    * Tags parsed from the file's Front Matter YAML.
    * Populated alongside content when the file is first read or saved.
    */
@@ -132,7 +124,7 @@ export interface ItemData {
  *
  * See: (application_tabs.md#overview)
  */
-export type AppView = 'browser' | 'search-results' | 'settings' | 'folder-analysis' | 'ai-settings' | 'ai-models' | 'ai-personas' | 'thread' | 'folder-graph' | 'calendar' | 'types-editor' | 'tags-editor' | 'help';
+export type AppView = 'browser' | 'search-results' | 'settings' | 'folder-analysis' | 'ai-settings' | 'ai-models' | 'ai-personas' | 'folder-graph' | 'calendar' | 'types-editor' | 'tags-editor' | 'help';
 
 /**
  * Why the browser view is showing a single file instead of the folder listing.
@@ -620,12 +612,6 @@ export interface AppState {
   pendingEditFile: string | null;
 
   /**
-   * Which view should consume the pending edit.
-   * Set alongside pendingEditFile so only the correct view acts on it.
-   */
-  pendingEditView: AppView | null;
-
-  /**
    * Extra instructions for the pending edit (null for a plain edit). Set and
    * cleared together with pendingEditFile.
    *
@@ -707,16 +693,6 @@ export interface AppState {
    * See: (index_tree.md#revealing-a-path)
    */
   pendingIndexTreeRevealExpandsFile: boolean;
-
-  /**
-   * When true, ThreadView should scroll to the bottom once the thread has
-   * loaded. Set by actions like "Ask AI" and "Reply" that append new content
-   * to the thread.
-   *
-   * See: (ai_chat.md#where-the-response-goes)
-   * See: (scroll_management.md#pendingthreadscrolltobottom)
-   */
-  pendingThreadScrollToBottom: boolean;
 
   /**
    * The root folder path for the current browsing session.
@@ -815,7 +791,7 @@ export interface AppState {
   /**
    * Renderer-reactive mirror of the AI-related slice of AppConfig. The source of
    * truth is the main process config, but consumers (e.g. the editor's AI Rewrite
-   * button) must react to changes made in AISettingsView / ThreadView WITHOUT
+   * button) must react to changes made in AISettingsView WITHOUT
    * remounting. Seeded once at startup by `loadConfig` and kept in sync by
    * `saveAiConfig` whenever these fields are persisted.
    */
@@ -926,52 +902,6 @@ export interface CalendarEvent {
 }
 
 /**
- * A single entry in an AI conversation thread.
- * Designed for extensibility — future versions may include
- * image attachments or other artifacts alongside the markdown content.
- *
- * See: (ai_chat.md#how-the-thread-is-gathered)
- * See: (USER_GUIDE.md#chat-thread-view)
- */
-export interface ThreadEntry {
-  /** Role of this conversation turn */
-  role: 'human' | 'ai';
-  /** Absolute path to the H or A folder containing this turn */
-  folderPath: string;
-  /** Absolute path to the HUMAN.md or AI.md file */
-  filePath: string;
-  /** File name (HUMAN.md or AI.md) */
-  fileName: string;
-  /** Last modified timestamp in milliseconds since epoch */
-  modifiedTime: number;
-  /** Created timestamp in milliseconds since epoch */
-  createdTime: number;
-}
-
-/**
- * A conversation branch folder ("A*" / "H*") where the ThreadView's gathered
- * thread stops: a fork (several branch folders) or a branch folder with no
- * turn file. They are listed as clickable choices for which branch to follow.
- *
- * See: (ai_chat.md#how-the-thread-is-gathered)
- * See: (USER_GUIDE.md#replying-in-a-thread)
- */
-export interface ThreadChildFolder {
-  /** Role implied by the folder name's first character (H=human, A=ai) */
-  role: 'human' | 'ai';
-  /** Folder name (e.g. "A", "A1", "H") */
-  name: string;
-  /** Absolute path to the folder */
-  path: string;
-  /**
-   * Short preview snippet from the folder's HUMAN.md / AI.md, if any
-   *
-   * See: (USER_GUIDE.md#ai-conversation-hint-text)
-   */
-  aiHint?: string;
-}
-
-/**
  * Common image file extensions
  */
 const IMAGE_EXTENSIONS = new Set(['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.bmp', '.ico', '.tiff', '.tif', '.avif']);
@@ -1013,8 +943,7 @@ export function createItemData(
   name: string,
   isDirectory: boolean,
   modifiedTime: number,
-  createdTime: number = modifiedTime,
-  aiHint?: string
+  createdTime: number = modifiedTime
 ): ItemData {
   const isMarkdownFile = !isDirectory && name.toLowerCase().endsWith('.md');
   const isImage = !isDirectory && isImageFile(name);
@@ -1027,7 +956,6 @@ export function createItemData(
     createdTime,
     isSelected: false,
     isCut: false,
-    isExpanded: isMarkdownFile || isImage,
-    aiHint,
+    isExpanded: (isMarkdownFile && !isThinkFile(name)) || isImage,
   };
 }

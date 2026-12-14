@@ -12,7 +12,8 @@ import path from 'node:path';
 import { fdir } from 'fdir';
 import { logger } from '../../shared/logUtil';
 import { wildcardToAnchoredRegex } from '../../shared/pathPattern';
-import { HUMAN_FILENAME } from '../../shared/specialFiles';
+import { INDEX_FILENAME } from '../../shared/specialFiles';
+import { parseChatFileName } from '../../shared/ai/aiPatterns';
 
 const debug: boolean = false;
 
@@ -105,7 +106,9 @@ export function wildcardToRegex(pattern: string): RegExp {
  * contents in an `<attached_files>` block) plus any image attachments.
  *
  * - Directives must be on their own line.
- * - `HUMAN.md` is always excluded from matches.
+ * - The conversation's own files (`HUMAN-001.md`, `AI-002.md`, `THINK-003.md`, …)
+ *   and the folder's `.INDEX.yaml` are always excluded from matches: they share
+ *   the prompt's folder, so `#file:*` would otherwise re-send every earlier turn.
  * - Duplicate files (by absolute path) are deduplicated.
  * - Patterns that match zero files are silently ignored.
  * - Image files (detected by extension) are read as binary and returned in
@@ -114,8 +117,8 @@ export function wildcardToRegex(pattern: string): RegExp {
  * - When `includeImages` is `false`, image files are excluded entirely
  *   (useful for historical turns where re-sending images is wasteful).
  *
- * @param rawText       The raw HUMAN.md content (may contain #file: directives).
- * @param folderPath    Absolute path of the folder containing the HUMAN.md.
+ * @param rawText       The raw prompt file content (may contain #file: directives).
+ * @param folderPath    Absolute path of the folder containing the prompt file.
  * @param includeImages Whether to attach matched image files (default `true`).
  * @returns             A {@link PreprocessResult} with the processed prompt
  *                      text and any image attachments.
@@ -167,7 +170,7 @@ export async function preprocessPrompt(
     const regex = wildcardToRegex(pattern);
     for (const filePath of allFiles) {
       const fileName = path.basename(filePath);
-      if (fileName === HUMAN_FILENAME) continue; // Always exclude
+      if (fileName === INDEX_FILENAME || parseChatFileName(fileName)) continue; // Always exclude
       if (regex.test(fileName)) {
         matchedFiles.add(filePath);
       }

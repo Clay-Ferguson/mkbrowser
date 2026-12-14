@@ -82,7 +82,7 @@ async function openJournalInner(): Promise<void> {
 
   await showJournalFolder(folder, filePath);
   setHighlightItem(filePath);
-  setPendingEditFile(filePath, 'browser', options);
+  setPendingEditFile(filePath, options);
   // Re-read the directory so a just-created file is in the listing before the
   // pending edit is consumed — if the journal folder was already the current
   // folder, no navigation-triggered reload would happen.

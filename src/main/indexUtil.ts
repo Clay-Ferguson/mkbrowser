@@ -1258,7 +1258,38 @@ export async function insertIntoIndexYaml(
   newNames: string | readonly string[],
   insertAfterName: string | null,
 ): Promise<IndexMutationResult> {
-  const names = typeof newNames === 'string' ? [newNames] : newNames;
+  return spliceIntoIndex(dirPath, typeof newNames === 'string' ? [newNames] : newNames, (files) => {
+    if (insertAfterName === null) return 0;
+    const idx = files.findIndex((f) => f.name === insertAfterName);
+    return idx === -1 ? files.length : idx + 1;
+  });
+}
+
+/**
+ * Adds `newNames` at the very end of the document, in the given order, with the
+ * same rules as {@link insertIntoIndexYaml}. Used for AI Chat's numbered files,
+ * which always continue the conversation from the bottom of the folder.
+ *
+ * See: (document_mode.md#insertintoindexyaml)
+ * See: (ai_chat.md#where-the-response-goes)
+ */
+export async function appendToIndexYaml(
+  dirPath: string,
+  newNames: readonly string[],
+): Promise<IndexMutationResult> {
+  return spliceIntoIndex(dirPath, newNames, (files) => files.length);
+}
+
+/**
+ * The locked read-modify-write behind {@link insertIntoIndexYaml} and
+ * {@link appendToIndexYaml}. `positionIn` picks the splice position among the
+ * index's entries, with any of `names` it already listed taken out.
+ */
+async function spliceIntoIndex(
+  dirPath: string,
+  names: readonly string[],
+  positionIn: (files: readonly IndexEntry[]) => number,
+): Promise<IndexMutationResult> {
   // Serialized per-directory (withIndexLock) so a concurrent move/insert can't
   // read the pre-insert index and write it back, dropping this entry. See issue 013.
   return withIndexLock(dirPath, async () => {
@@ -1276,14 +1307,7 @@ export async function insertIntoIndexYaml(
       for (const name of names) {
         newEntries.push(await buildEntryForName(dirPath, name));
       }
-      let at: number;
-      if (insertAfterName === null) {
-        at = 0;
-      } else {
-        const idx = files.findIndex((f) => f.name === insertAfterName);
-        at = idx === -1 ? files.length : idx + 1;
-      }
-      files.splice(at, 0, ...newEntries);
+      files.splice(positionIn(files), 0, ...newEntries);
 
       await writeIndex(dirPath, { ...indexYaml, files: reorderAttachFolders(files) });
       return { success: true };

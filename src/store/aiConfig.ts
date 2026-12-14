@@ -10,12 +10,10 @@ export { defaultAiConfig };
 //
 // The main process config (configMgr) is the source of truth, but it is only
 // fetched on demand via `api.getConfig()`. Consumers that mount once and live
-// for the whole session (e.g. MarkdownEntry's AI Rewrite button, ThreadView's
-// persona dropdown) would never see a change made later in AISettingsView /
-// ThreadView. Mirroring the full AI config into the store lets those consumers
+// for the whole session (e.g. MarkdownEntry's AI Rewrite button) would
+// never see a change made later in AISettingsView. Mirroring the full AI config into the store lets those consumers
 // subscribe and update live. `loadConfig` seeds this at startup; `saveAiConfig`
 // (config.ts) keeps it in sync on every persist.
-// ThreadView's persona dropdown: See: (ai_chat.md#what-the-view-shows)
 
 /**
  * Actions owned by this slice. Composed into the single store's state type in

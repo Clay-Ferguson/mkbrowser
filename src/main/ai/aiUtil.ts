@@ -2,14 +2,12 @@
  * AI utility functions for MkBrowser.
  * This module runs in the main process only — never import from the renderer.
  *
- * The Ask AI, Reply, and AI Chat thread-gathering logic lives here.
+ * The Ask AI, AI Chat turn creation, and AI Rewrite logic lives here.
  * See: (ai_chat.md#code-map)
  */
 
 import path from 'node:path';
-import { existsSync } from 'node:fs';
 import fs from 'node:fs/promises';
-import { fdir } from 'fdir';
 import { HumanMessage, AIMessage, type BaseMessage } from '@langchain/core/messages';
 import { getConfig } from '../configMgr';
 import { recordUsage } from './usageTracker';
@@ -18,11 +16,12 @@ import { AI_REWRITE_PROMPT, AI_REWRITE_SELECTION_PROMPT, AI_REWRITE_CONTEXT_NOTE
 import { preprocessPrompt, type PreprocessResult } from './promptPreprocess';
 import { ALLOW_DEEP_AGENTS, invokeDeepAgent, streamDeepAgent } from './deepAgent';
 import { readIndexYaml } from '../indexFile';
+import { appendToIndexYaml, reconcileIndexedFiles, type IndexMutationResult } from '../indexUtil';
 import { splitFrontMatter, assembleFrontMatter } from '../../shared/frontMatterUtil';
-import { HUMAN_FILENAME, AI_FILENAME, THINK_FILENAME } from '../../shared/specialFiles';
+import { chatFileName, isLastPrompt, lastChatTurn, listChatTurns, nextChatOrdinal, type ChatFileRole } from '../../shared/ai/aiPatterns';
+import type { ChatTurnMode } from '../../shared/shared';
 import { invokeAI, streamAI, resolveActivePersona, hasScriptedAnswer, type AIUsageInfo, type AIInvokeResult, type StreamCallbacks } from './langGraph';
 import { logger } from '../../shared/logUtil';
-import { readAiHint } from './aiHint';
 
 /**
  * Explain an authentication failure by naming the active model and the
@@ -70,166 +69,84 @@ export function friendlyAIError(error: unknown): string {
 }
 
 /**
- * Find the first available folder name of the form `<baseName>`, `<baseName>1`,
- * `<baseName>2`, etc. inside `parentDir`. Probes successive candidate names with
- * existsSync until an unused one is found.
+ * Create the conversation's next file — `<ROLE>-<next number>.md` — holding
+ * `content`, and return its name. The number is taken from the folder as it is
+ * right now and the create is exclusive, so a file that turns up in between (the
+ * agent's own tools can write here) moves this one to the next number instead of
+ * being overwritten.
  *
- * @param parentDir  Directory to scan for existing numbered subfolders.
- * @param baseName   Base folder name, e.g. "A".
- * @returns          Full absolute path for the first available folder.
- *
- * See: (ai_chat.md#folder-layout-of-a-conversation)
- * See: (USER_GUIDE.md#7-branching-visibility-at-a-glance)
+ * See: (ai_chat.md#files-of-a-conversation)
  */
-export async function findNextNumberedFolder(parentDir: string, baseName: string): Promise<string> {
-  // Try bare baseName first (e.g. "A"), then "A1", "A2", ...
-  const bare = path.join(parentDir, baseName);
-  if (!existsSync(bare)) {
-    return bare;
-  }
-  for (let i = 1; ; i++) {
-    const candidate = path.join(parentDir, `${baseName}${i}`);
-    if (!existsSync(candidate)) {
-      return candidate;
-    }
-  }
-}
-
-/**
- * Find the first available filename of the form `<baseName>.md`, `<baseName>1.md`,
- * `<baseName>2.md`, etc. inside `dir`. Uses fdir to scan existing filenames.
- *
- * @param dir       Directory to scan (must already exist).
- * @param baseName  Base name without extension, e.g. "AI".
- * @returns         Full absolute path for the first available file.
- */
-export async function findNextNumberedFile(dir: string, baseName: string): Promise<string> {
-  let existingFiles: string[] = [];
-  try {
-    existingFiles = await new fdir()
-      .withFullPaths()
-      .withMaxDepth(0)
-      .crawl(dir)
-      .withPromise();
-  } catch {
-    // Directory might be empty or just created — treat as no existing files
-  }
-
-  const existingNames = new Set(existingFiles.map((f) => path.basename(f)));
-
-  // Try <baseName>.md first, then <baseName>1.md, <baseName>2.md, ...
-  const primaryName = `${baseName}.md`;
-  if (!existingNames.has(primaryName)) {
-    return path.join(dir, primaryName);
-  }
-
-  let counter = 1;
+async function createNextChatFile(folderPath: string, role: ChatFileRole, content: string): Promise<string> {
   for (;;) {
-    const candidate = `${baseName}${counter}.md`;
-    if (!existingNames.has(candidate)) {
-      return path.join(dir, candidate);
+    const name = chatFileName(role, nextChatOrdinal(await fs.readdir(folderPath)));
+    try {
+      await fs.writeFile(path.join(folderPath, name), content, { encoding: 'utf-8', flag: 'wx' });
+      return name;
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException)?.code !== 'EEXIST') throw err;
     }
-    counter++;
   }
 }
 
 /**
- * Walk up the folder hierarchy from the current HUMAN.md's parent folder to
- * gather all prior conversation turns. Each turn folder is expected to contain
- * exactly one of AI.md or HUMAN.md; walking stops at the first folder that
- * contains neither, or when it would add two HUMAN.md turns in a row (the
- * conversation root was the previous folder, and this HUMAN.md belongs to some
- * other chat higher up the tree). `gatherThreadEntries` stops by the same rule,
- * so the model is sent the same turns the AI Chat tab shows. A folder
- * containing both files is an error.
+ * Gather the conversation's turns before the given prompt: every earlier
+ * HUMAN / AI file in the same folder, in the order of the numbers in their names
+ * (not the display order in .INDEX.yaml). THINK files are never included, and
+ * neither are blank files, which some providers reject as empty messages.
  *
  * Returns messages in chronological order (oldest first), ready to pass as
- * the `history` parameter to `invokeAI` / `streamAI`.
+ * the `history` parameter to `invokeAI` / `streamAI`. A turn that can't be read
+ * rejects, rather than sending the model a conversation with a hole in it.
  *
- * @param currentHumanFolder  Absolute path of the folder containing the
- *                            current HUMAN.md (the one the user clicked
- *                            "Ask AI" on). This folder itself is NOT included
- *                            in the history — its content is the new prompt.
+ * @param humanFilePath  Absolute path of the prompt the user clicked "Ask AI" on.
+ *                       It is NOT included — its content is the new prompt.
  *
  * See: (ai_chat.md#what-gets-sent-to-the-model)
  */
-export async function gatherConversationHistory(
-  currentHumanFolder: string
-): Promise<BaseMessage[]> {
+export async function gatherConversationHistory(humanFilePath: string): Promise<BaseMessage[]> {
+  const folderPath = path.dirname(humanFilePath);
+  const promptName = path.basename(humanFilePath);
+  const turns = listChatTurns(await fs.readdir(folderPath));
+  const promptIndex = turns.findIndex((t) => t.name === promptName);
+
   const history: BaseMessage[] = [];
-
-  // Start walking from the parent of the current H-folder
-  let walker = path.dirname(currentHumanFolder);
-
-  // The turn just below `walker`; starts as 'human' because the current prompt is one.
-  let lastAddedRole: 'ai' | 'human' = 'human';
-
-  for (;;) {
-
-    const aiFileExists = existsSync(path.join(walker, AI_FILENAME));
-    const humanFileExists = existsSync(path.join(walker, HUMAN_FILENAME));
-
-    if (aiFileExists && humanFileExists) {
-      // throw error to user saying there cannot be both files
-      throw new Error(`Folder "${walker}" contains BOTH AI.md and HUMAN.md, which is unexpected. Please ensure each conversation turn folder contains only one of these files.`);
-    }
-
-    if (aiFileExists) {
-      // Agent folder — look for AI.md
-      const aiFile = path.join(walker, AI_FILENAME);
-      try {
-        const content = await fs.readFile(aiFile, 'utf-8');
-        history.unshift(new AIMessage(content));
-        lastAddedRole = 'ai';
-      } catch {
-        // AI.md missing or unreadable — stop here
-        break;
-      }
-    } else if (humanFileExists) {
-      // Two consecutive HUMAN.md files means we've gone past the top of the conversation
-      if (lastAddedRole === 'human') {
-        break;
-      }
-      // Human folder — look for HUMAN.md
-      const humanFile = path.join(walker, HUMAN_FILENAME);
-      try {
-        const rawContent = await fs.readFile(humanFile, 'utf-8');
-        // Historical turns: includeImages=false to avoid re-sending costly images
-        const processed = await preprocessPrompt(rawContent, walker, false);
-        history.unshift(new HumanMessage(processed.text));
-        lastAddedRole = 'human';
-      } catch {
-        // HUMAN.md missing or unreadable — stop here
-        break;
-      }
+  for (const turn of turns.slice(0, Math.max(promptIndex, 0))) {
+    const content = await fs.readFile(path.join(folderPath, turn.name), 'utf-8');
+    if (!content.trim()) continue;
+    if (turn.role === 'ai') {
+      history.push(new AIMessage(content));
     } else {
-      // Folder has neither AI.md nor HUMAN.md — we've reached the conversation root
-      break;
+      // Historical turns: includeImages=false to avoid re-sending costly images
+      const processed = await preprocessPrompt(content, folderPath, false);
+      history.push(new HumanMessage(processed.text));
     }
-
-    // Move up one level
-    walker = path.dirname(walker);
   }
-
   return history;
 }
 
-/** Result of handleAskAI — either a success with paths and usage, or an error. */
+/**
+ * Result of handleAskAI — either a success with the AI file's path and usage, or an error.
+ * `index` is the outcome of listing the new files in .INDEX.yaml, so the caller can
+ * report a corrupt index; the answer itself is on disk either way.
+ */
 export type AskAIResult =
-  | { outputPath: string; responseFolder: string; usage?: AIUsageInfo }
+  | { outputPath: string; usage?: AIUsageInfo; index: IndexMutationResult }
   | { error: string };
 
 /**
  * Orchestrate an AI prompt: preprocess, validate, invoke (streaming or not),
- * record usage, and write AI.md / THINK.md to disk.
+ * record usage, and write the AI (and THINK) files to disk.
+ *
+ * The response files go in the prompt's own folder, as the next numbers of the
+ * conversation. Nothing is written until there is an answer, so a failed or
+ * cancelled request leaves the folder as it was.
  *
  * Electron-specific concerns (cancel listener, webContents.send) are handled
  * by the caller via `streamCallbacks` and `signal`.
  *
  * @param prompt            Raw prompt text from the user
- * @param parentFolderPath  Folder containing the HUMAN.md (its own H folder, or
- *                          the chat's root folder for the first turn). The
- *                          response goes in a new A/ (A1/, …) folder inside it.
+ * @param humanFilePath     The prompt's HUMAN file, which must be the conversation's last turn
  * @param streamCallbacks   If non-null, use streaming; null = non-streaming invoke
  * @param signal            Optional AbortSignal for cancellation
  * @param onStreamDone      Called when streaming finishes successfully
@@ -241,16 +158,23 @@ export type AskAIResult =
  */
 export async function handleAskAI(
   prompt: string,
-  parentFolderPath: string,
+  humanFilePath: string,
   streamCallbacks: StreamCallbacks | null,
   signal?: AbortSignal,
   onStreamDone?: () => void,
   onStreamError?: (err: unknown) => void,
 ): Promise<AskAIResult> {
   logger.log("running handleAskAI()");
-  // Preprocess the prompt first (before creating folders) so we can
-  // detect images and validate vision support before any side effects.
-  const processedPrompt = await preprocessPrompt(prompt, parentFolderPath);
+  const folderPath = path.dirname(humanFilePath);
+  const promptName = path.basename(humanFilePath);
+
+  // The button is only offered on the last prompt, but the listing it is based on
+  // can be out of date, and an answer to an earlier prompt would land at the end.
+  if (!isLastPrompt(await fs.readdir(folderPath), promptName)) {
+    return { error: `"${promptName}" is not the last prompt in this conversation, so it can't be sent to the AI. To redo it, delete the chat files that come after it.` };
+  }
+
+  const processedPrompt = await preprocessPrompt(prompt, folderPath);
 
   // If the prompt contains images, verify the selected model supports vision.
   // Skip this check when a scripted answer is queued (Playwright tests): we
@@ -264,17 +188,7 @@ export async function handleAskAI(
     }
   }
 
-  // Find the next available response folder: A/, A1/, A2/, ...
-  const responseFolder = await findNextNumberedFolder(parentFolderPath, 'A');
-
-  // Create the response folder
-  await fs.mkdir(responseFolder, { recursive: true });
-
-  // Response always goes into AI.md inside the numbered folder
-  const outputPath = path.join(responseFolder, AI_FILENAME);
-
-  // Gather conversation history from the folder hierarchy
-  const history = await gatherConversationHistory(parentFolderPath);
+  const history = await gatherConversationHistory(humanFilePath);
 
   let content: string;
   let thinking: string | undefined;
@@ -307,9 +221,7 @@ export async function handleAskAI(
       throw streamErr;
     }
 
-    // If aborted with no content, clean up the empty response folder
     if (signal?.aborted && content.length === 0) {
-      try { await fs.rm(responseFolder, { recursive: true }); } catch { /* ignore */ }
       return { error: 'Response cancelled by user' };
     }
   } else {
@@ -328,16 +240,18 @@ export async function handleAskAI(
     await recordUsage(getActiveModel(), usage.input_tokens, usage.output_tokens);
   }
 
-  // Write the response
-  await fs.writeFile(outputPath, content, 'utf-8');
+  // A prompt file created by hand may be in a folder that isn't a document yet.
+  // Done before the new files exist, so everything already there is listed ahead of them.
+  await reconcileIndexedFiles(folderPath, true);
 
-  // Write thinking content (if any) to THINK.md alongside AI.md
+  // The answer, then its reasoning (if any), as the next files of the conversation
+  const names = [await createNextChatFile(folderPath, 'ai', content)];
   if (thinking && thinking.length > 0) {
-    const thinkingPath = path.join(responseFolder, THINK_FILENAME);
-    await fs.writeFile(thinkingPath, thinking, 'utf-8');
+    names.push(await createNextChatFile(folderPath, 'think', thinking));
   }
+  const index = await appendToIndexYaml(folderPath, names);
 
-  return { outputPath, responseFolder, usage };
+  return { outputPath: path.join(folderPath, names[0]!), usage, index };
 }
 
 /**
@@ -606,243 +520,43 @@ export async function handleRewriteContentSection(
   return { rewrittenContent, usage: result.usage };
 }
 
+/** Result of startChatTurn. `index` is set when .INDEX.yaml couldn't be created or updated. */
+export type StartChatTurnResult =
+  | { filePath: string }
+  | { error: string; index?: IndexMutationResult };
+
 /**
- * Create a reply-to-AI folder with an empty HUMAN.md.
- * If createSubFolder is true, finds the next numbered H/ folder;
- * otherwise creates HUMAN.md directly in parentFolderPath (how "New AI Chat"
- * starts a conversation).
+ * Create the empty HUMAN file for the conversation's next prompt, switching the
+ * folder to Document Mode first when it isn't a document yet.
  *
- * See: (ai_chat.md#replying-to-the-ai)
+ * - `new` starts a conversation, and refuses when the folder already holds one.
+ * - `continue` adds to the folder's conversation. When its last turn is a prompt
+ *   that hasn't been answered, that file is returned instead of a second one.
+ *
  * See: (ai_chat.md#starting-a-conversation)
- * See: (USER_GUIDE.md#replying-in-a-thread)
+ * See: (ai_chat.md#continuing-a-conversation)
+ * See: (USER_GUIDE.md#ai-chat)
  */
-export async function handleReplyToAI(
-  parentFolderPath: string,
-  createSubFolder: boolean,
-): Promise<{ folderPath: string; filePath: string } | { error: string }> {
-  if (createSubFolder) {
-    // Find the next available human folder: H/, H1/, H2/, ...
-    const humanFolder = await findNextNumberedFolder(parentFolderPath, 'H');
-
-    // Create the folder
-    await fs.mkdir(humanFolder, { recursive: true });
-
-    // Create an empty HUMAN.md inside it
-    const filePath = path.join(humanFolder, HUMAN_FILENAME);
-    await fs.writeFile(filePath, '', 'utf-8');
-
-    return { folderPath: humanFolder, filePath };
-  } else {
-    // Create HUMAN.md directly in the parent folder
-    const filePath = path.join(parentFolderPath, HUMAN_FILENAME);
-
-    // Check if HUMAN.md already exists
-    try {
-      await fs.access(filePath);
-      return { error: 'HUMAN.md already exists in this folder' };
-    } catch {
-      // File doesn't exist — proceed
-    }
-
-    await fs.writeFile(filePath, '', 'utf-8');
-    return { folderPath: parentFolderPath, filePath };
+export async function startChatTurn(folderPath: string, mode: ChatTurnMode): Promise<StartChatTurnResult> {
+  const last = lastChatTurn(await fs.readdir(folderPath));
+  if (last && mode === 'new') {
+    return { error: `This folder already contains an AI conversation (found a file named "${last.name}"). Use the "Continue AI Chat..." button to add to it, or navigate to a different folder to start a new chat.` };
   }
-}
-
-/**
- * A single entry in an AI conversation thread.
- *
- * See: (ai_chat.md#how-the-thread-is-gathered)
- */
-export interface ThreadEntry {
-  role: 'human' | 'ai';
-  folderPath: string;
-  filePath: string;
-  fileName: string;
-  modifiedTime: number;
-  createdTime: number;
-}
-
-/**
- * A conversation branch folder ("A*" (AI) / "H*" (Human)) where the gathered
- * thread stops: directly underneath its last turn, at a fork (several branch
- * folders) or at a single branch folder that holds no turn file. The ThreadView
- * lists these as clickable choices for which branch to follow.
- *
- * See: (ai_chat.md#how-the-thread-is-gathered)
- */
-export interface ThreadChildFolder {
-  /** Role implied by the folder name's first character (H=human, A=ai) */
-  role: 'human' | 'ai';
-  /** Folder name (e.g. "A", "A1", "H") */
-  name: string;
-  /** Absolute path to the folder */
-  path: string;
-  /** Short preview snippet from the folder's HUMAN.md / AI.md, if any */
-  aiHint?: string;
-}
-
-/**
- * Matches conversation branch folder names: H, A, H1, A2, etc.
- *
- * See: (ai_chat.md#folder-layout-of-a-conversation)
- * See: (USER_GUIDE.md#11-minimal-path-depth-ha-convention)
- */
-const THREAD_CHILD_FOLDER_RE = /^[AH]\d*$/;
-
-/**
- * List the conversation branch folders ("A*" / "H*") directly underneath
- * folderPath, sorted naturally by name.
- *
- * See: (ai_chat.md#how-the-thread-is-gathered)
- */
-async function gatherThreadChildFolders(folderPath: string): Promise<ThreadChildFolder[]> {
-  const childFolders: ThreadChildFolder[] = [];
-  try {
-    const dirents = await fs.readdir(folderPath, { withFileTypes: true });
-    for (const dirent of dirents) {
-      if (dirent.isDirectory() && THREAD_CHILD_FOLDER_RE.test(dirent.name)) {
-        const childPath = path.join(folderPath, dirent.name);
-        childFolders.push({
-          role: dirent.name.startsWith('H') ? 'human' : 'ai',
-          name: dirent.name,
-          path: childPath,
-          aiHint: await readAiHint(childPath, dirent.name),
-        });
-      }
-    }
-  } catch {
-    // Folder unreadable — treat as having no children
-  }
-  childFolders.sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
-  return childFolders;
-}
-
-/**
- * Walk up the H/A folder hierarchy from folderPath, collecting
- * HUMAN.md / AI.md entries in chronological (top-down) order, then drill down
- * from folderPath through single branch folders to append the turns that
- * follow it.  Also returns the conversation branch folders ("A*" / "H*")
- * where the drill-down stopped (a fork, or a branch folder with no turn file)
- * so the caller can let the user choose which branch to follow.
- *
- * See: (ai_chat.md#how-the-thread-is-gathered)
- * See: (USER_GUIDE.md#chat-thread-view)
- */
-export async function gatherThreadEntries(
-  folderPath: string,
-): Promise<{ isThread: boolean; entries: ThreadEntry[]; childFolders: ThreadChildFolder[] }> {
-  // Check whether folderPath is part of a thread at all
-  const humanFilePath = path.join(folderPath, HUMAN_FILENAME);
-  const isHumanFolder = await fs.access(humanFilePath).then(() => true).catch(() => false);
-
-  const aiFilePath = path.join(folderPath, AI_FILENAME);
-  const isAIFolder = await fs.access(aiFilePath).then(() => true).catch(() => false);
-
-  if (!isHumanFolder && !isAIFolder) {
-    return { isThread: false, entries: [], childFolders: [] };
+  if (last?.role === 'human') {
+    return { filePath: path.join(folderPath, last.name) };
   }
 
-  const entries: ThreadEntry[] = [];
-  let walker = folderPath;
-  let lastAddedRole: 'ai' | 'human' | null = null;
-
-  for (;;) {
-    const walkerHumanFile = path.join(walker, HUMAN_FILENAME);
-    const walkerIsHuman = await fs.access(walkerHumanFile).then(() => true).catch(() => false);
-
-    const walkerAiFile = path.join(walker, AI_FILENAME);
-    const walkerIsAI = await fs.access(walkerAiFile).then(() => true).catch(() => false);
-
-    if (walkerIsAI) {
-      try {
-        const stat = await fs.stat(walkerAiFile);
-        entries.unshift({
-          role: 'ai',
-          folderPath: walker,
-          filePath: walkerAiFile,
-          fileName: AI_FILENAME,
-          modifiedTime: stat.mtimeMs,
-          createdTime: stat.birthtimeMs,
-        });
-        lastAddedRole = 'ai';
-      } catch {
-        break;
-      }
-    } else if (walkerIsHuman) {
-      // Two consecutive HUMAN.md files means we've hit the top of the conversation
-      if (lastAddedRole === 'human') {
-        break;
-      }
-      try {
-        const stat = await fs.stat(walkerHumanFile);
-        entries.unshift({
-          role: 'human',
-          folderPath: walker,
-          filePath: walkerHumanFile,
-          fileName: HUMAN_FILENAME,
-          modifiedTime: stat.mtimeMs,
-          createdTime: stat.birthtimeMs,
-        });
-        lastAddedRole = 'human';
-      } catch {
-        break;
-      }
-    } else {
-      break;
-    }
-
-    walker = path.dirname(walker);
+  // Before the file is created: refuses (leaving the folder alone) when the index
+  // is corrupt, and lists everything already there ahead of the new file.
+  const ensured = await reconcileIndexedFiles(folderPath, true);
+  if (!ensured.success) {
+    return { error: ensured.error ?? 'Could not enable Document Mode for this folder', index: ensured };
   }
 
-  // Drill downward from folderPath: as long as there is exactly one
-  // conversation branch folder, follow it and append its turn so the thread
-  // also shows the future of the conversation.  Stop at a fork (multiple
-  // branch folders mean we can't know which path to follow) or at the tail,
-  // returning whatever branch folders remain as clickable choices.
-  let childFolders = await gatherThreadChildFolders(folderPath);
-  while (childFolders.length === 1) {
-    const childPath = childFolders[0]!.path; 
-
-    const childAiFile = path.join(childPath, AI_FILENAME);
-    const childIsAI = await fs.access(childAiFile).then(() => true).catch(() => false);
-
-    const childHumanFile = path.join(childPath, HUMAN_FILENAME);
-    const childIsHuman = await fs.access(childHumanFile).then(() => true).catch(() => false);
-
-    let entry: ThreadEntry | null = null;
-    try {
-      if (childIsAI) {
-        const stat = await fs.stat(childAiFile);
-        entry = {
-          role: 'ai',
-          folderPath: childPath,
-          filePath: childAiFile,
-          fileName: AI_FILENAME,
-          modifiedTime: stat.mtimeMs,
-          createdTime: stat.birthtimeMs,
-        };
-      } else if (childIsHuman) {
-        const stat = await fs.stat(childHumanFile);
-        entry = {
-          role: 'human',
-          folderPath: childPath,
-          filePath: childHumanFile,
-          fileName: HUMAN_FILENAME,
-          modifiedTime: stat.mtimeMs,
-          createdTime: stat.birthtimeMs,
-        };
-      }
-    } catch {
-      // stat failed — treat as no turn file
-    }
-
-    // Folder has no turn file — leave it as a clickable child instead
-    if (!entry) break;
-
-    entries.push(entry);
-    childFolders = await gatherThreadChildFolders(childPath);
+  const name = await createNextChatFile(folderPath, 'human', '');
+  const index = await appendToIndexYaml(folderPath, [name]);
+  if (!index.success) {
+    return { error: index.error ?? 'Could not add the new file to the document', index };
   }
-
-  return { isThread: true, entries, childFolders };
+  return { filePath: path.join(folderPath, name) };
 }

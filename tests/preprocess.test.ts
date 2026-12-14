@@ -30,7 +30,7 @@ const TINY_PNG = Buffer.from(
 /** Create fixture files for tests */
 function createFixtures() {
   fs.mkdirSync(FIXTURE_DIR, { recursive: true });
-  fs.writeFileSync(path.join(FIXTURE_DIR, 'HUMAN.md'), 'This is the prompt.\n#file:*\n');
+  fs.writeFileSync(path.join(FIXTURE_DIR, 'HUMAN-001.md'), 'This is the prompt.\n#file:*\n');
   fs.writeFileSync(path.join(FIXTURE_DIR, 'notes.txt'), 'Some notes here.');
   fs.writeFileSync(path.join(FIXTURE_DIR, 'data.csv'), 'col1,col2\na,b\n');
   fs.writeFileSync(path.join(FIXTURE_DIR, 'readme.md'), '# Readme\nHello world.');
@@ -134,7 +134,7 @@ describe('preprocessPrompt', () => {
     expect(result.images).toHaveLength(0);
   });
 
-  it('includes all text files with #file:* and excludes HUMAN.md and images', async () => {
+  it('includes all text files with #file:* and excludes HUMAN-001.md and images', async () => {
     const input = 'Summarize everything.\n#file:*';
     const result = await preprocessPrompt(input, FIXTURE_DIR);
 
@@ -156,8 +156,8 @@ describe('preprocessPrompt', () => {
     expect(result.text).not.toContain('<file path="photo.png">');
     expect(result.text).not.toContain('<file path="diagram.jpg">');
 
-    // HUMAN.md must be excluded
-    expect(result.text).not.toContain('<file path="HUMAN.md">');
+    // HUMAN-001.md must be excluded
+    expect(result.text).not.toContain('<file path="HUMAN-001.md">');
 
     // Images should be in the images array
     expect(result.images.length).toBeGreaterThanOrEqual(2);
@@ -174,7 +174,7 @@ describe('preprocessPrompt', () => {
     expect(result.text).toContain('<file path="report.md">');
     expect(result.text).not.toContain('<file path="notes.txt">');
     expect(result.text).not.toContain('<file path="data.csv">');
-    expect(result.text).not.toContain('<file path="HUMAN.md">');
+    expect(result.text).not.toContain('<file path="HUMAN-001.md">');
     expect(result.images).toHaveLength(0);
   });
 
@@ -385,7 +385,7 @@ describe('preprocessPrompt — image handling', () => {
     const fd = fs.openSync(oversizedPath, 'w');
     fs.ftruncateSync(fd, MAX_IMAGE_SIZE_BYTES + 1);
     fs.closeSync(fd);
-    fs.writeFileSync(path.join(oversizedDir, 'HUMAN.md'), 'test');
+    fs.writeFileSync(path.join(oversizedDir, 'HUMAN-001.md'), 'test');
 
     try {
       const input = 'Check images.\n#file:huge.png';
