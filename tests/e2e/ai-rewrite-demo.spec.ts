@@ -19,8 +19,17 @@ import { takeScreenshot, writeNarration, demoClick, insertText, logScreenshotSum
  * NOTE: This is a work-in-progress demo. Narrations are written assuming more
  * of the demo follows — they should not sound like an ending.
  */
+
+// The Markdown file the demo creates in the test data folder.
+const NOVEL_FILE_NAME = 'scary-novel.md';
+
 test.describe('AI Rewrite Persona Demo', () => {
-  test('define an AI persona and rewrite a document with it', async ({ mainWindow }) => {
+  // A hook rather than a last line in the test, so the file is removed even if the test fails.
+  test.afterEach(({ testDataPath }) => {
+    fs.rmSync(path.join(testDataPath, NOVEL_FILE_NAME), { force: true });
+  });
+
+  test('define an AI persona and rewrite a document with it', async ({ mainWindow, testDataPath }) => {
     const testName = path.basename(__filename, '.spec.ts');
     const screenshotDir = path.join(__dirname, '../../screenshots', testName);
 
@@ -30,8 +39,7 @@ test.describe('AI Rewrite Persona Demo', () => {
 
     // Remove any leftover file from a previous run so the Create File step is
     // always working with a clean slate.
-    const testDataDir = path.resolve(path.join(__dirname, '../../mkbrowser-test'));
-    fs.rmSync(path.join(testDataDir, 'scary-novel.md'), { force: true });
+    fs.rmSync(path.join(testDataPath, NOVEL_FILE_NAME), { force: true });
 
     let step = 1;
 

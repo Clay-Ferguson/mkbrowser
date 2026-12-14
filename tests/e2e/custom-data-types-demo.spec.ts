@@ -87,7 +87,15 @@ async function scrollPropertyListToBottom(el: Locator): Promise<void> {
   });
 }
 
+// The Markdown file the demo creates in the test data folder.
+const CONTACT_FILE_NAME = 'my-contact.md';
+
 test.describe('Custom Data Types Demo', () => {
+  // A hook rather than a last line in the test, so the file is removed even if the test fails.
+  test.afterEach(({ testDataPath }) => {
+    fs.rmSync(path.join(testDataPath, CONTACT_FILE_NAME), { force: true });
+  });
+
   test('define a custom type and insert it into a file', async ({ mainWindow, testDataPath }) => {
     const testName = path.basename(__filename, '.spec.ts');
     const screenshotDir = path.join(__dirname, '../../screenshots', testName);
@@ -469,7 +477,7 @@ To find several kinds of objects at once, you can list more than one type, separ
     const searchResultsView = mainWindow.getByTestId('view-search-results');
     await expect(searchResultsView).toHaveAttribute('data-active-view', 'true', { timeout: 10000 });
     await expect(searchResultsView).toContainText('1 file found', { timeout: 10000 });
-    await expect(searchResultsView).toContainText('my-contact.md');
+    await expect(searchResultsView).toContainText(CONTACT_FILE_NAME);
     await mainWindow.waitForTimeout(500);
 
     await takeScreenshot(mainWindow, null, screenshotDir, step++, 'search-results-shown');
@@ -481,7 +489,7 @@ That is all it takes to use custom types. Define a type once in the Types Editor
     );
 
     // ── 18. Disk check: the object was written to the file's front matter ──
-    const contactFile = path.join(testDataPath, 'my-contact.md');
+    const contactFile = path.join(testDataPath, CONTACT_FILE_NAME);
     await expect(async () => {
       const content = fs.readFileSync(contactFile, 'utf8');
       expect(content).toContain('type: contact');
