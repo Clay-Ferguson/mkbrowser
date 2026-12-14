@@ -32,7 +32,7 @@ import { lookupThesaurus } from './main/thesaurusUtil';
 import { fetchUrlTitle } from './main/urlTitle';
 import { readClipboardFilePaths } from './main/clipboardFiles';
 import type { TagCategory } from './shared/tagUtil';
-import { handleAskAI, handleRewriteContent, handleRewriteContentSection, startChatTurn, friendlyAIError } from './main/ai/aiUtil';
+import { handleAskAI, handleRewriteContent, handleRewriteContentSection, saveThinking, startChatTurn, friendlyAIError } from './main/ai/aiUtil';
 import { hasScriptedAnswer, queueScriptedAnswer } from './main/ai/langGraph';
 import type { StreamCallbacks } from './main/ai/langGraph';
 import { getUsageWithCosts, resetUsage } from './main/ai/usageTracker';
@@ -1067,13 +1067,19 @@ function setupIpcHandlers(): void {
       );
       if ('error' in result) return result;
       alertIfCorruptIndex(path.dirname(humanFilePath), result.index);
-      return { outputPath: result.outputPath, usage: result.usage };
+      return { outputPath: result.outputPath, thinking: result.thinking, usage: result.usage };
     } catch (error) {
       logger.error('Error in ask-ai handler:', error);
       return { error: friendlyAIError(error) };
     } finally {
       ipcMain.removeListener('ai-stream-cancel', cancelHandler);
     }
+  });
+
+  // Save the reasoning behind an answer as the conversation's next THINK-XXX.md file.
+  // See: (ai_chat.md#saving-the-reasoning)
+  ipcMain.handle('save-thinking', async (_event, aiFilePath: string, thinking: string): Promise<void> => {
+    alertIfCorruptIndex(path.dirname(aiFilePath), await saveThinking(aiFilePath, thinking));
   });
 
   // Build the streaming plumbing shared by both rewrite handlers: an

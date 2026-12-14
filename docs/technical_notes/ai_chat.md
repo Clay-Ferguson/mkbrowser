@@ -5,6 +5,7 @@
 * [Overview](#overview)
 * [Files of a Conversation](#files-of-a-conversation)
 * [Starting a Conversation](#starting-a-conversation)
+* [Editing a Prompt](#editing-a-prompt)
 * [Asking the AI](#asking-the-ai)
   * [What gets sent to the model](#what-gets-sent-to-the-model)
   * [Where the response goes](#where-the-response-goes)
@@ -28,7 +29,7 @@ All of the AI chat buttons and menu items only appear when AI is turned on ("Ena
 my-chat/.INDEX.yaml
 my-chat/HUMAN-001.md     <- first prompt
 my-chat/AI-002.md        <- first response
-my-chat/THINK-003.md     <- its reasoning (only from models that return any)
+my-chat/THINK-003.md     <- its reasoning (optional, and only from models that return any)
 my-chat/HUMAN-004.md     <- second prompt
 my-chat/AI-005.md        <- second response
 ```
@@ -46,6 +47,14 @@ There are two ways to begin a new conversation:
 
 1. **Tools menu → "New AI Chat"** in the Browse View toolbar. This calls `startAiChat()` (`src/renderer/aiChatOp.ts`), which asks the main process for a new prompt file (`startChatTurn()` in `src/main/ai/aiUtil.ts`, over the `start-chat-turn` IPC call) and opens it for editing. `startChatTurn()` switches the folder to Document Mode if it isn't a document yet, creates an empty `HUMAN-001.md`, and adds it to the end of the index. If the folder already holds a conversation (any `HUMAN` or `AI` file), or its `.INDEX.yaml` can't be read, it refuses with an error and creates nothing.
 2. **Manually** create a file named `HUMAN-001.md` in any folder and edit it. The "Ask AI" button works the same way, and the folder becomes a document when the answer is saved.
+
+## Editing a Prompt
+
+A `HUMAN` file is always edited inline in the folder listing, even when the "Expanded Editor" setting is on, so the conversation stays visible around the prompt as it does in a chat app. Only the file name decides this (`isHumanFile()`), and it applies to answered prompts too. `AI` and `THINK` files follow the setting like any other file.
+
+The rule is applied in two places: `enterExpandedEditPatch()` (`src/store/expandedEdit.ts`) keeps the edit in the listing, and `useEditorChrome` keeps the editor from taking the maximized layout there. The setting itself is never changed. The "Expanded Editor" menu item still toggles it while a prompt is being edited, but that only affects other files.
+
+The exception is a prompt opened on its own with "View File" or from the index tree. There is no listing to edit it in, so the editor fills the pane, as it does for every file in that mode (see [Always-Expanded Editing](single_file_browsing.md#always-expanded-editing-alwaysexpandededitor)).
 
 ## Asking the AI
 
@@ -66,9 +75,17 @@ The request goes through the `ask-ai` IPC handler in `src/main.ts`, which calls 
 
 ### Where the response goes
 
-The response is written to the conversation's next `AI` file, and any thinking output to the `THINK` file after it. Both are added to the end of `.INDEX.yaml` with `appendToIndexYaml()` (`src/main/indexUtil.ts`), and token usage is recorded by the usage tracker. The numbers are picked when the files are written, not when the request starts, and the files are created exclusively, so a file that appeared in the meantime (an agent's tools can write to the folder) is never overwritten.
+The response is written to the conversation's next `AI` file, and any thinking output can be saved to the `THINK` file after it (see [Saving the reasoning](#saving-the-reasoning)). Both are added to the end of `.INDEX.yaml` with `appendToIndexYaml()` (`src/main/indexUtil.ts`), and token usage is recorded by the usage tracker. The numbers are picked when the files are written, not when the request starts, and the files are created exclusively, so a file that appeared in the meantime (an agent's tools can write to the folder) is never overwritten.
 
-The renderer then ends the edit, scrolls the listing to the answer and reloads it. The edit has to end first: leaving the maximized editor queues a scroll back to the file that was being edited, which the scroll to the answer must replace.
+The renderer then ends the edit, scrolls the listing to the answer and reloads it. The edit ends first so that the scroll to the answer is always the last one queued.
+
+### Saving the reasoning
+
+The streaming dialog has a **"Save Chain-of-Thought"** checkbox at the bottom left, which decides whether a `THINK` file is written. It is the `saveChainOfThought` config field, saved with `saveAiConfig()` like the other AI settings. It is on when the field is absent.
+
+The checkbox can be changed until the dialog is closed, including after the answer has finished, so the choice can't be made where the answer is saved. Instead, `handleAskAI()` saves only the answer and returns the reasoning with it. Once the dialog has closed, `saveThinkingIfEnabled()` (`src/renderer/aiChatOp.ts`) reads the setting and, if it is on, sends the reasoning back through the `save-thinking` IPC call to `saveThinking()` in `src/main/ai/aiUtil.ts`. This happens before the listing is reloaded, so both files appear together. Until then the reasoning is only in memory: quitting the app with the dialog still open loses it, but not the answer.
+
+AI Rewrite uses the same dialog without the checkbox, because it never saves its reasoning. `handleAskAi` in `MarkdownEntry.tsx` asks for the checkbox with the `offerSaveThinking` option.
 
 ## Continuing a Conversation
 
@@ -94,7 +111,8 @@ The avatar artwork is defined once, as SVG symbols in `ChatAvatarDefs`, which `A
 | "Continue AI Chat..." button | `src/components/views/ContinueChatButton.tsx` → `continueAiChat()` in `src/renderer/aiChatOp.ts` |
 | "Ask AI" button | `src/components/entries/MarkdownEntry.tsx` |
 | Avatars | `src/components/ChatAvatar.tsx` |
-| IPC handlers (`ask-ai`, `start-chat-turn`, `ai-stream-*`) | `src/main.ts`, `src/preload.ts` |
-| Ask / next prompt / history logic | `handleAskAI()`, `startChatTurn()`, `gatherConversationHistory()` in `src/main/ai/aiUtil.ts` |
+| "Save Chain-of-Thought" checkbox | `src/components/dialogs/StreamingDialog.tsx`, applied by `saveThinkingIfEnabled()` in `src/renderer/aiChatOp.ts` |
+| IPC handlers (`ask-ai`, `save-thinking`, `start-chat-turn`, `ai-stream-*`) | `src/main.ts`, `src/preload.ts` |
+| Ask / next prompt / history logic | `handleAskAI()`, `saveThinking()`, `startChatTurn()`, `gatherConversationHistory()` in `src/main/ai/aiUtil.ts` |
 | Adding the files to the document | `appendToIndexYaml()` in `src/main/indexUtil.ts` |
 | `#file:` directive and image handling | `src/main/ai/promptPreprocess.ts` |

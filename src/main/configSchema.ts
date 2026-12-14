@@ -276,6 +276,7 @@ const AppConfigSchema = z
     aiModel: z.string().optional().catch(undefined),
     agenticMode: z.boolean().optional().catch(undefined),
     agenticAllowedFolders: z.string().optional().catch(undefined),
+    saveChainOfThought: z.boolean().optional().catch(undefined),
     aiRewritePrompt: z.string().optional().catch(undefined),
     aiRewritePrompts: tolerantArray(AIRewritePromptDefSchema).optional(),
     fullDocContext: z.boolean().optional().catch(undefined),

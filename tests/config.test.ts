@@ -19,6 +19,7 @@ vi.mock('../src/store', () => ({
     aiModel: '',
     agenticMode: false,
     agenticAllowedFolders: '',
+    saveChainOfThought: true,
   },
   defaultSettings: {
     fontSize: 'medium',

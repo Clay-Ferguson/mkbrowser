@@ -119,6 +119,7 @@ MkBrowser is a file explorer and Markdown editor that helps you manage Markdown 
   * [Changing a Type Later](#changing-a-type-later)
 * [AI Chat](#ai-chat)
   * [Starting a Chat](#starting-a-chat)
+    * [Saving the Chain-of-Thought](#saving-the-chain-of-thought)
   * [Continuing a Chat](#continuing-a-chat)
   * [Viewing a Conversation](#viewing-a-conversation)
   * [Changing an Earlier Prompt](#changing-an-earlier-prompt)
@@ -1690,7 +1691,7 @@ HUMAN-003.md     your next prompt
 AI-004.md        the AI's next answer
 ```
 
-When using a reasoning model (such as Gemma 4), MkBrowser also saves the model's internal chain-of-thought to a file named like `THINK-003.md` right after the answer, so you can see exactly how the model arrived at it.
+When using a reasoning model (such as Gemma 4), MkBrowser can also save the model's internal chain-of-thought to a file named like `THINK-003.md` right after the answer, so you can see exactly how the model arrived at it. See [Saving the Chain-of-Thought](#saving-the-chain-of-thought).
 
 The folder is a [Document Mode](#document-mode) folder, so simply browsing it shows you the whole conversation from top to bottom. You can keep other files in the same folder too, such as images you want to ask about.
 
@@ -1705,6 +1706,12 @@ The chat buttons and menu items appear only when **Enable AI** is checked in [AI
 A dialog shows the answer as it is being written, and lets you cancel. When you close it, the answer is in the folder as the last file. If you cancel partway through, the part you received is kept, with a note at the end saying it was interrupted.
 
 If the folder already contains a conversation, **New AI Chat** tells you so and does nothing. Use **Continue AI Chat...** instead, or start in a different folder.
+
+### Saving the Chain-of-Thought
+
+At the bottom left of the dialog is a **Save Chain-of-Thought** checkbox. When it is checked, the model's reasoning is saved to a `THINK` file after the answer. When it is unchecked, only the answer is saved.
+
+You can change it at any time until you close the dialog, even after the answer has finished, so you can read the reasoning first and then decide. MkBrowser remembers your choice for the next time. It is checked by default, and has no effect with models that don't return any reasoning.
 
 ## Continuing a Chat
 
@@ -2088,6 +2095,8 @@ The setting is saved automatically. It remains active across sessions until you 
 When editing a file, click the **Editing actions** menu button (the ☰ button just left of **Cancel** / **Save**) and choose **Expanded Editor**. The code editor then fills the entire browse area — all other file entries are hidden — giving you a distraction-free full-width editing surface. A check mark beside **Expanded Editor** shows it is on; choose it again to return to the normal view with other entries visible. The setting is remembered between sessions.
 
 This is especially useful when working on long files or when you need to see as much of the document as possible while editing.
+
+AI Chat prompts (`HUMAN-XXX.md` files) ignore this setting. They are always edited in place in the folder listing, so you can see the rest of the conversation while you write.
 
 ## AI Personas
 

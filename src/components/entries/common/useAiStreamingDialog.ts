@@ -5,6 +5,11 @@ import { logger } from '../../../shared/logUtil';
 /** An action that may be deferred until the streaming dialog is closed. */
 export type DeferrableAction = () => void;
 
+export interface StreamingRunOptions {
+  /** Show the dialog's "Save Chain-of-Thought" checkbox. Only for an operation that saves the reasoning. */
+  offerSaveThinking?: boolean;
+}
+
 /**
  * Runs an async AI operation. The operation receives a `defer` helper: pass it
  * the post-completion action (navigate / enter review) so it runs immediately
@@ -13,6 +18,7 @@ export type DeferrableAction = () => void;
  */
 export type StreamingRunner = (
   operation: (defer: (action: DeferrableAction) => void) => Promise<void>,
+  options?: StreamingRunOptions,
 ) => Promise<void>;
 
 interface UseAiStreamingDialogOptions {
@@ -23,6 +29,8 @@ interface UseAiStreamingDialogOptions {
 export interface AiStreamingDialog {
   /** Whether the streaming dialog is currently shown. */
   showStreamingDialog: boolean;
+  /** Whether the current operation asked for {@link StreamingRunOptions.offerSaveThinking}. */
+  offerSaveThinking: boolean;
   /** Close handler: hides the dialog and runs any deferred action. */
   handleStreamingDialogClose: () => void;
   /** Cancel handler: aborts the in-flight stream. */
@@ -45,6 +53,7 @@ export interface AiStreamingDialog {
  */
 export function useAiStreamingDialog({ onError }: UseAiStreamingDialogOptions): AiStreamingDialog {
   const [showStreamingDialog, setShowStreamingDialog] = useState(false);
+  const [offerSaveThinking, setOfferSaveThinking] = useState(false);
   const showStreamingDialogRef = useRef(false);
   const pendingNavigationRef = useRef<DeferrableAction | null>(null);
 
@@ -61,7 +70,8 @@ export function useAiStreamingDialog({ onError }: UseAiStreamingDialogOptions): 
     api.cancelAiStream();
   };
 
-  const runWithStreamingDialog: StreamingRunner = async (operation) => {
+  const runWithStreamingDialog: StreamingRunner = async (operation, options) => {
+    setOfferSaveThinking(options?.offerSaveThinking ?? false);
     // Show the streaming dialog as soon as the backend commits to the real
     // streaming path (ai-stream-start), so it appears instantly in its
     // "pending" state during the (potentially long) model warm-up — well
@@ -114,6 +124,7 @@ export function useAiStreamingDialog({ onError }: UseAiStreamingDialogOptions): 
 
   return {
     showStreamingDialog,
+    offerSaveThinking,
     handleStreamingDialogClose,
     handleCancelStream,
     runWithStreamingDialog,

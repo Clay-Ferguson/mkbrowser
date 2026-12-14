@@ -88,6 +88,16 @@ export function isLastPrompt(names: readonly string[], name: string): boolean {
 }
 
 /**
+ * True for a human prompt (`HUMAN-001.md`), answered or not. Prompts are always
+ * edited inline in the folder listing, so that writing one looks like a chat.
+ *
+ * See: (ai_chat.md#editing-a-prompt)
+ */
+export function isHumanFile(name: string): boolean {
+  return parseChatFileName(name)?.role === 'human';
+}
+
+/**
  * True for an AI turn's reasoning (`THINK-003.md`), which starts out collapsed so
  * it doesn't push the next prompt away from the answer it follows.
  *

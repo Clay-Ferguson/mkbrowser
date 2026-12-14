@@ -1,6 +1,8 @@
 import type { RefObject } from 'react';
 import { useAS, toggleExpandedEditor, isEditUnmodified, setItemReviewing, setEnableThesaurus } from '../../../store';
 import { saveSettings } from '../../../renderer/config';
+import { getFileName } from '../../../renderer/pathUtil';
+import { isHumanFile } from '../../../shared/ai/aiPatterns';
 import type { CodeMirrorEditorHandle } from '../../editor/CodeMirrorEditor';
 import type { EditModeState } from './types';
 
@@ -60,7 +62,11 @@ export function useEditorChrome({ path, edit, alwaysExpandedEditor, fillPaneWhen
   // content area, and editor all become nested flex columns (BrowseFile flexes the outer chain —
   // it is the only view that ever hosts a maximized editor).
   // See: (single_file_browsing.md#always-expanded-editing-alwaysexpandededitor)
-  const editorExpanded = expandedEditor || alwaysExpandedEditor;
+  //
+  // An AI Chat prompt ignores the preference and stays in the listing (enterExpandedEditPatch),
+  // so it must not take the maximized layout there.
+  // See: (ai_chat.md#editing-a-prompt)
+  const editorExpanded = alwaysExpandedEditor || (expandedEditor && !isHumanFile(getFileName(path)));
   const maximized = (editorExpanded && edit.isEditing) || (fillPaneWhenViewing && alwaysExpandedEditor);
 
   // Only exit edit mode on Escape when the content is unmodified (see isEditUnmodified for the

@@ -441,6 +441,14 @@ export interface AppConfig {
   // Newline-separated folders the agent's file tools may touch. See: (USER_GUIDE.md#allowed-folders)
   agenticAllowedFolders?: string;
   /**
+   * Whether AI Chat saves the model's reasoning as a THINK file. Absent means
+   * true. Set by the checkbox in StreamingDialog.
+   *
+   * See: (ai_chat.md#saving-the-reasoning)
+   * See: (USER_GUIDE.md#saving-the-chain-of-thought)
+   */
+  saveChainOfThought?: boolean;
+  /**
    * The name of the currently selected rewrite prompt. This is also the persona
    * AI Chat uses.
    *
@@ -1010,7 +1018,10 @@ export interface ElectronAPI {
   runShellScript: (filePath: string) => Promise<{ success: boolean; error?: string }>;
   // AI Chat: Ask AI, and starting the next prompt. See: (ai_chat.md#code-map)
   // See: (USER_GUIDE.md#ai-chat)
-  askAi: (prompt: string, humanFilePath: string) => Promise<{ outputPath: string; usage?: { input_tokens: number; output_tokens: number; total_tokens: number } } | { error: string }>;
+  // `thinking` is the model's reasoning, which is not on disk yet: pass it to saveThinking to keep it.
+  askAi: (prompt: string, humanFilePath: string) => Promise<{ outputPath: string; thinking?: string; usage?: { input_tokens: number; output_tokens: number; total_tokens: number } } | { error: string }>;
+  /** Saves an answer's reasoning as the conversation's next THINK file. Rejects on failure. See: (ai_chat.md#saving-the-reasoning) */
+  saveThinking: (aiFilePath: string, thinking: string) => Promise<void>;
   startChatTurn: (folderPath: string, mode: ChatTurnMode) => Promise<{ filePath: string } | { error: string }>;
   // AI Usage Statistics in AI Settings. See: (USER_GUIDE.md#ai-usage-statistics)
   getAiUsage: () => Promise<AIUsageWithCosts>;

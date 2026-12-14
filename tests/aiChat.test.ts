@@ -15,7 +15,7 @@ vi.mock('../src/main/ai/deepAgent', () => ({ ALLOW_DEEP_AGENTS: false, invokeDee
 vi.mock('../src/main/ai/usageTracker', () => ({ recordUsage: vi.fn() }));
 
 import type { BaseMessage } from '@langchain/core/messages';
-import { gatherConversationHistory, handleAskAI, startChatTurn } from '../src/main/ai/aiUtil';
+import { gatherConversationHistory, handleAskAI, saveThinking, startChatTurn } from '../src/main/ai/aiUtil';
 import type { PreprocessResult } from '../src/main/ai/promptPreprocess';
 import { createItemData } from '../src/shared/types';
 import { readIndexYaml } from '../src/main/indexFile';
@@ -172,17 +172,25 @@ describe('handleAskAI', () => {
   const noStream = null;
   const callbacks = { onChunk: vi.fn(), onThinkingChunk: vi.fn(), onToolCall: vi.fn() };
 
-  it('appends the answer and its reasoning to the end of the document', async () => {
+  it('appends the answer to the end of the document, and returns its reasoning unsaved', async () => {
     const prompt = write('HUMAN-001.md', 'q');
     write('later.png', 'x');
     write('.INDEX.yaml', 'files:\n  - name: HUMAN-001.md\n  - name: later.png\n');
     ai.invokeAI.mockResolvedValue({ content: 'the answer', thinking: 'because' });
 
     const result = await handleAskAI('q', prompt, noStream);
-    expect('outputPath' in result && result.outputPath).toBe(path.join(root, 'AI-002.md'));
+    expect(result).toMatchObject({ outputPath: path.join(root, 'AI-002.md'), thinking: 'because' });
     expect(read('AI-002.md')).toBe('the answer');
+    expect(visibleFiles()).toEqual(['AI-002.md', 'HUMAN-001.md', 'later.png']);
+    expect(await indexOrder()).toEqual(['HUMAN-001.md', 'later.png', 'AI-002.md']);
+  });
+
+  it('saves the reasoning after the answer when asked to', async () => {
+    const prompt = write('HUMAN-001.md', 'q');
+    await handleAskAI('q', prompt, noStream);
+    expect(await saveThinking(path.join(root, 'AI-002.md'), 'because')).toMatchObject({ success: true });
     expect(read('THINK-003.md')).toBe('because');
-    expect(await indexOrder()).toEqual(['HUMAN-001.md', 'later.png', 'AI-002.md', 'THINK-003.md']);
+    expect(await indexOrder()).toEqual(['HUMAN-001.md', 'AI-002.md', 'THINK-003.md']);
   });
 
   it('makes a hand-made chat folder a document, in conversation order', async () => {

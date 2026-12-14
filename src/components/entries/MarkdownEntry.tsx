@@ -40,6 +40,7 @@ import { openCalendarAtDate } from '../../renderer/calendarNav';
 import { extractTimestamp } from '../../shared/timeUtil';
 import { trackScrollbarPress, pressStartedOnScrollbar } from '../../renderer/scrollbarPress';
 import { refreshDirectory } from '../../renderer/directoryLoader';
+import { saveThinkingIfEnabled } from '../../renderer/aiChatOp';
 import { isLastPrompt, parseChatFileName } from '../../shared/ai/aiPatterns';
 import ChatAvatar from '../ChatAvatar';
 import {
@@ -216,6 +217,7 @@ function MarkdownEntry(props: MarkdownEntryProps) {
 
   const {
     showStreamingDialog,
+    offerSaveThinking,
     handleStreamingDialogClose,
     handleCancelStream,
     runWithStreamingDialog,
@@ -273,28 +275,28 @@ function MarkdownEntry(props: MarkdownEntryProps) {
       if ('error' in result) {
         setAiErrorMessage(result.error);
       } else {
-        defer(() => {
-          // Before the navigation: ending an expanded edit queues a scroll back to
-          // the prompt (see editingPatch), which the one to the answer must replace.
+        defer(() => void (async () => {
+          // First, so that the reload below also lists the THINK file.
+          await saveThinkingIfEnabled(result.outputPath, result.thinking);
+          // Before the navigation, so that its scroll to the answer is always the last
+          // one queued, whatever ending the edit does (see editingPatch).
           if (endEdit) handleCancelEdit();
           navigateToBrowserPath(getParentPath(entry.path), result.outputPath);
           // The answer is in the folder already being browsed, so nothing else
           // would reload the listing.
           refreshDirectory();
-        });
+        })());
       }
-    }).finally(() => setIsAiLoading(false));
+    }, { offerSaveThinking: true }).finally(() => setIsAiLoading(false));
   };
 
   // Saves the file and sends it to the AI, ending the edit session only once the
   // answer is ready (together with the scroll to the answer).
   //
-  // The editor deliberately stays open for the duration — save-and-close here is
-  // what broke expanded-editor mode. Maximized editing is hosted by BrowseFile
-  // (see store/expandedEdit.ts), so ending the edit routes straight back to the
-  // folder listing, unmounting this component mid-request and taking the
-  // streaming dialog and the deferred refresh down with it: the answer landed
-  // on disk but the user saw neither.
+  // The editor deliberately stays open for the duration, so a request that fails or
+  // is cancelled leaves the user in their prompt. Nothing may unmount this component
+  // mid-request either: that would take the streaming dialog and the deferred refresh
+  // down with it, and the answer would land on disk without the user seeing it.
   // See: (ai_chat.md#asking-the-ai)
   const onAskAI = () => {
     void (async () => {
@@ -703,6 +705,7 @@ function MarkdownEntry(props: MarkdownEntryProps) {
         <StreamingDialog
           onClose={handleStreamingDialogClose}
           onCancel={handleCancelStream}
+          offerSaveThinking={offerSaveThinking}
         />
       )}
     </>

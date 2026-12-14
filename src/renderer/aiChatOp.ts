@@ -1,8 +1,9 @@
-// AI Chat: starting a conversation, and the next prompt of one. See: (ai_chat.md#starting-a-conversation)
-import { api } from './api';
+// AI Chat: starting a conversation, the next prompt of one, and saving an answer's reasoning.
+// See: (ai_chat.md#starting-a-conversation)
+import { api, ipcErrorMessage } from './api';
 import { runOp } from './runOp';
 import { refreshDirectory } from './directoryLoader';
-import { navigateToBrowserPath, setAppError, setPendingEditFile } from '../store';
+import { getAiConfig, navigateToBrowserPath, setAppError, setPendingEditFile } from '../store';
 import type { ChatTurnMode } from '../shared/shared';
 
 /**
@@ -28,6 +29,26 @@ export function startAiChat(folderPath: string): void {
  */
 export function continueAiChat(folderPath: string): void {
   openChatTurn(folderPath, 'continue');
+}
+
+/**
+ * Saves an answer's reasoning (if it has any) as a `THINK` file, unless the user
+ * has turned that off. Call it once the streaming dialog has closed: its "Save
+ * Chain-of-Thought" checkbox can be changed until then, so the setting is read here.
+ *
+ * Never rejects. A failure reaches the app-wide error dialog, and the caller can
+ * go on to show the answer, which is already saved.
+ *
+ * See: (ai_chat.md#saving-the-reasoning)
+ * See: (USER_GUIDE.md#saving-the-chain-of-thought)
+ */
+export async function saveThinkingIfEnabled(aiFilePath: string, thinking: string | undefined): Promise<void> {
+  if (!thinking || !getAiConfig().saveChainOfThought) return;
+  try {
+    await api.saveThinking(aiFilePath, thinking);
+  } catch (err) {
+    setAppError('Failed to save the chain-of-thought: ' + ipcErrorMessage(err));
+  }
 }
 
 /** Fire-and-forget: failures reach the app-wide error dialog. */

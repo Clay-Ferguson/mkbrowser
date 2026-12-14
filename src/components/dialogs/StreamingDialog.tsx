@@ -1,6 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { api } from '../../renderer/api';
+import { saveAiConfig } from '../../renderer/config';
+import { runOp } from '../../renderer/runOp';
+import { useAS } from '../../store';
 import Dialog from './common/Dialog';
+import CheckboxField from './common/CheckboxField';
 import { BUTTON_CLASS_DLG_CANCEL, BUTTON_CLASS_DLG_RED } from '../../renderer/styles';
 
 interface StreamingDialogProps {
@@ -10,6 +14,9 @@ interface StreamingDialogProps {
   /** Abort the in-flight AI stream on the backend (cancelAiStream). Does NOT
    *  close the dialog by itself; handleStop pairs it with onClose. */
   onCancel: () => void;
+  /** Show the "Save Chain-of-Thought" checkbox. Off for AI Rewrite, which has
+   *  no conversation to save the reasoning in. */
+  offerSaveThinking: boolean;
 }
 
 /**
@@ -18,13 +25,18 @@ interface StreamingDialogProps {
  * as it arrives, walking through pending → streaming → done/error/cancelled
  * states that drive the title and footer button. While running, the footer shows
  * a "Stop" button (and ✕/Esc) that aborts the backend stream via onCancel before
- * closing; once finished those just close via onClose. See appendText below for
+ * closing; once finished those just close via onClose. For AI Chat the footer also
+ * has the persistent "Save Chain-of-Thought" setting, which is applied when the
+ * dialog closes, so it can be changed at any point until then. See appendText below for
  * why output is written to the DOM directly instead of through React state.
  *
  * See: (ai_chat.md#asking-the-ai)
+ * See: (ai_chat.md#saving-the-reasoning)
  * See: (USER_GUIDE.md#ai-chat)
+ * See: (USER_GUIDE.md#saving-the-chain-of-thought)
  */
-function StreamingDialog({ onClose, onCancel }: StreamingDialogProps) {
+function StreamingDialog({ onClose, onCancel, offerSaveThinking }: StreamingDialogProps) {
+  const saveChainOfThought = useAS(s => s.aiConfig.saveChainOfThought);
   const outputRef = useRef<HTMLPreElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'pending' | 'streaming' | 'done' | 'error' | 'cancelled'>('pending');
@@ -112,6 +124,10 @@ function StreamingDialog({ onClose, onCancel }: StreamingDialogProps) {
     };
   }, []);
 
+  const handleSaveChainOfThoughtChange = (checked: boolean) => {
+    runOp(() => saveAiConfig({ saveChainOfThought: checked }), 'Failed to save AI settings: ');
+  };
+
   const handleStop = () => {
     onCancel();
     onClose();
@@ -156,7 +172,17 @@ function StreamingDialog({ onClose, onCancel }: StreamingDialogProps) {
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end px-4 py-3 border-t border-slate-700">
+        <div className="flex items-center justify-end px-4 py-3 border-t border-slate-700">
+          {offerSaveThinking && (
+            <div className="mr-auto">
+              <CheckboxField
+                label="Save Chain-of-Thought"
+                checked={saveChainOfThought}
+                onChange={handleSaveChainOfThoughtChange}
+                testId="streaming-dialog-save-chain-of-thought"
+              />
+            </div>
+          )}
           {status === 'streaming' || status === 'pending' ? (
             <button
               type="button"

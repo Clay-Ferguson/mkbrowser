@@ -95,6 +95,8 @@ contextBridge.exposeInMainWorld('electronAPI', {
   // See: (USER_GUIDE.md#ai-chat)
   askAi: (prompt: string, humanFilePath: string) =>
     ipcRenderer.invoke('ask-ai', prompt, humanFilePath),
+  saveThinking: (aiFilePath: string, thinking: string) =>
+    ipcRenderer.invoke('save-thinking', aiFilePath, thinking),
   startChatTurn: (folderPath: string, mode: ChatTurnMode) =>
     ipcRenderer.invoke('start-chat-turn', folderPath, mode),
   // AI Usage Statistics in AI Settings. See: (USER_GUIDE.md#ai-usage-statistics)

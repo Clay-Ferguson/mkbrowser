@@ -857,6 +857,7 @@ export interface AiConfigState {
   aiModel: string;
   agenticMode: boolean;
   agenticAllowedFolders: string;
+  saveChainOfThought: boolean;
 }
 
 /**

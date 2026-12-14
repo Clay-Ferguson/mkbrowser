@@ -23,6 +23,8 @@ const NOTE = '/notes/note.md';
 const OTHER = '/notes/other.md';
 const ATTACHMENT = '/notes/note.md_attach/clip.md';
 const ELSEWHERE = '/archive/old.md';
+const PROMPT = '/notes/HUMAN-001.md';
+const ANSWER = '/notes/AI-002.md';
 
 function entry(path: string) {
   return {
@@ -36,7 +38,7 @@ function entry(path: string) {
 
 /** Put the folder's files (plus an attachment and a file in another folder) in the store. */
 function seed(): void {
-  syncDirectoryItems(FOLDER, [entry(NOTE), entry(OTHER)]);
+  syncDirectoryItems(FOLDER, [entry(NOTE), entry(OTHER), entry(PROMPT), entry(ANSWER)]);
   upsertItems([entry(ATTACHMENT), entry(ELSEWHERE)]);
 }
 
@@ -78,6 +80,25 @@ describe('expanded-editor routing', () => {
       browseFolder(true);
       setItemEditing(ATTACHMENT, true);
       expect(browseState()).toEqual({ browseFileName: null, browseFileMode: 'browse' });
+    });
+
+    it('leaves an AI Chat prompt inline, without changing the preference', () => {
+      browseFolder(true);
+      setItemEditing(PROMPT, true);
+      expect(browseState()).toEqual({ browseFileName: null, browseFileMode: 'browse' });
+      expect(useAS.getState().items.get(PROMPT)?.editing).toBe(true);
+      expect(useAS.getState().settings.expandedEditor).toBe(true);
+
+      // The next ordinary file still gets the expanded editor.
+      setItemEditing(PROMPT, false);
+      setItemEditing(NOTE, true);
+      expect(browseState()).toEqual({ browseFileName: 'note.md', browseFileMode: 'expanded-edit' });
+    });
+
+    it('treats an AI answer like any other file', () => {
+      browseFolder(true);
+      setItemEditing(ANSWER, true);
+      expect(browseState()).toEqual({ browseFileName: 'AI-002.md', browseFileMode: 'expanded-edit' });
     });
 
     it('leaves a file from another folder inline', () => {
@@ -191,6 +212,17 @@ describe('expanded-editor routing', () => {
       expect(useAS.getState().browseFileName).toBeNull();
       // The editor stays open — it just moves back into the folder listing.
       expect(useAS.getState().items.get(NOTE)?.editing).toBe(true);
+    });
+
+    it('only flips the preference while an AI Chat prompt is being edited', () => {
+      browseFolder(false);
+      setItemEditing(PROMPT, true);
+
+      toggleExpandedEditor(PROMPT);
+
+      expect(useAS.getState().settings.expandedEditor).toBe(true);
+      expect(useAS.getState().browseFileName).toBeNull();
+      expect(useAS.getState().items.get(PROMPT)?.editing).toBe(true);
     });
 
     it('only flips the preference when there is nothing to route (another tab is showing)', () => {

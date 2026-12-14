@@ -127,18 +127,20 @@ export async function gatherConversationHistory(humanFilePath: string): Promise<
 
 /**
  * Result of handleAskAI — either a success with the AI file's path and usage, or an error.
- * `index` is the outcome of listing the new files in .INDEX.yaml, so the caller can
+ * `thinking` is the model's reasoning, if it returned any. It has not been saved: see
+ * {@link saveThinking}.
+ * `index` is the outcome of listing the new file in .INDEX.yaml, so the caller can
  * report a corrupt index; the answer itself is on disk either way.
  */
 export type AskAIResult =
-  | { outputPath: string; usage?: AIUsageInfo; index: IndexMutationResult }
+  | { outputPath: string; thinking?: string; usage?: AIUsageInfo; index: IndexMutationResult }
   | { error: string };
 
 /**
  * Orchestrate an AI prompt: preprocess, validate, invoke (streaming or not),
- * record usage, and write the AI (and THINK) files to disk.
+ * record usage, and write the AI file to disk.
  *
- * The response files go in the prompt's own folder, as the next numbers of the
+ * The answer goes in the prompt's own folder, as the next number of the
  * conversation. Nothing is written until there is an answer, so a failed or
  * cancelled request leaves the folder as it was.
  *
@@ -244,14 +246,27 @@ export async function handleAskAI(
   // Done before the new files exist, so everything already there is listed ahead of them.
   await reconcileIndexedFiles(folderPath, true);
 
-  // The answer, then its reasoning (if any), as the next files of the conversation
-  const names = [await createNextChatFile(folderPath, 'ai', content)];
-  if (thinking && thinking.length > 0) {
-    names.push(await createNextChatFile(folderPath, 'think', thinking));
-  }
-  const index = await appendToIndexYaml(folderPath, names);
+  const name = await createNextChatFile(folderPath, 'ai', content);
+  const index = await appendToIndexYaml(folderPath, [name]);
 
-  return { outputPath: path.join(folderPath, names[0]!), usage, index };
+  return { outputPath: path.join(folderPath, name), thinking, usage, index };
+}
+
+/**
+ * Save an answer's reasoning as the conversation's next file, `THINK-<number>.md`,
+ * and list it in .INDEX.yaml. Returns the outcome of the index update.
+ *
+ * Separate from {@link handleAskAI} because the user can still choose whether to
+ * keep the reasoning after the answer is complete, until the streaming dialog closes.
+ *
+ * @param aiFilePath  The answer's AI file, whose folder holds the conversation
+ *
+ * See: (ai_chat.md#saving-the-reasoning)
+ */
+export async function saveThinking(aiFilePath: string, thinking: string): Promise<IndexMutationResult> {
+  const folderPath = path.dirname(aiFilePath);
+  const name = await createNextChatFile(folderPath, 'think', thinking);
+  return appendToIndexYaml(folderPath, [name]);
 }
 
 /**

@@ -86,6 +86,7 @@ export const defaultAiConfig: AiConfigState = {
   aiModel: '',
   agenticMode: false,
   agenticAllowedFolders: '',
+  saveChainOfThought: true,
 };
 
 /**

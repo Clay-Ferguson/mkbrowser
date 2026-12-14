@@ -29,6 +29,7 @@ function pickAiConfig(updates: Partial<AppConfig>): Partial<AiConfigState> {
   if ('aiModel' in updates) mirror.aiModel = updates.aiModel ?? defaultAiConfig.aiModel;
   if ('agenticMode' in updates) mirror.agenticMode = updates.agenticMode ?? defaultAiConfig.agenticMode;
   if ('agenticAllowedFolders' in updates) mirror.agenticAllowedFolders = updates.agenticAllowedFolders ?? defaultAiConfig.agenticAllowedFolders;
+  if ('saveChainOfThought' in updates) mirror.saveChainOfThought = updates.saveChainOfThought ?? defaultAiConfig.saveChainOfThought;
   return mirror;
 }
 

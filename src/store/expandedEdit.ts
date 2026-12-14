@@ -1,4 +1,5 @@
 import type { AppState } from '../shared/types';
+import { isHumanFile } from '../shared/ai/aiPatterns';
 import { getParentPath, getFileName, isSamePath } from '../renderer/pathUtil';
 
 // ============================================================================
@@ -36,6 +37,11 @@ import { getParentPath, getFileName, isSamePath } from '../renderer/pathUtil';
  *   owns the pane on its own terms (always expanded), so flipping the toggle
  *   there only changes the preference.
  *
+ * AI Chat prompts (`HUMAN-001.md`) are the one exception made by file name: they
+ * always edit inline, whatever the preference, so the conversation stays visible
+ * around the prompt as it does in a chat app. `useEditorChrome` applies the same
+ * rule to the editor's layout.
+ *
  * Note this deliberately does NOT scan the items map for "something is
  * editing". Such a scan is what produced the bug this design removes: the map
  * is global and long-lived, so it stays true after navigating away from the
@@ -43,9 +49,11 @@ import { getParentPath, getFileName, isSamePath } from '../renderer/pathUtil';
  *
  * See: (file_attachments.md#frontend-rendering-srccomponentsviewsbrowseviewtsx)
  * See: (single_file_browsing.md#entering-single-file-mode-expanded-editing)
+ * See: (ai_chat.md#editing-a-prompt)
  */
 export function enterExpandedEditPatch(state: AppState, path: string): Partial<AppState> | null {
   if (!state.settings.expandedEditor) return null;
+  if (isHumanFile(getFileName(path))) return null;
   if (state.currentView !== 'browser') return null;
   if (state.browseFileName !== null) return null;
   if (!isSamePath(getParentPath(path), state.currentPath)) return null;
