@@ -414,3 +414,68 @@ describe('preprocessPrompt — image handling', () => {
     expect(result.images[0].fileName).toBe('photo.png');
   });
 });
+
+// ── Conversation files are never attachments ───────────────────────
+
+describe('preprocessPrompt — excludes conversation files', () => {
+  // Own folder so the extra chat files don't disturb the counts in the tests above.
+  const CHAT_DIR = path.resolve(__dirname, 'fixtures', 'ai-preprocess-chat');
+
+  /** Conversation files: HUMAN-NNN.md, AI-NNN.md, THINK-NNN.md (000–999, plus longer numbers). */
+  const CHAT_FILES = [
+    'HUMAN-000.md', 'HUMAN-001.md', 'AI-002.md', 'THINK-003.md',
+    'HUMAN-004.md', 'AI-005.md', 'THINK-999.md', 'HUMAN-1000.md',
+  ];
+
+  /** Look-alikes that are NOT conversation files, so they remain attachable. */
+  const LOOKALIKES = [
+    'human-001.md',  // wrong case
+    'HUMAN-01.md',   // too few digits
+    'AI-002.txt',    // wrong extension
+    'AI-002.md.bak', // extra suffix
+    'MY-AI-002.md',  // prefix
+    'THINK-abc.md',  // not a number
+  ];
+
+  beforeAll(() => {
+    fs.rmSync(CHAT_DIR, { recursive: true, force: true });
+    fs.mkdirSync(CHAT_DIR, { recursive: true });
+    for (const name of CHAT_FILES) {
+      fs.writeFileSync(path.join(CHAT_DIR, name), `chat-turn ${name}`);
+    }
+    for (const name of LOOKALIKES) {
+      fs.writeFileSync(path.join(CHAT_DIR, name), `lookalike ${name}`);
+    }
+    fs.writeFileSync(path.join(CHAT_DIR, 'notes.md'), 'regular notes');
+  });
+
+  afterAll(() => {
+    fs.rmSync(CHAT_DIR, { recursive: true, force: true });
+  });
+
+  it.each(['*', '*.md', '*-*', 'HUMAN-*', 'AI-*', 'THINK-*', '*0*.md'])(
+    'never attaches HUMAN/AI/THINK files for #file:%s',
+    async (pattern) => {
+      const result = await preprocessPrompt(`Prompt.\n#file:${pattern}`, CHAT_DIR);
+      expect(result.text).not.toContain('chat-turn');
+      for (const name of CHAT_FILES) {
+        expect(result.text).not.toContain(`<file path="${name}">`);
+      }
+    }
+  );
+
+  it('never attaches a conversation file named explicitly', async () => {
+    const input = 'Prompt.\n#file:HUMAN-001.md\n#file:AI-002.md\n#file:THINK-003.md';
+    const result = await preprocessPrompt(input, CHAT_DIR);
+    expect(result.text).toBe('Prompt.');
+    expect(result.images).toHaveLength(0);
+  });
+
+  it('still attaches regular files and look-alikes for #file:*', async () => {
+    const result = await preprocessPrompt('Prompt.\n#file:*', CHAT_DIR);
+    expect(result.text).toContain('<file path="notes.md">');
+    for (const name of LOOKALIKES) {
+      expect(result.text).toContain(`<file path="${name}">`);
+    }
+  });
+});
