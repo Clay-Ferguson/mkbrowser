@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { InformationCircleIcon } from '@heroicons/react/24/outline';
 import { api } from '../../renderer/api';
 import { logger } from '../../shared/logUtil';
-import { isKeyForOverlay } from '../../renderer/overlayDom';
+import { isKeyForOverlay, isOverlayOpen } from '../../renderer/overlayDom';
 import { BUTTON_CLASS_SCRIM_LG, Z_MODAL } from '../../renderer/styles';
 import type { FileEntry as FileEntryType } from '../../global';
 import { setHighlightItem, setPendingScrollToFile, deleteItems, useAS, setItemSelected } from '../../store';
@@ -65,7 +65,10 @@ function fittedImageStyle(naturalW: number, naturalH: number): React.CSSProperti
  * internal state resets each time it is opened.
  *
  * Keyboard: Escape closes; with a `browse` context, Left/Right navigate, Delete
- * deletes, Space toggles selection, and J jumps to the image in the list.
+ * deletes, Space toggles selection, J jumps to the image in the list, and S toggles
+ * the slideshow.
+ *
+ * See: (USER_GUIDE.md#slideshow)
  */
 function FullscreenImageViewer(props: FullscreenImageViewerProps) {
   const { src, name, onClose, browse } = props;
@@ -75,6 +78,10 @@ function FullscreenImageViewer(props: FullscreenImageViewerProps) {
   // Path of the image currently shown. Only meaningful in browse mode, where navigation
   // moves it through `allImages`; empty string in standalone mode (nothing to look up).
   const [currentPath, setCurrentPath] = useState(browse?.path ?? '');
+  // Slideshow (S key, browse mode only): auto-advance every `slideshowTimeout` seconds,
+  // wrapping from the last image back to the first, until S is pressed again.
+  const [isSlideshow, setIsSlideshow] = useState(false);
+  const slideshowTimeout = useAS(s => s.settings.slideshowTimeout);
 
   const isSelected = useAS(s => s.items.get(currentPath)?.isSelected ?? false);
 
@@ -116,6 +123,8 @@ function FullscreenImageViewer(props: FullscreenImageViewerProps) {
       } else if (e.key === ' ') {
         e.preventDefault();
         setItemSelected(currentPath, !isSelected);
+      } else if (e.key.toLowerCase() === 's' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        setIsSlideshow(on => !on);
       } else if (e.key.toLowerCase() === 'j') {
         // Jump to the current fullscreen image - close fullscreen, scroll to it, and highlight it
         // See: (scroll_management.md#pendingscrolltofile)
@@ -128,6 +137,22 @@ function FullscreenImageViewer(props: FullscreenImageViewerProps) {
     // Returns the useEffect cleanup (an unsubscribe): removes the document 'keydown' listener on unmount.
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [allImages, currentPath, isSelected, onClose]);
+
+  // Slideshow timer. Re-armed whenever the shown image changes (including manual Left/Right
+  // navigation), so every image gets the full timeout. A tick is skipped — not the slideshow
+  // stopped — while the delete confirm or any other dialog/menu is open, so the image under
+  // a pending action never changes beneath it.
+  useEffect(() => {
+    if (!isSlideshow || !allImages || allImages.length < 2) return;
+    const intervalId = window.setInterval(() => {
+      if (showDeleteConfirm || isOverlayOpen()) return;
+      const currentIndex = allImages.findIndex(img => img.path === currentPath);
+      const nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % allImages.length;
+      setCurrentPath(allImages[nextIndex]!.path);
+    }, slideshowTimeout * 1000);
+    // Returns the useEffect cleanup: stops the slideshow timer.
+    return () => window.clearInterval(intervalId);
+  }, [isSlideshow, allImages, currentPath, slideshowTimeout, showDeleteConfirm]);
 
   // In browse mode the displayed image follows `currentPath` (navigation); in standalone
   // mode it is always the src/name we were opened with.
@@ -193,7 +218,12 @@ function FullscreenImageViewer(props: FullscreenImageViewerProps) {
       >
         {/* Fixed UI controls — always on top regardless of scroll */}
         <span className="fixed top-2 left-2 text-white/60 text-xs z-10">
-          {browse ? `ESC=Close, J=Jump to Image, Space=Select, ${sizeHint}` : `ESC=Close, ${sizeHint}`}
+          {browse ? `ESC=Close, J=Jump to Image, Space=Select, S=Slideshow, ${sizeHint}` : `ESC=Close, ${sizeHint}`}
+          {isSlideshow && (
+            <span className="ml-2 text-white font-semibold" data-testid="fullscreen-image-slideshow-indicator">
+              [Slideshow]
+            </span>
+          )}
         </span>
         {browse ? (
           <label

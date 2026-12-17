@@ -6,6 +6,13 @@ export type FontSize = 'small' | 'medium' | 'large' | 'xlarge';
 export type ImageSize = 'small' | 'medium' | 'large';
 /** Default `AppSettings.imageSize`, also the fallback for an unrecognized persisted value. */
 export const DEFAULT_IMAGE_SIZE: ImageSize = 'medium';
+/**
+ * Default `AppSettings.slideshowTimeout` (seconds per image in the fullscreen image
+ * viewer's slideshow), also the fallback for a missing or invalid persisted value.
+ */
+export const DEFAULT_SLIDESHOW_TIMEOUT = 5;
+/** Smallest accepted `AppSettings.slideshowTimeout`, in seconds. */
+export const MIN_SLIDESHOW_TIMEOUT = 0.5;
 export type SortOrder = 'alphabetical' | 'modified-chron' | 'modified-reverse';
 
 /** Number of grid columns image entries are laid out in, in the folder listing. */
@@ -319,6 +326,14 @@ export interface AppSettings {
    * See: (USER_GUIDE.md#search-results)
    */
   showFileTimesInSearch: boolean;
+  /**
+   * Seconds each image is shown before the fullscreen image viewer's slideshow
+   * (toggled with the S key) advances to the next one. At least
+   * MIN_SLIDESHOW_TIMEOUT; set in Settings → Appearance.
+   *
+   * See: (USER_GUIDE.md#slideshow)
+   */
+  slideshowTimeout: number;
 }
 
 /** Command-line switch main passes to the renderer (via `additionalArguments`) when unpackaged; see ElectronAPI.testHooksEnabled. */

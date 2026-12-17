@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import ComboBox, { type ComboBoxOption } from '../ComboBox';
 import CheckboxField from '../dialogs/common/CheckboxField';
 import { SETTINGS_CHECKBOX_CLASS } from '../../renderer/styles';
-import type { ImageSize } from '../../shared/shared';
+import { MIN_SLIDESHOW_TIMEOUT, type ImageSize } from '../../shared/shared';
 import {
   setFontSize,
   setFoldersOnTop,
@@ -13,6 +13,7 @@ import {
   setJournalFolder,
   setIndexTreeWidth,
   setImageSize,
+  setSlideshowTimeout,
   useAS,
   type FontSize,
   type ContentWidth,
@@ -59,6 +60,11 @@ interface DraftTextFieldProps {
   placeholder: string;
   rows?: number;
   className: string;
+  /**
+   * Optional check run before committing. When it returns false the edit is
+   * discarded and the field reverts to `value` instead of calling `onCommit`.
+   */
+  isValid?: (value: string) => boolean;
 }
 
 /**
@@ -67,12 +73,13 @@ interface DraftTextFieldProps {
  * typing doesn't write the config file or re-render every settings consumer
  * on each key.
  */
-function DraftTextField({ value, onCommit, multiline = false, placeholder, rows, className }: DraftTextFieldProps) {
+function DraftTextField({ value, onCommit, multiline = false, placeholder, rows, className, isValid }: DraftTextFieldProps) {
   const [draft, setDraft] = useState(value);
   const [prevValue, setPrevValue] = useState(value);
   // Latest draft/commit for the unmount flush, which can't read render-time
   // values. Written only in event handlers (never during render).
   const pendingRef = useRef<{ draft: string; onCommit: (value: string) => void } | null>(null);
+  const isValidDraft = (next: string) => !isValid || isValid(next);
 
   // Store value changed externally (e.g. config reload): resync the draft.
   if (value !== prevValue) {
@@ -82,12 +89,14 @@ function DraftTextField({ value, onCommit, multiline = false, placeholder, rows,
 
   const handleChange = (next: string) => {
     setDraft(next);
-    pendingRef.current = next === value ? null : { draft: next, onCommit };
+    pendingRef.current = next === value || !isValidDraft(next) ? null : { draft: next, onCommit };
   };
 
   const commit = () => {
     pendingRef.current = null;
-    if (draft !== value) onCommit(draft);
+    if (draft === value) return;
+    if (isValidDraft(draft)) onCommit(draft);
+    else setDraft(value);
   };
 
   // The render-time resync above discards the draft when the store value changes externally;
@@ -127,9 +136,17 @@ function DraftTextField({ value, onCommit, multiline = false, placeholder, rows,
   );
 }
 
+/** Parses a Slideshow Timeout field value; null unless it is a number ≥ MIN_SLIDESHOW_TIMEOUT. */
+function parseSlideshowTimeout(text: string): number | null {
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+  const n = Number(trimmed);
+  return Number.isFinite(n) && n >= MIN_SLIDESHOW_TIMEOUT ? n : null;
+}
+
 /**
  * General application settings page. Covers appearance (font size, content
- * width, folder tree width, image size, folders-on-top, table of contents),
+ * width, folder tree width, image size, slideshow timeout, folders-on-top, table of contents),
  * files to ignore in searches, and the calendar items and journal folder paths. Selects and checkboxes write to the store
  * immediately and call `saveSettings` to persist to disk; free-text fields
  * (`DraftTextField`) commit only on blur/Enter.
@@ -180,6 +197,14 @@ function SettingsView() {
 
   const handleImageSizeChange = (imageSize: ImageSize) => {
     setImageSize(imageSize);
+    saveSettings();
+  };
+
+  // Seconds per image in the fullscreen image viewer's slideshow. See: (USER_GUIDE.md#slideshow)
+  const handleSlideshowTimeoutChange = (text: string) => {
+    const seconds = parseSlideshowTimeout(text);
+    if (seconds === null) return;
+    setSlideshowTimeout(seconds);
     saveSettings();
   };
 
@@ -250,6 +275,17 @@ function SettingsView() {
                   options={imageSizeOptions}
                   onChange={handleImageSizeChange}
                   className="w-36"
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                <label className="text-slate-300 text-sm">Slideshow Timeout (seconds):</label>
+                <DraftTextField
+                  value={String(settings.slideshowTimeout)}
+                  onCommit={handleSlideshowTimeoutChange}
+                  isValid={(text) => parseSlideshowTimeout(text) !== null}
+                  placeholder="5"
+                  className="w-20 bg-slate-700 border border-slate-600 text-slate-200 rounded-lg px-3 py-1.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 text-sm"
                 />
               </div>
 

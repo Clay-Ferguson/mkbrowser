@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import type { AppState, AppSettings, AiConfigState } from '../shared/types';
-import { DEFAULT_IMAGE_SIZE } from '../shared/shared';
+import { DEFAULT_IMAGE_SIZE, DEFAULT_SLIDESHOW_TIMEOUT } from '../shared/shared';
 import { createAiConfigSlice } from './aiConfig';
 import type { AiConfigSlice } from './aiConfig';
 import { createSearchSlice } from './search';
@@ -68,6 +68,7 @@ export const defaultSettings: AppSettings = {
   pasteToAttachmentsFolder: false,
   showSearchContent: false,
   showFileTimesInSearch: false,
+  slideshowTimeout: DEFAULT_SLIDESHOW_TIMEOUT,
 };
 
 /**

@@ -40,6 +40,8 @@ export interface SettingsSlice {
   setShowSearchContent: (showSearchContent: boolean) => void;
   // Search Results' Show File Times checkbox. See: (USER_GUIDE.md#search-results)
   setShowFileTimesInSearch: (showFileTimesInSearch: boolean) => void;
+  // Settings → Appearance: Slideshow Timeout. See: (USER_GUIDE.md#slideshow)
+  setSlideshowTimeout: (slideshowTimeout: number) => void;
   // Bookmarks (the Index Tree's Bookmarks menu and the entry menu's Add/Remove Bookmark). See: (USER_GUIDE.md#bookmarks)
   toggleBookmark: (filePath: string) => boolean;
   addBookmark: (filePath: string, name: string, isDirectory: boolean) => void;
@@ -150,6 +152,10 @@ export function createSettingsSlice(set: StoreSet, get: StoreGet): SettingsSlice
     /** Show or hide the time in the Search Results table's Modified and Created columns. */
     setShowFileTimesInSearch: (showFileTimesInSearch) =>
       patchSettings('showFileTimesInSearch', showFileTimesInSearch),
+
+    /** Update the seconds-per-image of the fullscreen image viewer's slideshow. */
+    setSlideshowTimeout: (slideshowTimeout) =>
+      patchSettings('slideshowTimeout', slideshowTimeout),
 
     /**
      * Toggle bookmark for a file path.
@@ -291,6 +297,10 @@ export function setShowSearchContent(showSearchContent: boolean): void {
 
 export function setShowFileTimesInSearch(showFileTimesInSearch: boolean): void {
   getState().setShowFileTimesInSearch(showFileTimesInSearch);
+}
+
+export function setSlideshowTimeout(slideshowTimeout: number): void {
+  getState().setSlideshowTimeout(slideshowTimeout);
 }
 
 export function toggleBookmark(filePath: string): boolean {

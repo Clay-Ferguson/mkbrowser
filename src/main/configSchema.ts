@@ -24,7 +24,14 @@
  */
 
 import { z } from 'zod';
-import { AI_PROVIDERS, DEFAULT_IMAGE_SIZE, DEFAULT_PROPERTY_TYPE, PROPERTY_TYPES } from '../shared/shared';
+import {
+  AI_PROVIDERS,
+  DEFAULT_IMAGE_SIZE,
+  DEFAULT_PROPERTY_TYPE,
+  DEFAULT_SLIDESHOW_TIMEOUT,
+  MIN_SLIDESHOW_TIMEOUT,
+  PROPERTY_TYPES,
+} from '../shared/shared';
 import type { AppConfig, AppSettings } from '../shared/shared';
 
 // ---------------------------------------------------------------------------
@@ -55,6 +62,7 @@ export const defaultSettings: AppSettings = {
   pasteToAttachmentsFolder: false,
   showSearchContent: false,
   showFileTimesInSearch: false,
+  slideshowTimeout: DEFAULT_SLIDESHOW_TIMEOUT,
 };
 
 /** Returns a fresh `AppSettings` with independent copies of all mutable arrays. */
@@ -262,6 +270,10 @@ const AppSettingsSchema = z
     pasteToAttachmentsFolder: z.boolean().catch(defaultSettings.pasteToAttachmentsFolder),
     showSearchContent: z.boolean().catch(defaultSettings.showSearchContent),
     showFileTimesInSearch: z.boolean().catch(defaultSettings.showFileTimesInSearch),
+    // Accepts a numeric string too; anything below the minimum (or non-numeric) → default.
+    slideshowTimeout: z
+      .preprocess(coerceNonNegativeNumber, z.number().min(MIN_SLIDESHOW_TIMEOUT))
+      .catch(defaultSettings.slideshowTimeout),
   })
   .loose();
 

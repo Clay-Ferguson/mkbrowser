@@ -13,5 +13,10 @@
  */
 export function isKeyForOverlay(e: KeyboardEvent): boolean {
   if (e.target instanceof Element && e.target.closest('dialog,[popover]')) return true;
+  return isOverlayOpen();
+}
+
+/** True while any native <dialog> or popover PopupMenu is open. */
+export function isOverlayOpen(): boolean {
   return document.querySelector('dialog[open],[popover]:popover-open') !== null;
 }

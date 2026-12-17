@@ -639,3 +639,22 @@ describe('parseConfigYaml — types', () => {
     });
   });
 });
+
+describe('parseConfigYaml — slideshowTimeout', () => {
+  it('defaults when absent', () => {
+    const cfg = parseConfigYaml({ browseFolder: '/x', settings: {} });
+    expect(cfg?.settings?.slideshowTimeout).toBe(defaultSettings.slideshowTimeout);
+  });
+
+  it('preserves a valid number and accepts a numeric string', () => {
+    expect(parseConfigYaml({ browseFolder: '/x', settings: { slideshowTimeout: 12 } })?.settings?.slideshowTimeout).toBe(12);
+    expect(parseConfigYaml({ browseFolder: '/x', settings: { slideshowTimeout: '2.5' } })?.settings?.slideshowTimeout).toBe(2.5);
+  });
+
+  it('falls back to default when below the minimum or non-numeric', () => {
+    for (const bad of [0, 0.1, -3, 'abc', true]) {
+      const cfg = parseConfigYaml({ browseFolder: '/x', settings: { slideshowTimeout: bad } });
+      expect(cfg?.settings?.slideshowTimeout).toBe(defaultSettings.slideshowTimeout);
+    }
+  });
+});

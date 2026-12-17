@@ -810,7 +810,13 @@ function CodeMirrorEditor({ ref, value, onChange, placeholder, language = 'text'
       // be coloured, while MarkdownView renders them via remark-gfm. This keeps what the editor
       // highlights honest about what the app actually renders. `codeLanguages` gives fenced
       // blocks in the listed languages (YAML) their own syntax colours.
-      extensions.push(markdown({ base: markdownLanguage, codeLanguages: fencedCodeLanguage }), ...headingSizeExtensions);
+      // The `Emoji` parser that markdownLanguage bundles is removed for the same honesty reason:
+      // it tags any `:word:` (including the `:17:` in a time like `08:17:00`) as tags.character,
+      // which one-dark paints red, yet MarkdownView renders no emoji shortcodes.
+      extensions.push(
+        markdown({ base: markdownLanguage, codeLanguages: fencedCodeLanguage, extensions: [{ remove: ['Emoji'] }] }),
+        ...headingSizeExtensions,
+      );
       if (!cfg.readOnly) {
         // Ctrl+Enter toggles task-list items. Prec.high because defaultKeymap (registered above)
         // binds Mod-Enter to insertBlankLine, and the earlier keymap would otherwise win. Inert

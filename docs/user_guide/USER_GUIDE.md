@@ -2138,6 +2138,7 @@ The Settings view (accessible from the **System menu** → **Settings**, or the 
 | **Font Size** | Small / Medium / Large / Extra Large | Controls the text size used throughout the application. |
 | **Content Width** | Narrow / Medium / Wide / Full Width | Sets the maximum width of the content area in the Browse view. Narrower widths improve readability on wide monitors. |
 | **Folder Tree** | Hidden / Narrow / Medium / Wide | Controls the width of the Index Tree panel on the left. Choose **Hidden** to remove the panel entirely and give the browse area maximum space. |
+| **Slideshow Timeout (seconds)** | number (default 5, minimum 0.5) | How long each image is shown before the fullscreen image viewer's slideshow moves to the next one — see [Slideshow](#slideshow). An invalid entry is discarded and the field reverts to the saved value. |
 | **Folders on Top** | checkbox | When checked, folders are always sorted above files regardless of the current sort order. |
 | **Show Table of Contents** | checkbox | When checked, a rendered table of contents is shown inline inside any Markdown file that contains a `<!-- TOC -->` block. |
 
@@ -2172,6 +2173,12 @@ Clicking any image file in the Browse view expands it and shows an inline previe
 - **IPTC / XMP** — editorial and descriptive metadata.
 - **File Details** — basic file properties.
 - Additional groups (ICC Color Profile, JFIF, PNG, WebP, GIF, Photoshop) appear when present.
+
+## Slideshow
+
+While viewing an image file fullscreen, press **S** to start a slideshow: every *Slideshow Timeout* seconds (set in [Settings → Appearance](#appearance)) the viewer moves to the next image in the current folder, and after the last image it wraps around to the first and keeps going. **[Slideshow]** is shown in the keyboard-hint line at the top left while it runs. Press **S** again to stop it.
+
+You can still use the **Left**/**Right** arrow keys during a slideshow; the timer restarts on the image you navigate to. The slideshow pauses while a dialog (such as the delete confirmation or the EXIF dialog) is open.
 
 ## Editing EXIF Data
 
