@@ -57,6 +57,23 @@ describe('rehypeDates', () => {
     expect(render('On 02/31/2026')).toContain('<span class="md-date">02/31/2026</span>');
   });
 
+  it('wraps a standalone time, with or without a leading zero, without a delta title', () => {
+    expect(render('Meet at 07:21 PM or 7:21 am, or 9:05:30PM.')).toBe(
+      '<p>Meet at <span class="md-date">07:21 PM</span> or <span class="md-date">7:21 am</span>, ' +
+        'or <span class="md-date">9:05:30PM</span>.</p>',
+    );
+  });
+
+  it('keeps a date and its time as one token', () => {
+    expect(render('On 12/18/26 7:21 PM')).toContain(span('12/18/26 7:21 PM'));
+  });
+
+  it('ignores clock-like text that is not a 12-hour time', () => {
+    for (const md of ['ratio 3:2', 'at 13:00 PM', 'at 07:21', 'at 7:61 PM', 'v1:30 PM']) {
+      expect(render(md)).not.toContain('md-date');
+    }
+  });
+
   it('ignores text with slashes that is not a date', () => {
     expect(render('path a/b/c and 13/45/2026')).not.toContain('md-date');
   });

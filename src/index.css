@@ -611,7 +611,7 @@ html[data-font-size="xlarge"] {
   --callout-icon: '🛑';
 }
 
-/* Dates (`01/12/26`, `01/12/2026`) wrapped in `md-date` spans by the local rehypeDates
+/* Dates (`01/12/26`, `01/12/2026`) and standalone times (`7:21 PM`) wrapped in `md-date` spans by the local rehypeDates
    plugin; mirrors the editor's `.cm-date` look (editorDateUtil.ts). */
 .prose .md-date {
   color: #4ade80; /* green-400 */

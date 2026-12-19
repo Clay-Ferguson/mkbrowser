@@ -49,3 +49,21 @@ export const HASHTAG_REGEX = /(?<![^\s])#[a-zA-Z][a-zA-Z0-9_-]*/g;
  */
 export const DATE_REGEX =
   /\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\/(\d{4}|\d{2})(?:\s+(0?[1-9]|1[0-2]):([0-5]\d)(?::([0-5]\d))?\s*([AaPp][Mm]))?\b/;
+
+/**
+ * A standalone 12-hour clock time with no date in front of it: `H:MM AM/PM` or
+ * `HH:MM:SS AM/PM` (hour 1–12, leading zero optional; space before AM/PM optional;
+ * AM/PM in any case). The time part matches the one `DATE_REGEX` accepts after a date.
+ *
+ * Highlighting only — it is never parsed into a timestamp, since a time alone names
+ * no day. Capture groups: 1 = hour, 2 = minute, 3 = seconds, 4 = AM/PM.
+ */
+export const TIME_REGEX = /\b(0?[1-9]|1[0-2]):([0-5]\d)(?::([0-5]\d))?\s*([AaPp][Mm])\b/;
+
+/**
+ * What the editor and the Markdown renderer highlight green: a `DATE_REGEX` date
+ * (with its optional time), or a standalone `TIME_REGEX` time. The date alternative
+ * comes first, so `12/18/26 07:21 PM` stays one token rather than a date and a time.
+ * Non-global, like `DATE_REGEX`; capture-group numbers are not meaningful here.
+ */
+export const DATE_OR_TIME_REGEX = new RegExp(`${DATE_REGEX.source}|${TIME_REGEX.source}`);

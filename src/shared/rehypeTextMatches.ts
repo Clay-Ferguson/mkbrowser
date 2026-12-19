@@ -12,8 +12,11 @@ import type { Nodes, Element, ElementContent } from 'hast';
 export interface TextMatchRule {
   /** The pattern to wrap. Only its `source` is used; a fresh `g` instance is built per text node. */
   regex: RegExp;
-  /** A string every match contains. Text nodes without it skip the regex entirely (a cheap pre-check). */
-  mustContain: string;
+  /**
+   * A string every match contains, or a list of strings of which every match contains at least
+   * one. Text nodes without any of them skip the regex entirely (a cheap pre-check).
+   */
+  mustContain: string | readonly string[];
   /** Builds the element that replaces one matched token. */
   wrap: (token: string) => Element;
 }
@@ -43,7 +46,7 @@ export function wrapTextMatches(tree: Nodes, rule: TextMatchRule): void {
 
 /** Splits `text` into text and wrapped-match nodes, or returns null when it holds no match. */
 function splitMatches(text: string, rule: TextMatchRule): ElementContent[] | null {
-  if (!text.includes(rule.mustContain)) return null;
+  if (!containsAny(text, rule.mustContain)) return null;
 
   const regex = new RegExp(rule.regex.source, 'g');
   const pieces: ElementContent[] = [];
@@ -57,6 +60,10 @@ function splitMatches(text: string, rule: TextMatchRule): ElementContent[] | nul
   if (pieces.length === 0) return null;
   if (last < text.length) pieces.push({ type: 'text', value: text.slice(last) });
   return pieces;
+}
+
+function containsAny(text: string, needles: string | readonly string[]): boolean {
+  return typeof needles === 'string' ? text.includes(needles) : needles.some((n) => text.includes(n));
 }
 
 /** A `<span class={className}>` holding `token`, with any extra properties merged in. */
