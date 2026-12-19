@@ -3,6 +3,7 @@ import type { EditorView } from '@codemirror/view';
 import { api } from '../../renderer/api';
 import { logger } from '../../shared/logUtil';
 import { formatUrlMarkdownLink, isPastedUrl, isUselessLinkTitle } from './urlPaste';
+import { isInFrontMatter } from '../../renderer/editor/editorFrontMatterUtil';
 
 /** A link waiting on the "Insert link" dialog — from a pasted URL or the "Make Link" menu item. */
 export interface PendingUrlPaste {
@@ -46,6 +47,7 @@ function insertAt(view: EditorView, from: number, to: number, text: string, user
  * - Pasting a lone http(s) URL into a Markdown editor (Ctrl+V or the context menu's Paste):
  *   OK inserts `[title](url)` (or the bare URL when the title is blank or just the URL),
  *   Cancel pastes the raw URL. The title starts as the selected text when there is a selection.
+ *   Not inside the front matter: a property value wants the bare URL, so it pastes as-is.
  * - "Make Link" on a selection: the selected text becomes the link destination. OK replaces
  *   it with `[title](text)`, Cancel leaves it alone.
  *
@@ -78,6 +80,8 @@ export function useUrlPaste({ viewRef, enabled }: UseUrlPasteProps) {
     const view = viewRef.current;
     if (!enabled || !view || !isPastedUrl(text)) return false;
     const { from, to } = view.state.selection.main;
+    // A front-matter property value is plain YAML, where a Markdown link would be wrong.
+    if (isInFrontMatter(view.state.doc, from)) return false;
     const selected = view.state.sliceDoc(from, to).trim();
     // Single-line selections only make sense as link text.
     const title = selected.includes('\n') ? '' : selected;

@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { Text } from '@codemirror/state';
-import { buildFrontMatterDecorations } from '../src/renderer/editor/editorFrontMatterUtil';
+import { buildFrontMatterDecorations, isInFrontMatter } from '../src/renderer/editor/editorFrontMatterUtil';
 
 type Mark = [text: string, cls: string];
 
@@ -72,5 +72,26 @@ describe('buildFrontMatterDecorations', () => {
 
   it('returns nothing without front matter', () => {
     expect(marks(['title: Hello', 'Body'])).toEqual([]);
+  });
+});
+
+describe('isInFrontMatter', () => {
+  // Position of the start of 1-based line `n` in `doc`.
+  const at = (doc: Text, n: number) => doc.line(n).from;
+
+  it('is true only on the lines between the delimiters', () => {
+    const doc = Text.of(['---', 'url: ', 'title: x', '---', 'Body']);
+    expect(isInFrontMatter(doc, at(doc, 1))).toBe(false);
+    expect(isInFrontMatter(doc, at(doc, 2) + 5)).toBe(true);
+    expect(isInFrontMatter(doc, at(doc, 3))).toBe(true);
+    expect(isInFrontMatter(doc, at(doc, 4))).toBe(false);
+    expect(isInFrontMatter(doc, at(doc, 5))).toBe(false);
+  });
+
+  it('is false with no front matter, or an unclosed block', () => {
+    const plain = Text.of(['url: ', 'Body']);
+    expect(isInFrontMatter(plain, 0)).toBe(false);
+    const open = Text.of(['---', 'url: ', 'Body']);
+    expect(isInFrontMatter(open, at(open, 2))).toBe(false);
   });
 });

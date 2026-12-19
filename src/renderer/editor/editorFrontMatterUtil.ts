@@ -207,6 +207,15 @@ export function frontMatterEndLine(doc: Text): number {
   return findFrontMatterRange(doc)?.closeLine ?? 0;
 }
 
+// Whether `pos` is on a line between the front matter's opening and closing `---` (the
+// delimiter lines themselves don't count). An unclosed block isn't front matter yet.
+export function isInFrontMatter(doc: Text, pos: number): boolean {
+  const range = findFrontMatterRange(doc);
+  if (!range || range.closeLine === 0) return false;
+  const line = doc.lineAt(pos).number;
+  return line > range.openLine && line < range.closeLine;
+}
+
 // Returns the document position at the start of the first visible line (just past the
 // hidden front matter's trailing newline), or -1 if there is no front matter to hide.
 // This is the cursor floor: one position past the hide block's end (which stops at the
