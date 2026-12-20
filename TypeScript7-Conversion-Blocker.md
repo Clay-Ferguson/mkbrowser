@@ -1,8 +1,10 @@
 # TypeScript 7 — Why We Haven't Upgraded Yet
 
-**Investigated:** 2026-07-13 · **Re-checked:** 2026-08-06, 2026-09-14 (still blocked — see below)
+**Investigated:** 2026-07-13 · **Re-checked:** 2026-08-06, 2026-09-14, 2026-12-20 (still blocked for a clean
+upgrade, but a typescript-eslint-supported side-by-side path now exists — see the 2026-12-20 entry)
 **Decision:** Stay on TypeScript 6.0.3. Revisit when `typescript-eslint` supports TS 7.x.
-**Blocker:** `typescript-eslint` (all packages) — its peer range explicitly excludes TypeScript 7.
+**Blocker:** `typescript-eslint` (all packages) — its `typescript` peer range still excludes TypeScript 7. Its new
+experimental TS 7.1 backend *requires* classic TS 6.0 to stay installed alongside it.
 
 ---
 
@@ -269,19 +271,121 @@ dependencies, which would eliminate it. So the true "single TS version" upgrade 
 **Net effect on the decision: unchanged.** Still waiting on TS 7.1 (stable API) → typescript-eslint support,
 and now also noting Forge 8 as a prerequisite for a genuinely single-version tree.
 
+### 2026-12-20 — real progress, but a clean one-step upgrade is still blocked
+
+Three months on, most of the prerequisites have landed. The one that matters most hasn't.
+
+**npm registry:**
+
+```
+$ npm view typescript dist-tags
+{ latest: '7.1.2', rc: '7.1.1-rc', beta: '7.1.0-beta', next: '7.2.0-dev.20261217.1', ... }
+
+$ npm view typescript-eslint dist-tags
+{ latest: '8.76.0', canary: '8.76.1-alpha.23' }
+
+$ npm view typescript-eslint@latest peerDependencies      # same on @canary
+{ eslint: '^8.57.0 || ^9.0.0 || ^10.0.0', typescript: '>=4.8.4 <6.1.0' }
+
+$ npm view @electron-forge/cli dist-tags
+{ alpha: '8.0.0-alpha.10', latest: '8.1.2' }
+```
+
+**What changed:**
+
+1. **TS 7.1 is out, and it has an API.** `typescript@7.1.2` became `latest` on 2026-12-17
+   ([announcement](https://devblogs.microsoft.com/typescript/announcing-typescript-7-1/)). The API entry
+   points dropped the `./unstable/` prefix. They are now `typescript/sync`, `typescript/async`, `typescript/ast`,
+   `typescript/fs`, and others. Only `typescript/wasm` is labeled experimental. The main `"."` entry is
+   **still just `./lib/version.cjs`**, so `import ts from 'typescript'; ts.createProgram(...)` still crashes.
+   The new API is a different, IPC-based API, not the classic one restored. The Background section's
+   description of the `exports` map is now out of date on the `unstable` naming, but its point still holds.
+
+2. **typescript-eslint now ships an experimental TS 7.1 backend.**
+   [PR #12803](https://github.com/typescript-eslint/typescript-eslint/pull/12803) merged to `main` on
+   2026-11-10. It added `parserOptions.projectService.EXPERIMENTAL_backend: 'tsgo'`, which can also be set
+   with the env var `TYPESCRIPT_ESLINT_EXPERIMENTAL_BACKEND=tsgo`. I confirmed it is in the published
+   `@typescript-eslint/typescript-estree@8.76.0`. That package now declares these peers:
+
+   ```jsonc
+   "typescript":         ">=4.8.4 <6.1.0",                                    // still required, still capped
+   "@typescript/native": "npm:typescript@>=7.1.0-dev.20261009.1 || ...",       // optional; 7.1.2 satisfies it
+   "tsrs":               ">=7.1.0-beta.tsrs2"                                  // optional, another backend
+   ```
+
+   The catch is in its source (`createParseSettings.js`). The backend refuses to start unless the classic
+   `typescript` it resolves is **6.0.x**. Its error message is "The experimental tsgo backend requires classic
+   TypeScript 6.0". So TS 7.1 gets installed **alongside** TS 6, aliased as `@typescript/native`, and does
+   not replace it. This is the "Side-by-side" option from the table above, but now typescript-eslint
+   supports it officially rather than it being something we wire up ourselves.
+
+   The backend also rejects several options: `parserOptions.project`, `programs`, `extraFileExtensions`,
+   `allowDefaultProject`, `defaultProject`, `loadTypeScriptPlugins`, and the max-default-project-file option.
+   Our `src/**` block (`projectService: true`) would work. Our `tests/**` + `*.config.ts` block uses
+   `parserOptions.project: "./tsconfig.node.json"`, so it would have to stay on the classic backend or be
+   restructured. On speed, the lead maintainer (JoshuaKGoldberg, 2026-09-29 in
+   [#10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940)) measured the initial IPC
+   version as only slightly faster than TS 6. **Lint would get no meaningful speedup yet.**
+
+3. **The tracking issue is still open, but it's now active work.**
+   [#10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940) is still open, with labels
+   `accepting prs`, `team assigned` and an assignee (JoshuaKGoldberg). It is no longer "blocked by external
+   API". No date has been announced for lifting the `<6.1.0` ceiling, and I found no TS 7 statement in the
+   TS 7.1 announcement either. The old sync-vs-async parser worry is mostly settled: the tsgo JS API offers a
+   synchronous client (`typescript/sync`), and that is what the backend uses.
+
+4. **Forge 8 is stable.** `@electron-forge/cli@8.1.2` is `latest`, and `@electron-forge/core@8.1.2` no
+   longer depends on any `template-*` package. The nested `typescript@5.4.5` would go away. The 2026-09-14
+   "second obstacle" is therefore resolved upstream, but taking it means a Forge 7 → 8 major upgrade
+   (`core@8` requires Node ≥ 22.13; we're on 22.22.3, so that's fine). Our tree still has the 5.4.5 copy
+   today, since we're on Forge 7.11.2.
+
+**Our code on TS 7.1.2:** installed `typescript@7.1.2` in a scratch dir and ran it against our unmodified
+configs. Nothing in the repo was changed.
+
+| Compiler | `tsconfig.json` | `tsconfig.node.json` | Wall time (`tsconfig.json`) |
+|---|---|---|---|
+| TS 6.0.3 (current) | clean, 0 errors | clean, 0 errors | ~6.0–6.6s |
+| TS 7.1.2 (native)  | clean, 0 errors | clean, 0 errors | **~0.8s** |
+
+That is still **zero errors, now ~8x faster**. TS 7.1's new breaking changes (DOM `lib.d.ts` generation
+changes, stricter distributive type-parameter constraint checks) don't affect us. Absolute times are higher
+than the July numbers for both compilers, which is machine or load variance, so compare only within a row set.
+
+**Net effect on the decision: still blocked for a clean single-step upgrade, but the picture has shifted.**
+
+- *Clean upgrade* (replace `typescript@6` with `@7`, one compiler): **still blocked.** typescript-eslint
+  still requires TS 6.0 to be installed, even when using its TS 7 backend.
+- *Side-by-side upgrade* (TS 6 stays as `typescript` for the linter, TS 7.1 added as `@typescript/native`,
+  `tsc --noEmit` pointed at TS 7): **now possible, and sanctioned by typescript-eslint.** It would cut the
+  typecheck half of `npm run lint` from ~6s to under 1s. Optionally the `src/**` ESLint block could also be
+  switched to `EXPERIMENTAL_backend: 'tsgo'`, but that is experimental, gives little speed, and isn't needed
+  to get the typecheck speedup. Doing this means adding a new package alias, which needs sign-off per the
+  repo's no-new-dependencies-without-approval rule, plus some `package.json` script wiring. The bin-collision
+  caveat from the Options table still applies: both packages declare `tsc`.
+
+Recommendation: keep waiting for the clean upgrade unless the ~5s typecheck saving is worth running two
+compilers. The next likely milestone is typescript-eslint promoting the tsgo backend out of `EXPERIMENTAL_`
+and/or lifting the `<6.1.0` ceiling, probably in a future major version. Re-check in ~2–3 months.
+
 ## When to revisit
 
 Re-check periodically:
 
 ```bash
 npm view typescript-eslint@latest peerDependencies
-npm view typescript dist-tags                  # has 7.1 shipped?
-npm view @electron-forge/cli dist-tags         # is Forge 8 'latest'? (drops nested typescript@5.4.5)
+npm view @typescript-eslint/typescript-estree@latest peerDependencies   # @typescript/native range; is `typescript` still capped?
+npm view typescript dist-tags                  # latest 7.x
+npm view @electron-forge/cli dist-tags         # Forge 8 is 'latest' as of 2026-12 (drops nested typescript@5.4.5)
 npm ls typescript                              # how many TS copies are installed?
 ```
 
-**The upgrade is unblocked when that `typescript` range admits `7.x`** (i.e. the `<6.1.0` ceiling is lifted).
-For a truly single-version tree, Forge 8 must also be stable (see the 2026-09-14 entry).
+Also look at [#10940](https://github.com/typescript-eslint/typescript-eslint/issues/10940) to see whether it
+has closed, and check whether `EXPERIMENTAL_backend` has been renamed to a non-experimental option.
+
+**The clean upgrade is unblocked when that `typescript` range admits `7.x`** (i.e. the `<6.1.0` ceiling is
+lifted, and the tsgo backend no longer requires classic TS 6.0 to be installed). For a truly single-version
+tree, we must also move to Forge 8, which is now stable (see the 2026-09-14 and 2026-12-20 entries).
 
 At that point the upgrade should be close to trivial, because we already proved the code compiles clean:
 
@@ -290,7 +394,8 @@ At that point the upgrade should be close to trivial, because we already proved 
 3. `npm run lint` — expect `tsc --noEmit` clean (already verified) and `eslint .` to work again.
 4. `npm test` and a `npm run package` smoke test.
 
-No `tsconfig.json` changes are anticipated — TS 7.0.2 accepted our existing config as-is.
+No `tsconfig.json` changes are anticipated — TS 7.0.2 and 7.1.2 both accepted our existing configs as-is.
+If Forge 8 is taken at the same time, treat that as its own major-version upgrade (check its release notes).
 
 ---
 
