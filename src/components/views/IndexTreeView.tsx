@@ -58,7 +58,6 @@ import {
   findTreeNodeByPath as findNodeByPath,
 } from '../../renderer/treeNodes';
 import { createFileOp } from '../../renderer/fileOpsUtil';
-import { generateTimestampFileName } from '../../shared/timeUtil';
 import { ensureTrailingSep, getFileName, getParentPath, isPathInside, isSamePath, joinPath, splitPathSegments } from '../../renderer/pathUtil';
 import { ATTACH_SUFFIX } from '../../shared/specialFiles';
 import { withLinkFlyover } from '../../renderer/linkFlyover';
@@ -348,8 +347,9 @@ function IndexTreeView() {
     onCopySymlink?: () => void;
     onPasteSymlink?: () => void;
   } | null>(null);
-  // Folder awaiting a name for a new file.
-  const [createFileParent, setCreateFileParent] = useState<string | null>(null);
+  // Folder awaiting a name for a new file, and the Document Mode position to insert it at
+  // (null in an ordinary folder, where the index isn't involved at all).
+  const [createFileTarget, setCreateFileTarget] = useState<{ folderPath: string; insertAt: number | null } | null>(null);
   const [createFolderParent, setCreateFolderParent] = useState<string | null>(null);
   const [renameTarget, setRenameTarget] = useState<{ path: string; name: string; isDirectory: boolean } | null>(null);
   // A rename that would drop a file's `--ID` (see shared/fileIdSuffix.ts), awaiting confirmation.
@@ -635,13 +635,12 @@ function IndexTreeView() {
    * Creates a file in `folderPath` and leaves the browse view showing that folder
    * with the new file in it (opened for editing, courtesy of createFileOp).
    *
-   * The create runs *before* the navigation on purpose: navigating is what makes
-   * App load the folder, so by the time that single load happens the file (and its
-   * .INDEX.yaml entry) already exist — the listing never renders without it, and no
-   * second refresh is needed. Navigating is still worth doing when the folder is
-   * already the current one (it drops single-file mode back to the listing, so the
-   * new file is actually on screen), but it leaves `currentPath` untouched and so
-   * triggers no load — hence the explicit reload request in that case.
+   * startNewFile normally navigated to the folder already, so `currentPath` doesn't
+   * change here and nothing would reload the listing — hence the explicit reload
+   * request. Navigating is still worth doing then: it drops single-file mode back to
+   * the listing, so the new file is actually on screen. If the folder is no longer
+   * the current one, the navigation itself makes App load it, after the file (and its
+   * .INDEX.yaml entry) already exist.
    *
    * @param insertAtIndex - Document Mode position for the new file, or null in an
    *   ordinary folder (where the index isn't involved at all).
@@ -656,7 +655,7 @@ function IndexTreeView() {
       // Only read when insertAtIndex > 0, to name the entry to insert after; we
       // only ever insert at the top, so there is no sibling to resolve.
       [],
-      () => setCreateFileParent(null),
+      () => setCreateFileTarget(null),
       () => {
         // Read the path now (it may have changed during the create), before navigating.
         const alreadyCurrent = isSamePath(folderPath, useAS.getState().currentPath);
@@ -670,12 +669,11 @@ function IndexTreeView() {
   };
 
   /**
-   * Backs the "New File" context-menu item. A Document Mode folder (one with an
-   * .INDEX.yaml) gets the file immediately, timestamp-named and spliced in at
-   * ordinal 0 — the same thing BrowseView's topmost "Insert File Here" bar does.
-   * Any other folder gets the name prompt that BrowseView's "Create File" button
-   * shows, and is navigated to first so the dialog is confirmed over the folder it
-   * writes into.
+   * Backs the "New File" context-menu item: shows the same name prompt as BrowseView's
+   * "Create File" button, navigating to the folder first so the dialog is confirmed
+   * over the folder it writes into. In a Document Mode folder (one with an
+   * .INDEX.yaml) the file is then spliced in at ordinal 0, as BrowseView's topmost
+   * "Create File here" bar does.
    *
    * See: (document_mode.md#insert-bars)
    * See: (index_tree.md#context-menu)
@@ -683,20 +681,16 @@ function IndexTreeView() {
   const startNewFile = (folderPath: string) => {
     runOp(async () => {
       const indexYaml = await api.readIndexYaml(folderPath);
-      if (!indexYaml) {
-        navigateToBrowserPath(folderPath);
-        setCreateFileParent(folderPath);
-        return;
-      }
-      await createFileInFolder(generateTimestampFileName(), folderPath, 0);
+      navigateToBrowserPath(folderPath);
+      setCreateFileTarget({ folderPath, insertAt: indexYaml ? 0 : null });
     }, 'Failed to create file: ');
   };
 
   const handleCreateFile = (fileName: string) => {
-    const folderPath = createFileParent;
-    if (!folderPath) return;
+    const target = createFileTarget;
+    if (!target) return;
     runOp(() =>
-      createFileInFolder(fileName, folderPath, null), 'Failed to create file: ');
+      createFileInFolder(fileName, target.folderPath, target.insertAt), 'Failed to create file: ');
   };
 
   // "New Folder": creates it, reconciles the index, and refreshes the browse view and tree. See: (index_tree.md#context-menu)
@@ -1048,10 +1042,10 @@ function IndexTreeView() {
           symlinkSourceName={symlinkSource?.name}
         />
       )}
-      {createFileParent && (
+      {createFileTarget && (
         <CreateFileDialog
           onCreate={handleCreateFile}
-          onCancel={() => setCreateFileParent(null)}
+          onCancel={() => setCreateFileTarget(null)}
         />
       )}
       {createFolderParent && (

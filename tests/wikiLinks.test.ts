@@ -13,6 +13,7 @@ vi.mock('../src/renderer/api', () => ({
 
 import { api } from '../src/renderer/api';
 import { useAS } from '../src/store';
+import { GO_TO_DOC_END } from '../src/shared/types';
 import { isCreatableWikiLinkTarget, openWikiLink, withWikiLinkExtension } from '../src/renderer/wikiLinks';
 
 const SRC = '/notes/index.md';
@@ -105,11 +106,19 @@ describe('openWikiLink', () => {
   it('creates a missing target next to the linking file and opens it for editing', async () => {
     openWikiLink(SRC, 'My Note');
     await settle();
-    expect(api.createFile).toHaveBeenCalledWith('/notes/My Note.md', '');
+    expect(api.createFile).toHaveBeenCalledWith('/notes/My Note.md', '# My Note\n\n');
     const state = useAS.getState();
     expect(state.currentPath).toBe('/notes');
     expect(state.browseFileName).toBe('My Note.md');
     expect(state.pendingEditFile).toBe('/notes/My Note.md');
+    expect(state.pendingEditOptions).toEqual({ editContent: '# My Note\n\n', goToLine: GO_TO_DOC_END });
+  });
+
+  it('creates a missing text file empty', async () => {
+    openWikiLink(SRC, 'todo.txt');
+    await settle();
+    expect(api.createFile).toHaveBeenCalledWith('/notes/todo.txt', '');
+    expect(useAS.getState().pendingEditOptions).toBeNull();
   });
 
   it('never creates a target outside the linking file\'s folder', async () => {

@@ -182,14 +182,26 @@ test.describe('Document Mode Demo', () => {
 
     await demoClick(secondInsertFileButton);
 
-    // await demoClick(createDialogButton);
+    // Name the file in the new-file dialog
+    const filenameInput = mainWindow.getByTestId('create-file-dialog-input');
+    await expect(filenameInput).toBeVisible({ timeout: 5000 });
+    await insertText(mainWindow, 'about-federalist-papers', true, filenameInput);
+
+    await takeScreenshot(mainWindow, filenameInput, screenshotDir, step++, 'filename-entered');
+    writeNarration(
+      screenshotDir,
+      step++,
+      `MK Browser asks us to name the new file. We have entered "about federalist papers", and now we will click the Create button.`
+    );
+
+    await demoClick(mainWindow.getByTestId('create-file-dialog-create-button'));
     await mainWindow.waitForTimeout(1000);
 
     await takeScreenshot(mainWindow, null, screenshotDir, step++, 'file-editor-open');
     writeNarration(
       screenshotDir,
       step++,
-      `The editor is now open. Notice it was inserted exactly at the position we chose. We will type some introductory content for this file.`
+      `The editor is now open. Notice the file was inserted exactly at the position we chose, and that it already has a heading made from its name. We will type some introductory content for this file.`
     );
 
     await insertText(mainWindow, `The Federalist Papers are a collection of 85 articles and essays written between 1787 and 1788 to promote the ratification of the United States Constitution. Authored by Alexander Hamilton, James Madison, and John Jay under the collective pseudonym "Publius," these documents served as a masterclass in political advocacy and constitutional theory. They were originally published in New York newspapers to convince skeptical citizens that a stronger central government was necessary to preserve the Union. Even today, the papers remain one of the most important sources for interpreting the original intent of the Framers and understanding the underlying logic of the American governing system. Because of their profound impact on legal and political thought, they are widely considered the most significant contribution to political science ever produced in the United States.

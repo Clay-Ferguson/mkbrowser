@@ -21,7 +21,7 @@ export function logScreenshotSummary(screenshotDir: string): void {
 
 /**
  * Files the app names by timestamp rather than by the `my-` test convention:
- * the ones Document Mode's insert bar creates (`generateTimestampFileName`) and
+ * new files whose name was left blank (`generateTimestampFileName`) and
  * the ones a clipboard paste lands in. A spec that aborts before its own
  * cleanup leaves these behind, and the next run then sees content it did not
  * seed — which is how one failing spec cascades into several.

@@ -120,7 +120,7 @@ The insert-bar gutter widens (`pr-12` → `pr-20`) while the paste button is sho
 
 An image whose `.attach` folder the grid hides (see `file_attachments.md`) stands in for that folder: its bar inserts *after* the folder (`insertIndex`, computed in `BrowseEntryList`), so nothing can be inserted between the image and its attachments. Inserting a non-image entry between images simply breaks the run of columns, as a full-width row does in any grid listing.
 
-The index tree's right-click **New File** item (`IndexTreeView.tsx`) is a shortcut into the same two behaviors, chosen by whether the right-clicked folder has an `.INDEX.yaml`: a document folder gets a timestamp-named file created immediately at ordinal 0 (exactly what the topmost insert bar does), any other folder gets the usual name prompt. Either way the file is created *before* the browse view is navigated to that folder, so the single directory load the navigation triggers already includes it.
+The index tree's right-click **New File** item (`IndexTreeView.tsx`) navigates the browse view to the right-clicked folder and shows the same create dialog. If the folder has an `.INDEX.yaml`, the new file is inserted at ordinal 0, exactly as with the topmost insert bar; otherwise the index isn't involved.
 
 
 ## Reconciliation

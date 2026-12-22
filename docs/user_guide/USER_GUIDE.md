@@ -12,6 +12,7 @@ MkBrowser is a file explorer and Markdown editor that helps you manage Markdown 
   * [Running Shell Scripts](#running-shell-scripts)
     * [Suppressing the Terminal Window](#suppressing-the-terminal-window)
   * [Editing Files](#editing-files)
+    * [Automatic Heading in New Files](#automatic-heading-in-new-files)
     * [Inserting Links to Other Files](#inserting-links-to-other-files)
     * [Inserting Objects](#inserting-objects)
     * [Removing a Property or Tag](#removing-a-property-or-tag)
@@ -244,6 +245,12 @@ When a Markdown file is expanded, you can edit its content:
 4. Click the **Close** button (X icon) to return to the rendered view.
 
 When a file is saved from the editor, any blank lines at the very start and very end of the file are removed (a file that ends with a line break keeps exactly one). Blank lines elsewhere in the file are left as they are.
+
+### Automatic Heading in New Files
+
+When you create a Markdown file and give it a name, MkBrowser starts it off with that name as a top-level heading. A file named `AI Notes.md` opens in the editor with `# AI Notes` on its first line and the cursor below it, ready for you to type. If you don't want the heading, just delete it.
+
+If you leave the name blank, so the file gets the default date-and-time name (like `2026-12-22--03-22-02-PM.md`), no heading is added and the file starts out empty. Files that aren't Markdown, such as `.txt` files, also start out empty.
 
 ### Inserting Links to Other Files
 
@@ -784,6 +791,8 @@ When editing is enabled, **insert bars** appear between every pair of entries (a
 
 - **Create File here** — opens the new-file dialog and inserts the file at that exact position.
 - **Create Folder here** — opens the new-folder dialog and inserts the folder at that position.
+
+In either dialog you can leave the name blank to get a default date-and-time name.
 
 This lets you add new content at any point in the document without having to move things around afterwards.
 
@@ -1392,7 +1401,7 @@ Clicking a wikilink navigates to the linked file, just like clicking any other M
 
 ## Creating Files from Wikilinks
 
-As in Obsidian, clicking a wikilink to a file that doesn't exist yet creates it for you. MkBrowser makes a new, empty file and immediately opens it for editing on its own, the same single-file view you get by clicking a file in the index tree. There is no confirmation prompt.
+As in Obsidian, clicking a wikilink to a file that doesn't exist yet creates it for you. MkBrowser makes a new file, [headed with its name](#automatic-heading-in-new-files), and immediately opens it for editing on its own, the same single-file view you get by clicking a file in the index tree. There is no confirmation prompt.
 
 - The new file is created in the same folder as the file containing the link.
 - `.md` is added to the name unless it already ends in `.md` or a text-file extension such as `.txt`. So `[[Meeting Notes]]` creates `Meeting Notes.md`, and `[[todo.txt]]` creates `todo.txt`.

@@ -27,7 +27,6 @@ import {
 } from '../../store';
 import { getContentWidthClasses } from '../../renderer/styles';
 import type { HtmlExportOptions } from '../../shared/shared';
-import { generateTimestampFileName } from '../../shared/timeUtil';
 import { saveSearchDefinitionToConfig, renameSearchDefinitionInConfig, deleteSearchDefinitionFromConfig, runSearch } from '../../renderer/searchUtil';
 import { pasteIntoFolder, deleteSelected, createFileOp, createFolderOp, removePropertiesFromSelected, joinSelectedFiles, splitSelectedFile } from '../../renderer/fileOpsUtil';
 import type { JoinOptions } from '../../renderer/joinUtil';
@@ -201,12 +200,10 @@ function BrowseView({ lastExportFolder, onSetLastExportFolder }: BrowseViewProps
     exportFolderHtml(currentPath, outputFolder, options, onSetLastExportFolder, (message) => setResultAlert({ title: 'Export to Folder (HTML)', message }));
   };
 
-  // Document Mode insert bars ("Create File here" / "Create Folder here"). See: (document_mode.md#insert-bars)
+  // Document Mode insert bars ("Create File here" / "Create Folder here"): both ask for a
+  // name first, then insert at the bar's position. See: (document_mode.md#insert-bars)
   const handleInsertFileAt = (insertIndex: number) => {
-    const fileName = generateTimestampFileName();
-    runOp(async () => {
-      await createFileOp(fileName, currentPath, insertIndex, getSortedEntries(), () => closeOverlay('createFile'));
-    }, 'Failed to create file: ');
+    setOverlay({ kind: 'createFile', insertAt: insertIndex });
   };
 
   const handleCreateFile = (insertAt: number | null, fileName: string) => {

@@ -26,6 +26,7 @@ import { reloadExpandedTreeFolder } from './treeNodes';
 import { getFileName, getParentPath, joinPath, isSamePath } from './pathUtil';
 import { logger, toErrorMessage } from '../shared/logUtil';
 import { generateTimestampFileName } from '../shared/timeUtil';
+import { newFileContent, newFileEditOptions } from './newFileContent';
 import { ATTACH_SUFFIX } from '../shared/specialFiles';
 import { removeFrontMatterExceptId } from '../shared/frontMatterUtil';
 import { generateFileId, stripFileIdSuffix, withFileIdSuffix } from '../shared/fileIdSuffix';
@@ -78,8 +79,8 @@ export async function ensureAttachFolder(filePath: string): Promise<string | nul
  * to {@link ensureAttachFolder}'s other callers, which attach something that already
  * exists.
  *
- * The name follows the same timestamp convention as a new file inserted into a
- * document, so no naming dialog is needed and two clicks in a row can't collide.
+ * The name is the same timestamp the new-file dialog falls back to, so no naming
+ * dialog is needed and two clicks in a row can't collide.
  *
  * @param filePath - Absolute path of the file that will own the attachment.
  *
@@ -539,7 +540,8 @@ async function createItemOp(
 /**
  * Creates a new file in the current folder, optionally inserting it at a specific position
  * in the folder's .INDEX.yaml. For Markdown and text files, immediately opens the item
- * in edit mode after creation.
+ * in edit mode after creation. A Markdown file the user named starts with that name as its
+ * heading (see newFileContent).
  *
  * @param fileName - The name of the new file (e.g. "notes.md").
  * @param currentPath - Absolute path of the folder where the file will be created.
@@ -553,6 +555,7 @@ async function createItemOp(
  *   which loads the listing itself.
  *
  * See: (USER_GUIDE.md#inserting-new-files-and-folders)
+ * See: (USER_GUIDE.md#automatic-heading-in-new-files)
  */
 export async function createFileOp(
   fileName: string,
@@ -563,12 +566,13 @@ export async function createFileOp(
   refresh: () => void = refreshDirectory
 ): Promise<void> {
   if (!currentPath) return;
+  const content = newFileContent(fileName);
   await createItemOp(
     fileName,
     currentPath,
     insertAtIndex,
     sortedEntries,
-    (filePath) => api.createFile(filePath, ''),
+    (filePath) => api.createFile(filePath, content),
     'Failed to create file',
     onCloseDialog,
     refresh,
@@ -576,7 +580,7 @@ export async function createFileOp(
       if (isMarkdownFile(fileName) || isTextFile(fileName)) {
         // Drive expand+edit off the refresh-completion effect in BrowseView (which acts
         // once the new item is actually rendered) rather than a fixed timing assumption.
-        setPendingEditFile(filePath);
+        setPendingEditFile(filePath, newFileEditOptions(content));
       }
     }
   );

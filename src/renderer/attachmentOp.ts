@@ -75,8 +75,8 @@ export function attachFromFile(filePath: string): void {
 /**
  * Creates a brand-new empty Markdown attachment and puts the user straight into
  * editing it — the from-scratch counterpart to {@link attachFromFile}'s "attach
- * a file that already exists". No dialog: the file is timestamp-named like any
- * inserted new file, and the user renames it afterwards if they want to.
+ * a file that already exists". No dialog: the file is timestamp-named, and the
+ * user renames it afterwards if they want to.
  *
  * See: (file_attachments.md#entry-menu-the-three-attach-items-srccomponentsmenusentrypopupmenutsx)
  * See: (USER_GUIDE.md#adding-attachments)

@@ -1,6 +1,6 @@
 /**
  * Wikilink clicks, Obsidian-style: a `[[target]]` whose file doesn't exist yet is
- * created on the spot (empty) and opened for editing in single-file mode — no
+ * created on the spot and opened for editing in single-file mode — no
  * prompt. Only a plain name is created this way, so a wikilink can only ever make a
  * file in the linking file's own folder.
  *
@@ -10,6 +10,8 @@ import { api } from './api';
 import { resolveLinkPath } from './linkUtil';
 import { openFileSingle } from './linkRepair';
 import { refreshDirectory } from './directoryLoader';
+import { newFileContent, newFileEditOptions } from './newFileContent';
+import { getFileName } from './pathUtil';
 import { isMarkdownFile, isTextFile } from '../shared/fileTypes';
 import { toErrorMessage } from '../shared/logUtil';
 import { navigateToBrowserPath, setAppError, setPendingEditFile } from '../store';
@@ -49,8 +51,8 @@ export function withWikiLinkExtension(target: string): string {
  *     mode (scrolling to `headingSlug`, if given);
  *   - a missing target is retried with `.md` appended (`[[note]]` → `note.md`);
  *   - still missing, a creatable target (see isCreatableWikiLinkTarget) is created as
- *     an empty file next to `sourcePath` and opened for editing. Anything else opens as
- *     a plain file link would.
+ *     a new file next to `sourcePath` (headed with its name, see newFileContent) and
+ *     opened for editing. Anything else opens as a plain file link would.
  * Never rejects — failures are reported as an app error.
  *
  * See: (USER_GUIDE.md#wikilinks)
@@ -82,14 +84,15 @@ async function followWikiLink(sourcePath: string, target: string, headingSlug?: 
     return;
   }
 
-  const created = await api.createFile(filePath, '');
+  const content = newFileContent(getFileName(filePath));
+  const created = await api.createFile(filePath, content);
   if (!created.success) {
     setAppError('Failed to create file: ' + (created.error ?? filePath));
     return;
   }
   // Queued before the file is opened: BrowseFile starts the edit once the reload
   // below has brought the new file into the listing.
-  setPendingEditFile(filePath);
+  setPendingEditFile(filePath, newFileEditOptions(content));
   openFileSingle(filePath);
   // Opening a file in the folder already on screen doesn't reload it, and the index
   // tree never reloads on its own — so refresh both to pick up the new file.

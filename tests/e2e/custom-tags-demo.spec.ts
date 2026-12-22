@@ -146,9 +146,10 @@ test.describe('Custom Hashtags Demo', () => {
     await mainWindow.waitForTimeout(1000);
 
     // ── 7. Type a little content so the note has a body ───────────────
+    // (The editor already holds the heading generated from the file name.)
     const cmEditor = mainWindow.locator('.cm-editor').first();
     await expect(cmEditor).toBeVisible({ timeout: 10000 });
-    await insertText(mainWindow, '# Weekend Tasks\n\nClean out the garage and call the plumber about the leaking sink.', true);
+    await insertText(mainWindow, 'Clean out the garage and call the plumber about the leaking sink.', true);
 
     await takeScreenshot(mainWindow, cmEditor, screenshotDir, step++, 'content-typed');
     writeNarration(
@@ -244,7 +245,7 @@ test.describe('Custom Hashtags Demo', () => {
     // ── 12. Show the rendered tag pills on the saved file ─────────────
     const taggedEntry = mainWindow
       .locator('[data-testid="browser-entry-markdown"]')
-      .filter({ hasText: 'Weekend Tasks' });
+      .filter({ hasText: 'Clean out the garage' });
     await taggedEntry.scrollIntoViewIfNeeded();
     await mainWindow.waitForTimeout(500);
 

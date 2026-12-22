@@ -1,6 +1,6 @@
 /**
  * Orchestration-layer tests for splitSelectedFile / joinSelectedFiles /
- * createAttachmentFileOp / pasteIntoFolder / createPastedFileOp in fileOpsUtil.ts.
+ * createFileOp / createAttachmentFileOp / pasteIntoFolder / createPastedFileOp in fileOpsUtil.ts.
  *
  * The underlying algorithms (splitUtil.ts, joinUtil.ts) and the index
  * primitives (indexUtil.ts) are tested elsewhere; what lives here is the glue
@@ -10,7 +10,7 @@
  * invoked the index-sync steps.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import type { ItemData } from '../src/shared/types';
+import { GO_TO_DOC_END, type ItemData } from '../src/shared/types';
 import { TIMESTAMP_FILENAME_RE } from '../src/shared/timeUtil';
 
 vi.mock('../src/store', () => ({
@@ -50,7 +50,7 @@ vi.mock('../src/renderer/api', () => ({
   },
 }));
 
-import { splitSelectedFile, joinSelectedFiles, createAttachmentFileOp, pasteIntoFolder, createPastedFileOp } from '../src/renderer/fileOpsUtil';
+import { splitSelectedFile, joinSelectedFiles, createFileOp, createAttachmentFileOp, pasteIntoFolder, createPastedFileOp } from '../src/renderer/fileOpsUtil';
 import type { FileEntry } from '../src/global';
 import { clearAllSelections, clearAllCutItems, setPendingEditFile, setPendingScrollToFile, getCurrentPath, getHasIndexFile, setAppError } from '../src/store';
 import { refreshDirectory } from '../src/renderer/directoryLoader';
@@ -298,6 +298,41 @@ describe('joinSelectedFiles (Document Mode index sync)', () => {
     expect(store['/docs/b.md']).toBe('beta'); // sources preserved
     expect(api.reconcileIndexedFiles).not.toHaveBeenCalled();
     expect(refreshDirectory).not.toHaveBeenCalled();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// createFileOp — the generated heading in new Markdown files
+// See: (USER_GUIDE.md#automatic-heading-in-new-files)
+// ---------------------------------------------------------------------------
+
+describe('createFileOp', () => {
+  it('starts a named Markdown file with its name as the heading, cursor at the end', async () => {
+    const { store } = seedFs({});
+
+    await createFileOp('AI Notes.md', '/docs', null, [], vi.fn());
+
+    expect(store['/docs/AI Notes.md']).toBe('# AI Notes\n\n');
+    expect(setPendingEditFile).toHaveBeenCalledWith('/docs/AI Notes.md', { editContent: '# AI Notes\n\n', goToLine: GO_TO_DOC_END });
+  });
+
+  it('inserts a named file at its Document Mode position, heading included', async () => {
+    const { store } = seedFs({});
+    const sorted = [{ name: 'intro.md' }, { name: 'outro.md' }] as FileEntry[];
+
+    await createFileOp('AI Notes.md', '/docs', 1, sorted, vi.fn());
+
+    expect(store['/docs/AI Notes.md']).toBe('# AI Notes\n\n');
+    expect(api.insertIntoIndexYaml).toHaveBeenCalledWith('/docs', 'AI Notes.md', 'intro.md');
+  });
+
+  it('leaves a file with the default timestamp name blank', async () => {
+    const { store } = seedFs({});
+
+    await createFileOp('2026-12-22--03-22-02-PM.md', '/docs', null, [], vi.fn());
+
+    expect(store['/docs/2026-12-22--03-22-02-PM.md']).toBe('');
+    expect(setPendingEditFile).toHaveBeenCalledWith('/docs/2026-12-22--03-22-02-PM.md', undefined);
   });
 });
 
