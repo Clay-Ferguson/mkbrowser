@@ -15,7 +15,10 @@ interface ImageColsPopupMenuProps {
   /** The currently active column count; its menu item is rendered with a checkmark. */
   currentImageCols: ImageCols;
   onSelectImageCols: (imageCols: ImageCols) => void;
-  /** Document Mode always uses the single-column layout, so every item is disabled there. */
+  /**
+   * Disables every item: in Document Mode the folder listing is always
+   * single-column, so the setting only matters there when attachments hold images.
+   */
   disabled: boolean;
 }
 

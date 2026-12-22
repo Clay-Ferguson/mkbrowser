@@ -6,6 +6,7 @@ import { useAS, getCutPaths } from '../../store';
 import { isImageEntry } from '../../shared/fileTypes';
 import { ATTACH_SUFFIX } from '../../shared/specialFiles';
 import { listingTimes, sortListing } from './browseListing';
+import { imageGridClass, isImageGridActive } from './imageGrid';
 import type { FileEntry } from '../../global';
 
 // Shared by every non-image row: `allImages` is rebuilt whenever the sorted
@@ -13,20 +14,6 @@ import type { FileEntry } from '../../global';
 // array to every memo()'d BrowseEntryRow re-rendered the whole listing. Only
 // image rows read it (for the fullscreen viewer's prev/next).
 const NO_IMAGES: FileEntry[] = [];
-
-// Container classes for the image grid (the `imageCols` setting), spelled out
-// as static strings so Tailwind's scanner sees them. Non-image rows span the
-// full width (BrowseEntryRow's `spanFull`), so CSS grid auto-placement starts
-// every run of images at column 1 and gives every other entry its own row. Only
-// adjacent full-width rows overlap by 1px (the single-column listing's border
-// collapse); image cells are spaced by the column gap and their own vertical
-// padding instead, so side-by-side cells stay aligned.
-const GRID_CLASS_BASE = 'grid items-start gap-x-2 [&>.col-span-full+.col-span-full]:-mt-px [&>div:not(.col-span-full)]:py-1';
-const GRID_COLS_CLASS: Record<2 | 3 | 4, string> = {
-  2: `${GRID_CLASS_BASE} grid-cols-2`,
-  3: `${GRID_CLASS_BASE} grid-cols-3`,
-  4: `${GRID_CLASS_BASE} grid-cols-4`,
-};
 
 interface BrowseEntryListProps {
   onNavigate: (path: string) => void;
@@ -76,9 +63,7 @@ function BrowseEntryList({
   // Offered whenever anything is cut — including items cut from this same
   // document, where the paste moves them to that position (a reorder).
   const showPasteHere = hasIndexFile && cutPaths.size > 0;
-  // Document Mode always keeps the single-column layout (insert bars and the
-  // move gutter sit between every row).
-  const gridActive = imageCols > 1 && !hasIndexFile;
+  const gridActive = isImageGridActive(imageCols, hasIndexFile);
 
   if (loading) {
     return (
@@ -99,7 +84,7 @@ function BrowseEntryList({
   // IndexInsertBars, attach-folder gating) are computed conditionally inside BrowseEntryRow.
   return (
     // The gutter widens while the insert bars carry a third (paste) button.
-    <div className={gridActive ? GRID_COLS_CLASS[imageCols as 2 | 3 | 4] : hasIndexFile ? (showPasteHere ? 'pr-20' : 'pr-12') : '[&>div+div]:-mt-px'}>
+    <div className={gridActive ? imageGridClass(imageCols) : hasIndexFile ? (showPasteHere ? 'pr-20' : 'pr-12') : '[&>div+div]:-mt-px'}>
       {hasIndexFile && !sortedEntries[0]?.name.endsWith(ATTACH_SUFFIX) && (
         <IndexInsertBar
           onInsertFile={() => onInsertFileAt(0)}

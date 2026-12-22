@@ -38,9 +38,10 @@ import { showFolderAnalysis, showFolderGraph } from '../../renderer/folderToolsO
 import { enableCustomOrdering } from '../../renderer/indexOrderOp';
 import { startAiChat } from '../../renderer/aiChatOp';
 import { ATTACH_SUFFIX } from '../../shared/specialFiles';
-import { isImageFile, isMarkdownFile } from '../../shared/fileTypes';
+import { isMarkdownFile } from '../../shared/fileTypes';
 import type { BrowseOverlay } from './browseOverlay';
 import { getSelectedItems } from './browseListing';
+import { attachmentsHaveImages, listingHasImages } from './imageGrid';
 
 // The toolbar's five popup menus; at most one is open at a time. See: (popup_menus.md#several-menus-in-one-toolbar)
 type MenuKind = 'tools' | 'edit' | 'search' | 'sort' | 'imageCols';
@@ -117,9 +118,12 @@ function BrowseToolbar({ onOpenOverlay, onPasteIntoFolder, onShowResult }: Brows
   const searchDefinitions = useAS(s => s.settings.searchDefinitions);
   // Edit menu's "Bookmark" item is disabled when the browsed folder is already bookmarked.
   const isCurrentFolderBookmarked = useAS(s => s.settings.bookmarks.some(b => b.path === s.currentPath));
-  // The Image columns menu only lays out the folder's own images, so its button
-  // is hidden when the folder being browsed has none.
-  const hasImages = useAS(s => s.currentEntries.some((entry) => !entry.isDirectory && isImageFile(entry.name)));
+  // The Image columns menu lays out the folder's images and the images in its
+  // files' attachments, so its button is hidden when the listing has neither.
+  const hasImages = useAS(s => listingHasImages(s.currentEntries));
+  // Document Mode keeps the folder's own images single-column, so there the
+  // menu only does something when attachments hold images.
+  const hasAttachmentImages = useAS(s => attachmentsHaveImages(s.currentEntries));
   const expansionCounts = useExpansionCounts();
   const { selectedCount, selectedFileCount, hasSelectedFolders, hasCutItems } =
     useAS(useShallow(s => summarizeSelection(s.items)));
@@ -364,7 +368,7 @@ function BrowseToolbar({ onOpenOverlay, onPasteIntoFolder, onShowResult }: Brows
             <BarsArrowDownIcon className="w-6 h-6" />
           </button>)}
 
-          {/* Image columns menu button — shown only when this folder has images; its items are disabled in Document Mode */}
+          {/* Image columns menu button — shown only when this folder or its attachments have images; in Document Mode its items are disabled unless attachments have images */}
           {hasImages && (<button
             type="button"
             ref={imageColsButtonRef}
@@ -432,7 +436,7 @@ function BrowseToolbar({ onOpenOverlay, onPasteIntoFolder, onShowResult }: Brows
           onClose={() => closeMenu('imageCols')}
           currentImageCols={imageCols}
           onSelectImageCols={handleSelectImageCols}
-          disabled={hasIndexFile}
+          disabled={hasIndexFile && !hasAttachmentImages}
         />
       )}
 

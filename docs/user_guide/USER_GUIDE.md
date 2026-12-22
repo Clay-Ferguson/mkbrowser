@@ -747,6 +747,8 @@ If you rename a file using the rename button, MkBrowser automatically renames it
 
 In **Document Mode**, the contents of any `.attach` folder are shown inline below their associated file, indented to indicate they belong to it. The folder name itself is hidden when you are not in edit mode, keeping the view clean. In a normal (non-Document Mode) folder, the `.attach` folder appears as a regular folder in the file list.
 
+Images among the attachments follow the toolbar's **Image columns** setting, just like the images in the folder itself: with 2, 3 or 4 columns chosen, attached images sit side by side in that many columns, and other attachments each take a full row. This works in Document Mode too, even though a Document Mode folder's own images are always shown one per row.
+
 # Document Mode
 
 **🎬 [Demo Video (with Audio): Document Mode](https://clay-ferguson.github.io/videos/document-mode/)**

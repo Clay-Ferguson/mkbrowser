@@ -105,6 +105,8 @@ An **orphaned** attach folder (its file is not directly above it, e.g. the file 
 
 **Image grid.** With `imageCols > 1` (outside Document Mode), images sit side by side in a CSS grid, and a full-width attach-folder row would break up the run of images. So an image's owned attach folder is not rendered in the grid. Instead the image row gets `hiddenAttachPath` and shows an **Attachments** link that browses into the folder.
 
+The attachments honor the same setting. `AttachFolderContents` makes its own wrapper the same grid (same classes from `src/components/views/imageGrid.ts`), so the images under a file sit side by side in `imageCols` columns while every other attachment spans the full width (`IMAGE_GRID_SPAN_FULL`). Unlike the listing, the attachments use the grid **in Document Mode too**: the listing stays single-column there because of its insert bars and move gutter, and an attachment list has neither. An attached image that owns an attach folder of its own gets the same treatment as in the listing: the folder is left out of the grid and the image shows the **Attachments** link (`ImageAttachmentsLink`, shared with `BrowseEntryRow`). Because attachments are laid out by the setting too, the toolbar shows the Image Columns button whenever the listing *or any of its pre-loaded attachments* contains an image (`listingHasImages`). In Document Mode the menu's items are enabled only when the attachments hold images (`attachmentsHaveImages`), since those are the only images the setting lays out there.
+
 **Insert bars (Document Mode).** An `IndexInsertBar`, which lets users insert new files or folders between entries, is never placed directly before an attach folder. `BrowseEntryList` skips the leading bar when the first entry is an attach folder, and otherwise tells each row whether to draw one after it:
 
 ```ts
@@ -346,7 +348,9 @@ So every attachment row has its own `ItemData` (expansion, editing, selection, c
 | `src/components/views/BrowseEntryRow.tsx` | Renders an owned attach folder (and its contents) only while its file is expanded; `attachMenuHandlers` |
 | `src/renderer/attachmentOp.ts` | `pasteCutAsAttachment`, `pasteClipboardAsAttachment`, `attachFromFile`, `createAttachment` — the per-file attach workflows |
 | `src/components/views/usePendingBrowseIntents.ts` | Consumes the pending edit for a new attachment (uses `affectsBrowseListing`) |
-| `src/components/views/AttachFolderContents.tsx` | Recursive renderer for an attach folder's contents, shared by both panes |
+| `src/components/views/AttachFolderContents.tsx` | Recursive renderer for an attach folder's contents, shared by both panes; lays images out in the image grid |
+| `src/components/views/imageGrid.ts` | Image-grid classes and tests (`isImageGridActive`, `imageGridClass`, `listingHasImages`, `attachmentsHaveImages`), shared by the listing and the attachments |
+| `src/components/views/ImageAttachmentsLink.tsx` | The "Attachments" link shown under an image whose attach folder the grid hides |
 | `src/components/views/BrowseFile.tsx` | Shows the browsed file's attach folder and contents in single-file mode |
 | `src/renderer/fileOpsUtil.ts` | `ensureAttachFolder` — the one place an `.attach` folder is created; `createAttachmentFileOp` — creates a new empty Markdown attachment and queues the edit |
 | `src/renderer/dragAndDrop.ts` | `canDropAsAttachment`, `dropAsAttachment`, and the shared `completeEntryDrop` |

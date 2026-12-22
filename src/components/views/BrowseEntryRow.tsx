@@ -13,7 +13,8 @@ import AttachFolderContents from './AttachFolderContents';
 import { useAS } from '../../store';
 import { isImageFile, isTextFile, isPdfFile } from '../../shared/fileTypes';
 import { ATTACH_SUFFIX } from '../../shared/specialFiles';
-import { BUTTON_CLASS_LINK_AMBER } from '../../renderer/styles';
+import ImageAttachmentsLink from './ImageAttachmentsLink';
+import { IMAGE_GRID_SPAN_FULL } from './imageGrid';
 
 interface BrowseEntryRowProps {
   entry: FileEntry;
@@ -102,7 +103,7 @@ function BrowseEntryRow({
   const attachMenuHandlers = { onPasteClipboardAsAttachment, onAttachFromFile, onCreateAttachment };
 
   return (
-    <div className={spanFull ? 'col-span-full' : undefined}>
+    <div className={spanFull ? IMAGE_GRID_SPAN_FULL : undefined}>
       <ErrorBoundary label={entry.name} resetKeys={[entry.modifiedTime]}>
         {entry.isBrokenLink ? (
           <BrokenLinkEntry entry={entry} onDelete={onDelete} />
@@ -142,18 +143,7 @@ function BrowseEntryRow({
           onPaste={showPasteHere ? () => onPasteAt(index + 1) : undefined}
         />
       )}
-      {hiddenAttachPath !== null && (
-        <div className="flex justify-end px-1">
-          <button
-            type="button"
-            onClick={() => onNavigate(hiddenAttachPath)}
-            className={`${BUTTON_CLASS_LINK_AMBER} text-xs`}
-            title="Browse into this image's attachments folder"
-          >
-            Attachments
-          </button>
-        </div>
-      )}
+      {hiddenAttachPath !== null && <ImageAttachmentsLink attachPath={hiddenAttachPath} onNavigate={onNavigate} />}
     </div>
   );
 }
