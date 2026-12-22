@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { attachmentsHaveImages, isImageGridActive, listingHasImages } from '../src/components/views/imageGrid';
+import { isImageGridActive, listingHasImages } from '../src/components/views/imageGrid';
 import type { FileEntry } from '../src/shared/shared';
 
 function file(name: string, extra: Partial<FileEntry> = {}): FileEntry {
@@ -7,10 +7,10 @@ function file(name: string, extra: Partial<FileEntry> = {}): FileEntry {
 }
 
 describe('isImageGridActive', () => {
-  it('is on only with more than one column outside Document Mode', () => {
-    expect(isImageGridActive(1, false)).toBe(false);
-    expect(isImageGridActive(3, false)).toBe(true);
-    expect(isImageGridActive(3, true)).toBe(false);
+  it('is on whenever more than one column is set', () => {
+    expect(isImageGridActive(1)).toBe(false);
+    expect(isImageGridActive(2)).toBe(true);
+    expect(isImageGridActive(4)).toBe(true);
   });
 });
 
@@ -29,13 +29,5 @@ describe('listingHasImages', () => {
 
   it('ignores folders and broken links whose names look like images', () => {
     expect(listingHasImages([file('pics.png', { isDirectory: true }), file('gone.png', { isBrokenLink: true })])).toBe(false);
-  });
-});
-
-describe('attachmentsHaveImages', () => {
-  it('ignores the listing\'s own images and looks only inside attachments', () => {
-    expect(attachmentsHaveImages([file('b.png'), file('a.md')])).toBe(false);
-    const attach = file('a.md.attach', { isDirectory: true, attachments: [file('pic.webp')] });
-    expect(attachmentsHaveImages([file('a.md'), attach])).toBe(true);
   });
 });

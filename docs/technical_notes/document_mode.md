@@ -116,6 +116,10 @@ It runs the same paste as the toolbar's **Paste** button (`pasteIntoFolder` in `
 
 The insert-bar gutter widens (`pr-12` → `pr-20`) while the paste button is shown.
 
+**In the image grid.** Document Mode honors the Image Columns setting like any other folder, so with `imageCols > 1` consecutive images sit side by side (see `src/components/views/imageGrid.ts`). A gutter bar floats just past the right edge of its row, which for an image cell would land on top of the next column. So an image cell's bar is rendered `inline` (`IndexInsertBar`'s prop) instead: in flow, right-justified on its own line below the image, together with the image's **Attachments** link when it has one (`BrowseEntryRow`'s `gridCell`). Full-width rows (non-image entries) keep the gutter bar, and the leading bar at the top of the list is wrapped to span the whole grid row so it doesn't take an image's cell.
+
+An image whose `.attach` folder the grid hides (see `file_attachments.md`) stands in for that folder: its bar inserts *after* the folder (`insertIndex`, computed in `BrowseEntryList`), so nothing can be inserted between the image and its attachments. Inserting a non-image entry between images simply breaks the run of columns, as a full-width row does in any grid listing.
+
 The index tree's right-click **New File** item (`IndexTreeView.tsx`) is a shortcut into the same two behaviors, chosen by whether the right-clicked folder has an `.INDEX.yaml`: a document folder gets a timestamp-named file created immediately at ordinal 0 (exactly what the topmost insert bar does), any other folder gets the usual name prompt. Either way the file is created *before* the browse view is navigated to that folder, so the single directory load the navigation triggers already includes it.
 
 

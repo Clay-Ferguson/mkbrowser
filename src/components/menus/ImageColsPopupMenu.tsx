@@ -15,11 +15,6 @@ interface ImageColsPopupMenuProps {
   /** The currently active column count; its menu item is rendered with a checkmark. */
   currentImageCols: ImageCols;
   onSelectImageCols: (imageCols: ImageCols) => void;
-  /**
-   * Disables every item: in Document Mode the folder listing is always
-   * single-column, so the setting only matters there when attachments hold images.
-   */
-  disabled: boolean;
 }
 
 /**
@@ -33,7 +28,6 @@ export default function ImageColsPopupMenu({
   onClose,
   currentImageCols,
   onSelectImageCols,
-  disabled,
 }: ImageColsPopupMenuProps) {
 
   return (
@@ -43,7 +37,6 @@ export default function ImageColsPopupMenu({
           key={value}
           label={label}
           selected={currentImageCols === value}
-          disabled={disabled}
           onClick={() => { onSelectImageCols(value); onClose(); }}
         />
       ))}

@@ -8,7 +8,7 @@ import PDFEntry from '../entries/PDFEntry';
 import BrokenLinkEntry from '../entries/BrokenLinkEntry';
 import ErrorBoundary from '../ErrorBoundary';
 import ImageAttachmentsLink from './ImageAttachmentsLink';
-import { IMAGE_GRID_SPAN_FULL, imageGridClass } from './imageGrid';
+import { IMAGE_GRID_SPAN_FULL, imageGridClass, isImageGridActive } from './imageGrid';
 import { getCutPaths, useAS } from '../../store';
 import { isImageEntry, isImageFile, isTextFile, isPdfFile } from '../../shared/fileTypes';
 import { ATTACH_SUFFIX } from '../../shared/specialFiles';
@@ -34,8 +34,7 @@ interface AttachFolderContentsProps {
  *
  * Images honor the Image Columns setting as the folder listing does: with
  * `imageCols > 1` they sit side by side and every other entry spans the full
- * width. This holds in Document Mode too, where the listing itself stays
- * single-column. An image's own attach
+ * width. An image's own attach
  * folder is then left out of the grid (it would break up the run of images)
  * and the image gets an "Attachments" link to it instead.
  *
@@ -50,9 +49,7 @@ function AttachFolderContents({ entries, level, onNavigate, onRename, onDelete, 
   const visibleEntries = entries.filter((entry) => !cutPaths.has(entry.path));
   if (visibleEntries.length === 0) return null;
   const allImages = visibleEntries.filter(isImageEntry);
-  // Unlike the folder listing, Document Mode doesn't turn the grid off here:
-  // an attachment list has no insert bars or move gutter between its rows.
-  const gridActive = imageCols > 1;
+  const gridActive = isImageGridActive(imageCols);
   // In the grid, an image's own attach folder isn't rendered: these map each
   // such image's name to that folder's path, for its "Attachments" link.
   const imageNames = new Set(allImages.map(image => image.name));
@@ -87,7 +84,9 @@ function AttachFolderContents({ entries, level, onNavigate, onRename, onDelete, 
               <>
                 <ImageEntry entry={entry} allImages={allImages} onRename={onRename} onDelete={onDelete} isAttachment={true} />
                 {hiddenAttachPaths.has(entry.name) && (
-                  <ImageAttachmentsLink attachPath={hiddenAttachPaths.get(entry.name) as string} onNavigate={onNavigate} />
+                  <div className="flex justify-end px-1">
+                    <ImageAttachmentsLink attachPath={hiddenAttachPaths.get(entry.name) as string} onNavigate={onNavigate} />
+                  </div>
                 )}
               </>
             ) : isTextFile(entry.name) ? (

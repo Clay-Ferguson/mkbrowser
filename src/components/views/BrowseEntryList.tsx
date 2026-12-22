@@ -6,7 +6,7 @@ import { useAS, getCutPaths } from '../../store';
 import { isImageEntry } from '../../shared/fileTypes';
 import { ATTACH_SUFFIX } from '../../shared/specialFiles';
 import { listingTimes, sortListing } from './browseListing';
-import { imageGridClass, isImageGridActive } from './imageGrid';
+import { IMAGE_GRID_SPAN_FULL, imageGridClass, isImageGridActive } from './imageGrid';
 import type { FileEntry } from '../../global';
 
 // Shared by every non-image row: `allImages` is rebuilt whenever the sorted
@@ -35,8 +35,9 @@ interface BrowseEntryListProps {
  * BrowseView's folder listing: the loading and empty states, and otherwise
  * the current folder's entries — sorted by {@link sortListing}, cut entries
  * hidden — as one BrowseEntryRow each, plus the leading IndexInsertBar in
- * Document Mode. With `imageCols > 1` (outside Document Mode) the list is a CSS
- * grid in which images sit side by side and every other entry is full-width.
+ * Document Mode. With `imageCols > 1` the list is a CSS grid in which images
+ * sit side by side and every other entry is full-width; in Document Mode each
+ * image cell then carries its own insert bar, right-justified below the image.
  *
  * See: (document_mode.md#insert-bars)
  * See: (file_attachments.md#frontend-rendering-srccomponentsviewsbrowseviewtsx)
@@ -63,7 +64,10 @@ function BrowseEntryList({
   // Offered whenever anything is cut — including items cut from this same
   // document, where the paste moves them to that position (a reorder).
   const showPasteHere = hasIndexFile && cutPaths.size > 0;
-  const gridActive = isImageGridActive(imageCols, hasIndexFile);
+  const gridActive = isImageGridActive(imageCols);
+  // Document Mode reserves a right-hand gutter for the full-width rows' insert
+  // bars; it widens while the insert bars carry a third (paste) button.
+  const gutterClass = hasIndexFile ? (showPasteHere ? 'pr-20' : 'pr-12') : '';
 
   if (loading) {
     return (
@@ -83,14 +87,16 @@ function BrowseEntryList({
   // the whole entry list (the remount storm was tripping React's max-update-depth). Index-only bits (move handlers,
   // IndexInsertBars, attach-folder gating) are computed conditionally inside BrowseEntryRow.
   return (
-    // The gutter widens while the insert bars carry a third (paste) button.
-    <div className={gridActive ? imageGridClass(imageCols) : hasIndexFile ? (showPasteHere ? 'pr-20' : 'pr-12') : '[&>div+div]:-mt-px'}>
+    <div className={gridActive ? `${imageGridClass(imageCols)} ${gutterClass}` : hasIndexFile ? gutterClass : '[&>div+div]:-mt-px'}>
       {hasIndexFile && !sortedEntries[0]?.name.endsWith(ATTACH_SUFFIX) && (
-        <IndexInsertBar
-          onInsertFile={() => onInsertFileAt(0)}
-          onInsertFolder={() => onInsertFolderAt(0)}
-          onPaste={showPasteHere ? () => onPasteAt(0) : undefined}
-        />
+        // In the grid the leading bar must take a whole row, not an image's cell.
+        <div className={gridActive ? IMAGE_GRID_SPAN_FULL : undefined}>
+          <IndexInsertBar
+            onInsertFile={() => onInsertFileAt(0)}
+            onInsertFolder={() => onInsertFolderAt(0)}
+            onPaste={showPasteHere ? () => onPasteAt(0) : undefined}
+          />
+        </div>
       )}
       {sortedEntries.map((entry, idx) => {
         const prevEntry = sortedEntries[idx - 1];
@@ -106,18 +112,24 @@ function BrowseEntryList({
         }
         const nextEntry = sortedEntries[idx + 1];
         const hiddenAttachPath = gridActive && isImage && nextEntry?.name === `${entry.name}${ATTACH_SUFFIX}` ? nextEntry.path : null;
+        // The last listing position this row covers: an image whose attach
+        // folder the grid hides stands in for that folder too, so its insert
+        // bar inserts after the folder (never between a file and its folder).
+        const lastIdx = hiddenAttachPath !== null ? idx + 1 : idx;
+        const afterEntry = sortedEntries[lastIdx + 1];
         return (
           <BrowseEntryRow
             key={entry.path}
             entry={entry}
-            index={idx}
+            insertIndex={lastIdx + 1}
             isFirst={idx === 0}
             isLast={idx === sortedEntries.length - 1}
             hasIndexFile={hasIndexFile}
             ownerPath={isOwnedAttach && prevEntry ? prevEntry.path : null}
-            showInsertBarAfter={hasIndexFile && !nextEntry?.name.endsWith(ATTACH_SUFFIX)}
+            showInsertBarAfter={hasIndexFile && !afterEntry?.name.endsWith(ATTACH_SUFFIX)}
             showPasteHere={showPasteHere}
             spanFull={gridActive && !isImage}
+            gridCell={gridActive && isImage}
             hiddenAttachPath={hiddenAttachPath}
             allImages={isImage ? allImages : NO_IMAGES}
             onNavigate={onNavigate}

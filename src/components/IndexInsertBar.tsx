@@ -6,6 +6,12 @@ interface IndexInsertBarProps {
   onInsertFolder: () => void;
   /** Pastes the cut items at this position; the paste button is shown only when set. */
   onPaste?: () => void;
+  /**
+   * Render the buttons in flow, right-justified on their own row, instead of
+   * floating in the list's right-hand gutter. Used under each image in the
+   * image grid, where a gutter bar would land on top of the next column.
+   */
+  inline?: boolean;
 }
 
 /**
@@ -14,15 +20,16 @@ interface IndexInsertBarProps {
  *
  * Uses a zero-height wrapper so the bar occupies no vertical space in the layout;
  * the buttons are positioned absolutely into the gutter column reserved by the
- * entry list's padding.
+ * entry list's padding. With `inline`, the buttons instead sit in flow at the
+ * right edge of the row they're placed in (an image cell of the image grid).
  *
  * See: (document_mode.md#insert-bars)
  * See: (USER_GUIDE.md#inserting-new-files-and-folders)
  */
-function IndexInsertBar({ onInsertFile, onInsertFolder, onPaste }: IndexInsertBarProps) {
+function IndexInsertBar({ onInsertFile, onInsertFolder, onPaste, inline = false }: IndexInsertBarProps) {
   return (
-    <div className="relative h-0">
-      <div className="absolute top-0 right-0 translate-x-full flex flex-row gap-1">
+    <div className={inline ? 'flex justify-end' : 'relative h-0'}>
+      <div className={inline ? 'flex flex-row gap-1' : 'absolute top-0 right-0 translate-x-full flex flex-row gap-1'}>
         <button
           type="button"
           data-testid="insert-file-here"

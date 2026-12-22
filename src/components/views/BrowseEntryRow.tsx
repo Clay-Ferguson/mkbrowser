@@ -18,8 +18,12 @@ import { IMAGE_GRID_SPAN_FULL } from './imageGrid';
 
 interface BrowseEntryRowProps {
   entry: FileEntry;
-  /** Position in the sorted listing; the IndexInsertBar below this row inserts at `index + 1`. */
-  index: number;
+  /**
+   * Position in the sorted listing the IndexInsertBar below this row inserts at:
+   * just past this entry, or past its attach folder when the grid hides that
+   * folder (`hiddenAttachPath`).
+   */
+  insertIndex: number;
   isFirst: boolean;
   isLast: boolean;
   /** Document Mode (the folder has an .INDEX.yaml): enables the move handlers. */
@@ -42,6 +46,13 @@ interface BrowseEntryRowProps {
   showPasteHere: boolean;
   /** Image grid active and this is not an image: the row spans every grid column. */
   spanFull: boolean;
+  /**
+   * Image grid active and this is an image, so the row is one grid cell. Its
+   * insert bar (Document Mode) and Attachments link then sit in flow,
+   * right-justified below the image, instead of in the list's right gutter,
+   * which here would overlap the next column.
+   */
+  gridCell: boolean;
   /**
    * Image grid active and this image owns an attach folder, which the grid
    * doesn't render: that folder's path, for the "Attachments" link below
@@ -79,7 +90,7 @@ interface BrowseEntryRowProps {
  * See: (file_attachments.md#frontend-rendering-srccomponentsviewsbrowseviewtsx)
  */
 function BrowseEntryRow({
-  entry, index, isFirst, isLast, hasIndexFile, ownerPath, showInsertBarAfter, showPasteHere, spanFull, hiddenAttachPath, allImages,
+  entry, insertIndex, isFirst, isLast, hasIndexFile, ownerPath, showInsertBarAfter, showPasteHere, spanFull, gridCell, hiddenAttachPath, allImages,
   onNavigate, onRename, onDelete, onPasteIntoFolder,
   onPasteAsAttachment, onPasteClipboardAsAttachment, onAttachFromFile, onCreateAttachment,
   onMoveEntry, onMoveEntryToEdge, onInsertFileAt, onInsertFolderAt, onPasteAt,
@@ -136,21 +147,34 @@ function BrowseEntryRow({
           <GenericEntry entry={entry} onRename={onRename} onDelete={onDelete} onMoveUp={moveUp} onMoveDown={moveDown} onMoveToTop={moveToTop} onMoveToBottom={moveToBottom} {...attachMenuHandlers} />
         )}
       </ErrorBoundary>
-      {showInsertBarAfter && (
+      {gridCell ? (
+        (showInsertBarAfter || hiddenAttachPath !== null) && (
+          <div className="flex justify-end items-center gap-2 px-1">
+            {hiddenAttachPath !== null && <ImageAttachmentsLink attachPath={hiddenAttachPath} onNavigate={onNavigate} />}
+            {showInsertBarAfter && (
+              <IndexInsertBar
+                inline
+                onInsertFile={() => onInsertFileAt(insertIndex)}
+                onInsertFolder={() => onInsertFolderAt(insertIndex)}
+                onPaste={showPasteHere ? () => onPasteAt(insertIndex) : undefined}
+              />
+            )}
+          </div>
+        )
+      ) : showInsertBarAfter && (
         <IndexInsertBar
-          onInsertFile={() => onInsertFileAt(index + 1)}
-          onInsertFolder={() => onInsertFolderAt(index + 1)}
-          onPaste={showPasteHere ? () => onPasteAt(index + 1) : undefined}
+          onInsertFile={() => onInsertFileAt(insertIndex)}
+          onInsertFolder={() => onInsertFolderAt(insertIndex)}
+          onPaste={showPasteHere ? () => onPasteAt(insertIndex) : undefined}
         />
       )}
-      {hiddenAttachPath !== null && <ImageAttachmentsLink attachPath={hiddenAttachPath} onNavigate={onNavigate} />}
     </div>
   );
 }
 
 // memo() is justified under the DEVELOPER_GUIDE rule (one per row of a large
 // .map() list) because every prop is stable: `entry` keeps its identity until
-// the listing reloads, the flags (including `spanFull` and `hiddenAttachPath`) are primitives, `allImages` is a shared
+// the listing reloads, the flags (including `spanFull`, `gridCell`, `insertIndex` and `hiddenAttachPath`) are primitives, `allImages` is a shared
 // constant on every non-image row (see BrowseEntryList), and every handler is compiled in BrowseView/App on inputs that
 // change only on navigation or a listing change. So a BrowseView render for
 // anything else (selection summary, menus, dialogs) skips every row.

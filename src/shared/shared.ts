@@ -228,7 +228,8 @@ export interface AppSettings {
   /**
    * Columns for image entries in the folder listing: consecutive images flow
    * side by side, up to this many per row, while every other entry keeps its
-   * full-width row. 1 is the plain single-column listing. Ignored in Document Mode.
+   * full-width row. 1 is the plain single-column listing. Applies in Document
+   * Mode too, and to the attachments shown under files.
    */
   imageCols: ImageCols;
   foldersOnTop: boolean;

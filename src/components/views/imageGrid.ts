@@ -23,14 +23,11 @@ const GRID_COLS_CLASS: Record<2 | 3 | 4, string> = {
 export const IMAGE_GRID_SPAN_FULL = 'col-span-full';
 
 /**
- * Whether the folder listing lays images out in a grid: more than one column
- * is set, and the folder is not in Document Mode, which always keeps the
- * listing single-column (insert bars and the move gutter sit between every
- * row). Attachment lists (AttachFolderContents) use the grid whenever
- * `imageCols > 1`, Document Mode included, since they have neither.
+ * Whether a listing lays images out in a grid: more than one column is set.
+ * Document Mode included — there each image cell carries its own insert bar.
  */
-export function isImageGridActive(imageCols: ImageCols, hasIndexFile: boolean): boolean {
-  return imageCols > 1 && !hasIndexFile;
+export function isImageGridActive(imageCols: ImageCols): boolean {
+  return imageCols > 1;
 }
 
 /** The grid container's classes for `imageCols` (> 1) columns. */
@@ -44,13 +41,5 @@ export function imageGridClass(imageCols: ImageCols): string {
  * (recursively), since those are laid out in the grid too.
  */
 export function listingHasImages(entries: FileEntry[]): boolean {
-  return entries.some(entry => isImageEntry(entry) || attachmentsHaveImages([entry]));
-}
-
-/**
- * Whether any pre-loaded attachments among `entries` (at any depth) contain an
- * image: the only images the Image Columns setting lays out in Document Mode.
- */
-export function attachmentsHaveImages(entries: FileEntry[]): boolean {
-  return entries.some(entry => entry.attachments !== undefined && listingHasImages(entry.attachments));
+  return entries.some(entry => isImageEntry(entry) || (entry.attachments !== undefined && listingHasImages(entry.attachments)));
 }

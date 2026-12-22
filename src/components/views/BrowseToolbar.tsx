@@ -41,7 +41,7 @@ import { ATTACH_SUFFIX } from '../../shared/specialFiles';
 import { isMarkdownFile } from '../../shared/fileTypes';
 import type { BrowseOverlay } from './browseOverlay';
 import { getSelectedItems } from './browseListing';
-import { attachmentsHaveImages, listingHasImages } from './imageGrid';
+import { listingHasImages } from './imageGrid';
 
 // The toolbar's five popup menus; at most one is open at a time. See: (popup_menus.md#several-menus-in-one-toolbar)
 type MenuKind = 'tools' | 'edit' | 'search' | 'sort' | 'imageCols';
@@ -121,9 +121,6 @@ function BrowseToolbar({ onOpenOverlay, onPasteIntoFolder, onShowResult }: Brows
   // The Image columns menu lays out the folder's images and the images in its
   // files' attachments, so its button is hidden when the listing has neither.
   const hasImages = useAS(s => listingHasImages(s.currentEntries));
-  // Document Mode keeps the folder's own images single-column, so there the
-  // menu only does something when attachments hold images.
-  const hasAttachmentImages = useAS(s => attachmentsHaveImages(s.currentEntries));
   const expansionCounts = useExpansionCounts();
   const { selectedCount, selectedFileCount, hasSelectedFolders, hasCutItems } =
     useAS(useShallow(s => summarizeSelection(s.items)));
@@ -368,7 +365,7 @@ function BrowseToolbar({ onOpenOverlay, onPasteIntoFolder, onShowResult }: Brows
             <BarsArrowDownIcon className="w-6 h-6" />
           </button>)}
 
-          {/* Image columns menu button — shown only when this folder or its attachments have images; in Document Mode its items are disabled unless attachments have images */}
+          {/* Image columns menu button — shown only when this folder or its attachments have images */}
           {hasImages && (<button
             type="button"
             ref={imageColsButtonRef}
@@ -436,7 +433,6 @@ function BrowseToolbar({ onOpenOverlay, onPasteIntoFolder, onShowResult }: Brows
           onClose={() => closeMenu('imageCols')}
           currentImageCols={imageCols}
           onSelectImageCols={handleSelectImageCols}
-          disabled={hasIndexFile && !hasAttachmentImages}
         />
       )}
 
