@@ -288,6 +288,7 @@ Because a wrong re-point silently corrupts the index (an entry bound to the wron
 | Preload bridge                                                      | `src/preload.ts` |
 | API type declarations (`ElectronAPI`)                               | `src/shared/shared.ts` |
 | BrowseView — insert bars, indexed-mode rendering, useEffects        | `src/components/views/BrowseView.tsx` |
+| "DOC" pill after the breadcrumb path                                 | `src/components/PathBreadcrumb.tsx` |
 | Edit menu ("Enable Document Mode" item)                             | `src/components/menus/EditPopupMenu.tsx` |
 | Directory reading + indexOrder injection                            | `src/main/fileUtil.ts` |
 | Export ordering (`getSortedDirEntries` consumer)                    | `src/main/exportUtil.ts` |

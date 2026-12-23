@@ -42,11 +42,14 @@ function buildSegments(root: string, relativePath: string): { name: string; path
  * that home icon — doubles as a drag-and-drop target that accepts file/folder moves.
  * A "reveal in tree" button appears at the end when the index tree panel is visible.
  * Any segment (or the root) that is a symbolic link shows the SymlinkBadge.
+ * A Document Mode folder gets a non-interactive "DOC" pill between the path and
+ * the reveal button.
  *
  * See: (single_file_browsing.md#the-header-breadcrumb--listing-hidden-badge)
  * See: (USER_GUIDE.md#symbolic-links)
  * See: (USER_GUIDE.md#drag-and-drop)
  * See: (index_tree.md#revealing-a-path)
+ * See: (document_mode.md#overview)
  */
 function PathBreadcrumb({ rootPath, currentPath, onNavigate }: PathBreadcrumbProps) {
   const indexTreeHidden = useAS(s => s.settings.indexTreeWidth === 'hidden');
@@ -170,6 +173,16 @@ function PathBreadcrumb({ rootPath, currentPath, onNavigate }: PathBreadcrumbPro
           </div>
         );
       })}
+
+      {hasIndexFile && (
+        <span
+          className="shrink-0 ml-1 px-2 rounded-full bg-gray-300 text-slate-900 text-xs font-bold select-none"
+          title="This folder is in Document Mode"
+          data-testid="document-mode-pill"
+        >
+          DOC
+        </span>
+      )}
 
       {segments.length > 0 && !indexTreeHidden && (
         <button
