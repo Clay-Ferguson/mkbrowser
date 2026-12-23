@@ -9,11 +9,7 @@ export function journalFileName(ms: number): string {
 
 /**
  * Returns `content` with a new journal entry line, `<time>: `, appended at the very end
- * (where the editor's cursor is placed). If the file already has entries, a `---`
- * horizontal rule goes directly above the new line (no blank line between them) so
- * entries are visibly separated. The blank line before `---` is required: directly
- * under a text line, `---` would turn that line into a setext H2 heading instead of a
- * rule.
+ * (where the editor's cursor is placed). If the file already has entries.
  *
  * Front matter (if the user added any) doesn't count as an entry: a file holding only
  * front matter gets the first entry right below it, with no separator.
@@ -26,5 +22,5 @@ export function appendJournalEntry(content: string, time: string): string {
   let head = split ? content.slice(0, content.length - split.body.length) : '';
   if (head && !head.endsWith('\n')) head += '\n';
   const body = (split ? split.body : content).trimEnd();
-  return body ? `${head}${body}\n\n---\n${entry}` : `${head}${entry}`;
+  return body ? `${head}${body}\n\n${entry}` : `${head}${entry}`;
 }
