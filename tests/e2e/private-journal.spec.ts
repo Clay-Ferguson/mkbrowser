@@ -17,7 +17,7 @@ import {
  *   1. From another tab, the button opens Browse and today's YYYY-MM-DD--Journal.md
  *      (created on the spot, empty) in the editor, with a `hh:mm AM/PM: ` line and
  *      the cursor at the end — typing lands right after the time stamp.
- *   2. A second click on a file with an entry adds a `---` separator above the new line.
+ *   2. A second click on a file with an entry adds a blank line above the new line.
  *   3. Clicking while the journal is already open leaves the unsaved buffer alone
  *      (no second time stamp) and keeps the cursor at the end.
  *   4. A Journal Folder that doesn't exist shows the error dialog.
@@ -82,7 +82,7 @@ for (const expandedEditor of [false, true]) {
       await expect(saveButton).toHaveCount(0, { timeout: 5000 });
       expect(readJournal()).toMatch(new RegExp(`^${TIME}first note\\n?$`));
 
-      // --- 2: a non-empty file gets a separator -------------------------------
+      // --- 2: a non-empty file gets a blank line before the new entry ----------
       await demoClick(journalButton);
       await expect(saveButton).toBeVisible({ timeout: 10000 });
       await mainWindow.keyboard.type('second');
@@ -95,7 +95,7 @@ for (const expandedEditor of [false, true]) {
       await takeScreenshot(mainWindow, null, screenshotDir, step++, 'second-entry');
       await demoClick(saveButton);
       await expect(saveButton).toHaveCount(0, { timeout: 5000 });
-      expect(readJournal()).toMatch(new RegExp(`^${TIME}first note\\n\\n---\\n${TIME}second note\\n?$`));
+      expect(readJournal()).toMatch(new RegExp(`^${TIME}first note\\n\\n${TIME}second note\\n?$`));
 
       // --- 4: a missing folder is an error ------------------------------------
       await setJournalFolder(mainWindow, path.join(folderPath, 'does-not-exist'));

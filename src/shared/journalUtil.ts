@@ -9,10 +9,11 @@ export function journalFileName(ms: number): string {
 
 /**
  * Returns `content` with a new journal entry line, `<time>: `, appended at the very end
- * (where the editor's cursor is placed). If the file already has entries.
+ * (where the editor's cursor is placed). If the file already has entries, one blank line
+ * separates the new entry from the last one.
  *
  * Front matter (if the user added any) doesn't count as an entry: a file holding only
- * front matter gets the first entry right below it, with no separator.
+ * front matter gets the first entry right below it, with no blank line.
  *
  * See: (USER_GUIDE.md#journal)
  */

@@ -2346,7 +2346,7 @@ Clicking **Journal**, from any tab:
 
 1. Switches to the Browse view, showing your [Journal Folder](#journal-folder). If that folder is outside the folder you are currently browsing, it becomes the new root folder (just like opening a [Recent Folder](#recent-folders) outside the current root).
 2. Opens today's journal file, named `YYYY-MM-DD--Journal.md` (for example `2026-12-10--Journal.md`), in the Markdown editor. If the file doesn't exist yet it is created (empty).
-3. Adds a new line with the current time, such as `03:07 PM: `, at the end of the file, and places the cursor right after it, so you can start typing immediately. If the file already has an entry, a `---` line is added directly above the new time line, which renders as a horizontal rule between entries.
+3. Adds a new line with the current time, such as `03:07 PM: `, at the end of the file, and places the cursor right after it, so you can start typing immediately. If the file already has an entry, a blank line is added above the new time line to separate the two.
 
 The time line is not saved until you save the file (**Ctrl+S** or the **Save** button). Because the editor already contains a change (the new time line), **Escape** does not close it; click **Cancel** (or press **Ctrl+Q**) to close it without saving.
 
@@ -2357,6 +2357,5 @@ A day's journal file builds up like this:
 ```markdown
 09:15 AM: Started on the quarterly report.
 
----
 01:40 PM: Met with the design team about the new layout.
 ```

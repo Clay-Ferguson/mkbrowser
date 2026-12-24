@@ -35,7 +35,7 @@ describe('journalFileName', () => {
 describe('appendJournalEntry', () => {
   const FM = '---\ntype: journal\ndate: 12/8/2026\n---\n';
 
-  it('puts the first entry right below front matter, with no separator', () => {
+  it('puts the first entry right below front matter, with no blank line', () => {
     expect(appendJournalEntry(FM, '09:15 AM')).toBe(`${FM}09:15 AM: `);
   });
 
@@ -47,9 +47,9 @@ describe('appendJournalEntry', () => {
     expect(appendJournalEntry('---\ntype: journal\n---', '09:15 AM')).toBe('---\ntype: journal\n---\n09:15 AM: ');
   });
 
-  it('separates a new entry from earlier ones below front matter', () => {
+  it('separates a new entry from earlier ones below front matter with a blank line', () => {
     expect(appendJournalEntry(`${FM}09:15 AM: Started.\n`, '01:40 PM'))
-      .toBe(`${FM}09:15 AM: Started.\n\n---\n01:40 PM: `);
+      .toBe(`${FM}09:15 AM: Started.\n\n01:40 PM: `);
   });
 
   it('writes just the time line into an empty file', () => {
@@ -60,19 +60,18 @@ describe('appendJournalEntry', () => {
     expect(appendJournalEntry('  \n\n \n', '09:15 AM')).toBe('09:15 AM: ');
   });
 
-  it('separates a new entry from existing content with a horizontal rule', () => {
+  it('separates a new entry from existing content with a blank line', () => {
     expect(appendJournalEntry('09:15 AM: Started.', '01:40 PM'))
-      .toBe('09:15 AM: Started.\n\n---\n01:40 PM: ');
+      .toBe('09:15 AM: Started.\n\n01:40 PM: ');
   });
 
-  it('collapses trailing blank lines before the separator', () => {
+  it('collapses trailing blank lines to a single one before the new entry', () => {
     expect(appendJournalEntry('09:15 AM: Started.\n\n\n', '01:40 PM'))
-      .toBe('09:15 AM: Started.\n\n---\n01:40 PM: ');
+      .toBe('09:15 AM: Started.\n\n01:40 PM: ');
   });
 
-  it('keeps a blank line above the rule so the previous line is not turned into a heading', () => {
-    const result = appendJournalEntry('Some text', '01:40 PM');
-    expect(result).not.toMatch(/Some text\n---/);
+  it('writes no horizontal rule between entries', () => {
+    expect(appendJournalEntry('Some text', '01:40 PM')).not.toContain('---');
   });
 });
 
@@ -87,11 +86,11 @@ describe('startPendingEdit', () => {
   });
 
   it('seeds the edit buffer and goToLine from the pending options', () => {
-    setPendingEditFile(FILE, { editContent: 'saved\n\n---\n01:40 PM: ', goToLine: GO_TO_DOC_END });
+    setPendingEditFile(FILE, { editContent: 'saved\n\n01:40 PM: ', goToLine: GO_TO_DOC_END });
     startPendingEdit(FILE);
     const item = getItem(FILE);
     expect(item?.editing).toBe(true);
-    expect(item?.editContent).toBe('saved\n\n---\n01:40 PM: ');
+    expect(item?.editContent).toBe('saved\n\n01:40 PM: ');
     expect(item?.goToLine).toBe(GO_TO_DOC_END);
   });
 
