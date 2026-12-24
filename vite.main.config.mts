@@ -3,7 +3,7 @@ import { defineConfig } from 'vite';
 // https://vitejs.dev/config
 export default defineConfig({
   build: {
-    rollupOptions: {
+    rolldownOptions: {
       // Bundle NOTHING from node_modules into main.js — only our own source.
       //
       // The regex externalizes every bare import specifier (anything not starting
