@@ -96,7 +96,7 @@ Three guards enforce this: the `react-hooks/todo` + `react-hooks/syntax` ESLint 
 We use **npm** to manage packages — `package-lock.json` is the lockfile and is committed. Do **not** use Yarn (this repo migrated off Yarn Classic in July 2026): a stray `yarn install` would recreate `yarn.lock` and ignore the npm lockfile. `.gitignore` ignores all Yarn artifacts (`yarn.lock`, `.yarn/`, `.yarnrc.yml`) so they can't sneak back in.
 
 ### `dependencies` vs `devDependencies` — this distinction decides what ships
-The renderer and preload bundles inline everything they import, so their packages are **build-time inputs**: they belong in `devDependencies`. The main process is the opposite — `vite.main.config.mts` externalizes **all** of `node_modules` from `main.js` (Rolldown's ESM→CJS interop silently broke `fdir` and `rrule` when they *were* bundled; letting Node's own loader resolve them makes that whole class of bug impossible), so it loads its packages from `node_modules` **at runtime**, and they must physically ship inside the asar.
+The renderer and preload bundles inline everything they import, so their packages are **build-time inputs**: they belong in `devDependencies`. The main process is the opposite — `vite.main.config.mts` externalizes **all** of `node_modules` from `main.cjs` (Rolldown's ESM→CJS interop silently broke `fdir` and `rrule` when they *were* bundled; letting Node's own loader resolve them makes that whole class of bug impossible), so it loads its packages from `node_modules` **at runtime**, and they must physically ship inside the asar.
 
 `@electron/packager` copies `node_modules` and prunes `devDependencies` (`prune` defaults to `true`), so:
 

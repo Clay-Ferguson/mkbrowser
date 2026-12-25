@@ -4,7 +4,7 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   build: {
     rolldownOptions: {
-      // Bundle NOTHING from node_modules into main.js — only our own source.
+      // Bundle NOTHING from node_modules into main.cjs — only our own source.
       //
       // The regex externalizes every bare import specifier (anything not starting
       // with '.', '/', or '\0'), i.e. all package names including deep imports like

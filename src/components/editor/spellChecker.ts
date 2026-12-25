@@ -2,7 +2,7 @@ import { EditorView, Decoration, DecorationSet, ViewPlugin, ViewUpdate } from '@
 import { RangeSetBuilder, type EditorState } from '@codemirror/state';
 import { syntaxTree } from '@codemirror/language';
 import { RefObject } from 'react';
-import Typo from 'typo-js';
+import { Typo } from 'typo-js';
 import { api } from '../../renderer/api';
 import { logger } from '../../shared/logUtil';
 import { frontMatterEndLine } from '../../renderer/editor/editorFrontMatterUtil';

@@ -96,7 +96,7 @@ const createWindow = () => {
     backgroundColor: '#00000000', // Ensure the background starts fully clear
     
     webPreferences: {
-      preload: path.join(__dirname, 'preload.js'),
+      preload: path.join(__dirname, 'preload.cjs'),
       contextIsolation: true,
       nodeIntegration: false,
       // Already the Electron default, but stated explicitly so a future
@@ -1194,10 +1194,10 @@ function setupIpcHandlers(): void {
 
 async function handleCommandLineArgs(): Promise<void> {
   // process.argv structure differs between dev and production:
-  // Development: [electron, main.js, ...userArgs] - use slice(2)
+  // Development: [electron, main.cjs, ...userArgs] - use slice(2)
   // Production:  [executable, ...userArgs] - use slice(1)
   //
-  // In packaged apps, app.isPackaged is true and there's no separate main.js argument
+  // In packaged apps, app.isPackaged is true and there's no separate main.cjs argument
 
   // Debug: log all arguments received
   logger.log('=== Command Line Arguments Debug ===');

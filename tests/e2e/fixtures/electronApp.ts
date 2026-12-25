@@ -29,7 +29,7 @@ export const test = base.extend<{
    */
   electronApp: async ({ testDataPath }, use) => {
     // Use Electron with the Vite dev build (Playwright's recommended approach)
-    const mainJsPath = path.join(__dirname, '../../../.vite/build/main.js');
+    const mainJsPath = path.join(__dirname, '../../../.vite/build/main.cjs');
 
     // Launch against an isolated, seeded user-data dir (via --user-data-dir) so
     // the app reads/writes a throwaway config.yaml and never touches the user's

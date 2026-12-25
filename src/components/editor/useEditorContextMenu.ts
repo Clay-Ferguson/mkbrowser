@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { EditorView } from '@codemirror/view';
 import { openSearchPanel } from '@codemirror/search';
-import Typo from 'typo-js';
+import { Typo } from 'typo-js';
 import { logger } from '../../shared/logUtil';
 import { formatDate, formatTimestamp } from '../../shared/timeUtil';
 import { isMarkdownFile } from '../../shared/fileTypes';

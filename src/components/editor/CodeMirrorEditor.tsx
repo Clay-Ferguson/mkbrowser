@@ -11,7 +11,7 @@ import { markdown, markdownLanguage } from '@codemirror/lang-markdown';
 import { javascript } from '@codemirror/lang-javascript';
 import { python } from '@codemirror/lang-python';
 import { shell } from '@codemirror/legacy-modes/mode/shell';
-import Typo from 'typo-js';
+import { Typo } from 'typo-js';
 import { getGlobalHighlightText } from '../../renderer/globalHighlight';
 import { useAS, setThesaurusWord, getSettings } from '../../store';
 import { formatDate, formatTimestamp } from '../../shared/timeUtil';

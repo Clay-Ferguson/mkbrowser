@@ -869,7 +869,7 @@ export interface ElectronAPI {
   canCreateSymlinks: boolean;
   /**
    * True when the app runs unpackaged (`npm start`, and the Playwright e2e tests, which launch
-   * `.vite/build/main.js` directly). Gates test-only hooks such as `window.__testStore` so they
+   * `.vite/build/main.cjs` directly). Gates test-only hooks such as `window.__testStore` so they
    * never ship in the packaged app.
    */
   testHooksEnabled: boolean;

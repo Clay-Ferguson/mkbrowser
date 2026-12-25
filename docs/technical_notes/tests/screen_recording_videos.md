@@ -414,7 +414,7 @@ const mainWindow = await app.firstWindow();
 ```
 
 **Key Characteristics**:
-- `mainJsPath` is the packaged `.vite/build/main.js`, so run `npm run package` after any source change
+- `mainJsPath` is the packaged `.vite/build/main.cjs`, so run `npm run package` after any source change
 - `testDataPath` is the checked-in `mkbrowser-test/` folder, passed as the folder to browse
 - Each test gets a fresh user-data dir seeded from `tests/e2e/fixtures/seed-config.yaml` and `seed-tags.yaml`, so the user's real config is never touched
 - The app opens a real, visible window on the local display (`DISPLAY`, default `:0`), so the tests need a graphical session

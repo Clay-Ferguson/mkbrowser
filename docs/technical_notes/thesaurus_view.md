@@ -407,7 +407,6 @@ If an e2e spec is ever reinstated, these lessons from the old one still apply:
 
 - **The committed data file can silently drift from the generator.** Nothing checks that `moby.txt.gz` was produced by the current `build-thesaurus.mjs`. The unit tests exercise its parser functions against small synthetic inputs and separately assert properties of the shipped file, but neither notices that regenerating would now yield different bytes. Change the generator's logic → re-run it → commit the output.
 - **Picking lemmatization test words is not obvious.** `shouted` looks like a good lemmatization test but has its own Moby entry (as an adjective) and never reaches `findRoot`. Verify a candidate is genuinely absent from the data before asserting on it.
-- **`tsconfig.node.json` has a thesaurus-specific entry.** `tests/thesaurusWordAtCursor.test.ts` imports `editorThesaurusUtil`, which reaches `spellChecker.ts` and so `typo-js` (which ships no types). That project's `include` therefore lists `src/renderer/typo-js.d.ts` alongside `src/global.d.ts`. Removing it breaks `npm run lint` at the *second* `tsc` only.
 - **Do not clear `result` when `word` becomes null.** The `react-hooks/set-state-in-effect` lint rule rejects a synchronous `setState` in an effect body. The render already keys off `word`, so the stale result is simply not displayed.
 - **No `useCallback`/`useMemo`** anywhere in this feature — React Compiler. Run `node compiler-coverage.mjs src/components/editor/ThesaurusView.tsx` after touching it.
 - The strip renders **only** in `BrowseFile`. If you want it in `BrowseView` too, the `view.hasFocus` guard in the plugin already makes multiple mounted editors safe.
@@ -451,4 +450,3 @@ If an e2e spec is ever reinstated, these lessons from the old one still apply:
 | `src/components/editor/ThesaurusView.tsx` | The strip and the pill click handler; renders `null` when disabled |
 | `src/components/views/BrowseFile.tsx` | Mounts the strip (~line 241) |
 | `src/components/editor/spellChecker.ts` | Source of the shared `wordAt` tokenizer |
-| `tsconfig.node.json` | `typo-js.d.ts` include needed by the thesaurus tests |

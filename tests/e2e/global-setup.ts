@@ -27,7 +27,7 @@ function copyResourcesToBuild() {
 export default async function globalSetup() {
   logger.log('Checking Electron app build...');
   
-  const mainJsPath = path.join(__dirname, '../../.vite/build/main.js');
+  const mainJsPath = path.join(__dirname, '../../.vite/build/main.cjs');
   const rendererPath = path.join(__dirname, '../../.vite/renderer/main_window/index.html');
   
   // Check if Vite build exists

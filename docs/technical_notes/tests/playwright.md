@@ -86,8 +86,8 @@ Each test launches the app with a **fresh, seeded user-data dir** (`createSeeded
 ## How the Harness Launches the App
 
 - `playwright.config.ts` points at `tests/e2e/`, runs **one worker** (Electron instances would conflict in parallel), allows 2 minutes per test, and uses the HTML reporter. Its `globalSetup` is `tests/e2e/global-setup.ts`.
-- `global-setup.ts` runs `npm run package` **only if** `.vite/build/main.js` or `.vite/renderer/main_window/index.html` is missing — it never detects a stale build, so rebuild yourself after any `src/` change. It then copies `resources/` into `.vite/build/resources/`, because launching `.vite/build/main.js` directly makes `app.getAppPath()` point there.
-- The `electronApp` fixture (`tests/e2e/fixtures/electronApp.ts`) launches `.vite/build/main.js` with `--user-data-dir=<temp dir>` and the `mkbrowser-test/` path as the folder argument, sets `ELECTRON_DISABLE_SANDBOX=1`, and defaults `DISPLAY` to `:0`. The window is a real, visible window on the local display.
+- `global-setup.ts` runs `npm run package` **only if** `.vite/build/main.cjs` or `.vite/renderer/main_window/index.html` is missing — it never detects a stale build, so rebuild yourself after any `src/` change. It then copies `resources/` into `.vite/build/resources/`, because launching `.vite/build/main.cjs` directly makes `app.getAppPath()` point there.
+- The `electronApp` fixture (`tests/e2e/fixtures/electronApp.ts`) launches `.vite/build/main.cjs` with `--user-data-dir=<temp dir>` and the `mkbrowser-test/` path as the folder argument, sets `ELECTRON_DISABLE_SANDBOX=1`, and defaults `DISPLAY` to `:0`. The window is a real, visible window on the local display.
 - The temp user-data dir is seeded from `tests/e2e/fixtures/seed-config.yaml` (as `config.yaml`) and `tests/e2e/fixtures/seed-tags.yaml` (as `tags.yaml`), and is deleted after the app closes. The seed config disables AI and pre-populates the search definitions the search demos rely on.
 
 ## Test Setup / Teardown Boilerplate

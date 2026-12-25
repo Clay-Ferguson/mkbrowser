@@ -13,7 +13,7 @@ import { FuseV1Options, FuseVersion } from '@electron/fuses';
  * We must define this ourselves, because the Forge Vite plugin otherwise installs
  * `ignore: (file) => !file.startsWith('/.vite')` — i.e. it copies ONLY the Vite
  * output and drops node_modules entirely, on the assumption that every dependency
- * has been bundled into main.js.  That assumption does not hold here:
+ * has been bundled into main.cjs.  That assumption does not hold here:
  * vite.main.config.mts deliberately bundles nothing from node_modules (see the
  * comment there — Rolldown's ESM→CJS interop breaks several of our packages), so
  * the main process resolves its dependencies from node_modules at runtime and they
@@ -59,6 +59,14 @@ const EXCLUDED_MODULES = ['exiftool-vendored.pl'];
 const STRIPPED_FILE_PATTERNS = [/\.map$/, /\.d\.ts$/, /\.d\.mts$/, /\.d\.cts$/];
 
 /**
+ * Dot-entries directly under node_modules are never packages: they are caches and
+ * bookkeeping that tools leave there (Vitest's `.vitest-cache`, Vite's `.vite`, npm's
+ * `.bin` and `.package-lock.json`). Pruning doesn't recognize them, so without this
+ * they ship, adding tens of MB of dev-only files after a test run or `npm start`.
+ */
+const TOOL_CACHE_PATTERN = /^\/node_modules\/\./;
+
+/**
  * Run one of the repo's React Compiler gate scripts as a child Node process,
  * inheriting stdio so its report prints normally. Throws on failure, which
  * aborts the Forge run. Both scripts resolve their inputs from process.cwd(),
@@ -82,16 +90,16 @@ const config: ForgeConfig = {
         return true;
       }
       if (file.startsWith('/node_modules/')) {
+        if (TOOL_CACHE_PATTERN.test(file)) return true;
         if (STRIPPED_FILE_PATTERNS.some((re) => re.test(file))) return true;
       }
       return false;
     },
     afterPrune: [
-      (buildPath, _electronVersion, _platform, _arch, done) => {
+      async ({ buildPath }) => {
         for (const name of EXCLUDED_MODULES) {
-          fs.rmSync(path.join(buildPath, 'node_modules', name), { recursive: true, force: true });
+          await fs.promises.rm(path.join(buildPath, 'node_modules', name), { recursive: true, force: true });
         }
-        done();
       },
     ],
   },

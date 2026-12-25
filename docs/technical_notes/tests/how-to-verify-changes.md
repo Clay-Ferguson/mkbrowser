@@ -9,7 +9,7 @@ first asking the human developer.
 npm run package        # rebuilds .vite/build/ + .vite/renderer/ (~1 min)
 ```
 
-The Playwright harness launches `.vite/build/main.js` and does NOT detect
+The Playwright harness launches `.vite/build/main.cjs` and does NOT detect
 stale bundles (`tests/e2e/global-setup.ts` only builds when the bundle is
 missing) — skipping this step silently runs the OLD code.
 
