@@ -6,8 +6,7 @@
  * hand-built StateGraph in aiUtil.ts.
  *
  * Deep Agents is an "agent harness" built on LangGraph that adds:
- *   - Planning via a write_todos tool (task decomposition / progress tracking)
- *   - Virtual filesystem tools (read_file, write_file, ls, etc.) on an
+ *   - Virtual filesystem tools (read_file, write_file, delete, ls, etc.) on an
  *     ephemeral in-memory StateBackend — these CANNOT access the real filesystem
  *   - Sub-agent spawning via a task tool
  *   - Auto-summarization for long conversations

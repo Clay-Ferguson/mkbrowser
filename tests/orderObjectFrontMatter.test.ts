@@ -5,6 +5,7 @@
  */
 import { describe, it, expect } from 'vitest';
 import { orderObjectFrontMatter } from '../src/shared/objects/userTypes';
+import { parseFrontMatter, setFrontMatterProperty } from '../src/shared/frontMatterUtil';
 import type { TypeDefinitions } from '../src/shared/shared';
 
 const DEFS: TypeDefinitions = {
@@ -30,6 +31,16 @@ describe('orderObjectFrontMatter', () => {
     expect(order(fm)).toBe(
       '---\ntype: person\nname: "Ann"\nnotes: |\n  line one\n  line two\ndue: 2026-10-12\nlist:\n  - a\n  - b\n# about name\n---\nBody.\n',
     );
+  });
+
+  it('keeps front matter readable when a property written by the app ends in blank lines', () => {
+    const edited = setFrontMatterProperty('---\ntype: person\nzeta: 1\nnotes: |+\n  end\n\n\n---\nBody.\n', 'name', 'Ann');
+    const swapped = setFrontMatterProperty('---\ntype: person\nzeta: 1\nname: Ann\n---\nBody.\n', 'notes', 'end\n\n');
+    for (const doc of [edited, swapped]) {
+      const { yaml, content } = parseFrontMatter(orderObjectFrontMatter(doc, DEFS));
+      expect(yaml).toMatchObject({ type: 'person', name: 'Ann', zeta: 1 });
+      expect(content).toBe('Body.\n');
+    }
   });
 
   it('keeps leading comments at the top', () => {

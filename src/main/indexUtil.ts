@@ -11,6 +11,7 @@ import type { FrontMatterIdResult } from '../shared/shared';
 import { compareNames } from '../shared/fileTypes';
 import { generateFileId } from '../shared/fileIdSuffix';
 import { ATTACH_SUFFIX, INDEX_FILENAME } from '../shared/specialFiles';
+import { stripDocumentEnd } from '../shared/yamlUtil';
 import { writeFileAtomic } from './atomicWrite';
 import {
   CURRENT_INDEX_VERSION,
@@ -205,7 +206,7 @@ function injectFrontMatterId(
   // block. `fm` is null when the file had no front matter — then we start fresh.
   const { id: _oldId, ...rest } = fm ?? {};
   const updated = { id, ...rest };
-  return { content: `---\n${dump(updated, FRONT_MATTER_DUMP_OPTS)}---\n${body}`, id };
+  return { content: `---\n${stripDocumentEnd(dump(updated, FRONT_MATTER_DUMP_OPTS))}---\n${body}`, id };
 }
 
 /**

@@ -73,4 +73,18 @@ describe('dumpYaml', () => {
     const long = 'word '.repeat(40).trim();
     expect(dumpYaml({ long })).toBe(`long: ${long}\n`);
   });
+
+  it('writes no `...` line after text ending in blank lines, and loses none of the text', () => {
+    for (const value of [{ a: 1, note: 'end\n\n' }, { list: ['x\n\n\n'] }, { a: { b: 'end\n\n' } }]) {
+      const yaml = dumpYaml(value);
+      expect(yaml).not.toContain('...');
+      expect(loadYaml(yaml)).toEqual(value);
+    }
+  });
+
+  it('keeps a value that is itself `...`', () => {
+    for (const value of [{ a: '...' }, { a: 'x\n...\n' }, { a: ['...'] }]) {
+      expect(loadYaml(dumpYaml(value))).toEqual(value);
+    }
+  });
 });

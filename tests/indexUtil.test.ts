@@ -1832,6 +1832,15 @@ describe('ensureFrontMatterId', () => {
     expect(fm?.title).toBe('Hello');
   });
 
+  it('writes no `...` line into front matter that ends in blank lines', async () => {
+    touchFile('note.md', '---\ntitle: Hello\nnote: |+\n  end\n\n\n---\nBody\n');
+    await ensureFrontMatterId(file());
+    expect(fs.readFileSync(file(), 'utf8')).not.toContain('...');
+    const { yaml: fm, content } = readFm();
+    expect(String(fm?.note).trimEnd()).toBe('end');
+    expect(content).toBe('Body\n');
+  });
+
   it('records the new id in .INDEX.yaml when the folder is in Document Mode', async () => {
     touchFile('note.md', 'Body\n');
     writeIndex({ version: CURRENT_INDEX_VERSION, files: [{ name: 'note.md' }], options: {} });

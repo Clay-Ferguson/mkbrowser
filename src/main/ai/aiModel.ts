@@ -1,10 +1,10 @@
 import { ChatOpenAI } from "@langchain/openai";
-import { ChatGoogleGenerativeAI } from "@langchain/google-genai";
 import { ChatAnthropic } from "@langchain/anthropic";
 import { getConfig } from '../configMgr';
 import type { AIModelConfig, AIProvider } from '../../shared/shared';
 import { createDebugLog } from "./aiLog";
 import { aiFileLogCallbacks } from "./aiFileLog";
+import { GeminiChatModel } from "./geminiSchema";
 
 const debugLog = createDebugLog('aiModel');
 
@@ -95,7 +95,7 @@ export function createChatModel() {
   }
   if (provider === 'GOOGLE') {
     warnIfApiKeyMissing(AI_PROVIDER_KEY_VARS.GOOGLE);
-    return new ChatGoogleGenerativeAI({ model, maxRetries: MAX_RETRIES, ...(baseUrl ? { baseUrl } : {}), callbacks: aiFileLogCallbacks });
+    return new GeminiChatModel({ model, maxRetries: MAX_RETRIES, ...(baseUrl ? { baseUrl } : {}), callbacks: aiFileLogCallbacks });
   }
   warnIfApiKeyMissing(AI_PROVIDER_KEY_VARS.ANTHROPIC);
   return new ChatAnthropic({ model, maxRetries: MAX_RETRIES, ...(baseUrl ? { anthropicApiUrl: baseUrl } : {}), callbacks: aiFileLogCallbacks });

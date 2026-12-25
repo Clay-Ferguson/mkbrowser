@@ -224,7 +224,9 @@ describe('AiFileLogHandler', () => {
   it('writes no horizontal rules in prompt, response or error files', async () => {
     const handler = new AiFileLogHandler();
     handler.handleChatModelStart({}, [[new SystemMessage('sys'), new HumanMessage('a')]], 'run-ok');
-    handler.handleLLMEnd(makeResult('b', new AIMessage({ content: 'b', additional_kwargs: { extra: 1 } })), 'run-ok');
+    const answer = new AIMessage('b');
+    answer.additional_kwargs.extra = 1;
+    handler.handleLLMEnd(makeResult('b', answer), 'run-ok');
     handler.handleChatModelStart({}, [[new HumanMessage('c')]], 'run-bad');
     handler.handleLLMError(new Error('d'), 'run-bad');
 
