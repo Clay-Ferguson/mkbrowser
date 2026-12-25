@@ -1,9 +1,14 @@
-import { describe, it, expect, vi } from 'vitest';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 
-vi.mock('electron', () => ({ clipboard: {} }));
+const clipboard = vi.hoisted(() => ({ read: vi.fn() }));
+vi.mock('electron', () => ({ clipboard }));
 vi.mock('../src/renderer/api', () => ({ api: {}, getApi: () => undefined }));
 
-import { parseFileUriList } from '../src/main/clipboardFiles';
+import { parseFileUriList, readClipboardFilePaths } from '../src/main/clipboardFiles';
 import { clipboardFileExt, defaultPastedFileName, normalizePastedFileName } from '../src/renderer/clipboardFile';
 import { imageExtForMime } from '../src/renderer/clipboard';
 
@@ -30,6 +35,49 @@ describe('parseFileUriList', () => {
 
   it('returns nothing for plain text', () => {
     expect(parseFileUriList('just some text')).toEqual([]);
+  });
+});
+
+describe('readClipboardFilePaths', () => {
+  const GNOME = 'electron application/osclipboard;format="x-special/gnome-copied-files"';
+  let dir: string;
+  let file: string;
+  const uri = (p: string) => pathToFileURL(p).href;
+  /** Puts one clipboard item offering `formats` (MIME type → text) on the mock clipboard. */
+  const offer = (formats: Record<string, string>) => clipboard.read.mockResolvedValue([{
+    types: Object.keys(formats),
+    getType: (type: string) => type in formats
+      ? Promise.resolve(new Blob([formats[type]!]))
+      : Promise.reject(new Error(`no ${type}`)),
+  }]);
+
+  beforeAll(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mkb-clipboard-'));
+    file = path.join(dir, 'My é File.txt');
+    fs.writeFileSync(file, 'x');
+  });
+  afterAll(() => fs.rmSync(dir, { recursive: true, force: true }));
+
+  it('reads text/uri-list, leaving out folders and missing files', async () => {
+    offer({ 'text/uri-list': [dir, file, path.join(dir, 'gone.txt')].map(uri).join('\r\n') });
+    expect(await readClipboardFilePaths()).toEqual([file]);
+  });
+
+  it('falls back to the GNOME format', async () => {
+    offer({ 'text/plain': file, [GNOME]: `copy\n${uri(file)}` });
+    expect(await readClipboardFilePaths()).toEqual([file]);
+  });
+
+  it('is empty for an empty clipboard and one without files', async () => {
+    clipboard.read.mockResolvedValue([]);
+    expect(await readClipboardFilePaths()).toEqual([]);
+    offer({ 'text/plain': uri(file) });
+    expect(await readClipboardFilePaths()).toEqual([]);
+  });
+
+  it('is empty when the clipboard cannot be read', async () => {
+    clipboard.read.mockRejectedValue(new Error('denied'));
+    expect(await readClipboardFilePaths()).toEqual([]);
   });
 });
 

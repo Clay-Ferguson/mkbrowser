@@ -1,4 +1,4 @@
-import { clipboard } from 'electron';
+import { clipboard, type ClipboardItem } from 'electron';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { logger } from '../shared/logUtil';
@@ -7,7 +7,7 @@ import { logger } from '../shared/logUtil';
  * Reads the paths of files copied in the OS file manager (Nautilus, Dolphin, Explorer,
  * Finder…), for the editor's "Create & Paste File". Chromium's `navigator.clipboard` only
  * exposes text and image bytes to the renderer, so this has to go through Electron's
- * main-process clipboard, whose format names differ per platform.
+ * main-process clipboard.
  *
  * See: (USER_GUIDE.md#inserting-links-to-other-files)
  */
@@ -31,19 +31,23 @@ export function parseFileUriList(text: string): string[] {
   return paths;
 }
 
-/** The raw copied-file paths on the clipboard, in the current platform's format. */
-function readRawClipboardPaths(): string[] {
-  if (process.platform === 'win32') {
-    // A single UTF-16LE path, NUL-terminated.
-    const path = clipboard.readBuffer('FileNameW').toString('utf16le').replace(/\0+$/, '').trim();
-    return path ? [path] : [];
-  }
-  if (process.platform === 'darwin') {
-    return parseFileUriList(clipboard.read('public.file-url'));
-  }
-  const uriList = parseFileUriList(clipboard.read('text/uri-list'));
+/** The copied-files format on every platform: Electron maps it to the native one on Windows and macOS. */
+const URI_LIST = 'text/uri-list';
+/** GNOME's own copied-files format, for programs that offer only this one. */
+const GNOME_COPIED_FILES = 'electron application/osclipboard;format="x-special/gnome-copied-files"';
+
+/** The clipboard's content in `format` as text, or '' when it isn't offered. */
+async function readClipboardFormat(items: ClipboardItem[], format: typeof URI_LIST | typeof GNOME_COPIED_FILES): Promise<string> {
+  const item = items.find(({ types }) => types.includes(format));
+  return item ? (await item.getType(format)).text() : '';
+}
+
+/** The raw copied-file paths on the clipboard. */
+async function readRawClipboardPaths(): Promise<string[]> {
+  const items = await clipboard.read();
+  const uriList = parseFileUriList(await readClipboardFormat(items, URI_LIST));
   if (uriList.length > 0) return uriList;
-  return parseFileUriList(clipboard.readBuffer('x-special/gnome-copied-files').toString('utf8'));
+  return parseFileUriList(await readClipboardFormat(items, GNOME_COPIED_FILES));
 }
 
 /**
@@ -54,7 +58,7 @@ function readRawClipboardPaths(): string[] {
 export async function readClipboardFilePaths(): Promise<string[]> {
   let candidates: string[];
   try {
-    candidates = readRawClipboardPaths();
+    candidates = await readRawClipboardPaths();
   } catch (err) {
     logger.warn('Failed to read copied files from the clipboard:', err);
     return [];

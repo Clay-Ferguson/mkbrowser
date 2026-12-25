@@ -119,8 +119,9 @@ export function useRename({
   // Enter key, never awaited, so the async rename + its error handling live
   // in performRename and callers can invoke it directly.
   const handleSave = () => {
-    // The confirmation dialog taking focus blurs the input, which lands here again.
-    if (pendingIdRename !== null) return;
+    // Two blurs land here again after an Enter: the confirmation dialog taking focus, and
+    // the input losing focus because it is disabled while saving.
+    if (pendingIdRename !== null || saving) return;
     // Trim leading/trailing whitespace from the whole name, then also trim
     // the stem separately so spaces before the extension are removed too.
     const full = newName.trim();

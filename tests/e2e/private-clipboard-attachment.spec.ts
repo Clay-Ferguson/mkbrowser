@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import type { ElectronApplication, Locator } from '@playwright/test';
 import { test, expect } from './fixtures/electronApp';
 import {
   takeScreenshot,
@@ -42,6 +43,24 @@ import {
 // Matches the timestamp filename produced by generateTimestampFilename('.md'):
 // YYYY-MM-DD--HH-MM-SS-mmm.md
 const TIMESTAMP_MD_RE = /^\d{4}-\d{2}-\d{2}--\d{2}-\d{2}-\d{2}-\d{3}\.md$/;
+
+/**
+ * Puts `text` on the OS clipboard (via Electron's main process) and clicks `pasteItem` right
+ * away. The clipboard is shared with every other program: a clipboard manager, or a virtual
+ * machine's window that shares it with its guest, can replace the text moments after it is
+ * written, so nothing slow (a menu, a screenshot) may come between the two.
+ */
+async function pasteClipboardText(electronApp: ElectronApplication, pasteItem: Locator, text: string): Promise<void> {
+  await expect(async () => {
+    const held = await electronApp.evaluate(async ({ clipboard }, t) => {
+      await clipboard.writeText(t);
+      return clipboard.readText();
+    }, text);
+    expect(held).toBe(text);
+  }).toPass({ timeout: 5000 });
+  await pasteItem.click();
+  await pasteItem.page().waitForTimeout(1000);
+}
 
 test.describe('Private: Attach: Clipboard', () => {
   test('paste clipboard text as an attachment under a markdown file', async ({
@@ -110,11 +129,6 @@ We have placed a short piece of markdown text on the system clipboard.
 Now we'll paste it as an attachment under our file.`
     );
 
-    // Seed the OS clipboard with the first payload via Electron's main-process
-    // clipboard module (the renderer's navigator.clipboard.read() reads the same
-    // OS clipboard).
-    await electronApp.evaluate(({ clipboard }, text) => clipboard.writeText(text), clipText1);
-
     // Locate the file's hover-revealed action bar and open its hamburger menu,
     // where the paste-clipboard action now lives.
     let actionBar = findActionBarByFileName(mainContent, hostFileName);
@@ -130,7 +144,7 @@ Now we'll paste it as an attachment under our file.`
 "Attach: Clipboard" pastes whatever is on the clipboard as an attachment under this file, creating an attachments folder if one doesn't exist yet.`
     );
 
-    await demoClick(pasteItem);
+    await pasteClipboardText(electronApp, pasteItem, clipText1);
 
     // Verify the attachments folder was created with exactly one timestamped .md
     // file whose content is the pasted clipboard text.
@@ -185,10 +199,8 @@ Its markdown renders just like any other file. Here is the "Pasted Note One" hea
     await demoClick(mainWindow.getByTestId('navigate-up-button'));
     await expect(mainContent.getByText(hostFileName).first()).toBeVisible({ timeout: 10000 });
 
-    // Seed the clipboard with the second payload and paste again onto the same
-    // file — it should reuse the existing attachments folder.
-    await electronApp.evaluate(({ clipboard }, text) => clipboard.writeText(text), clipText2);
-
+    // Paste the second payload onto the same file — it should reuse the existing
+    // attachments folder.
     actionBar = findActionBarByFileName(mainContent, hostFileName);
     menu = await openEntryMenu(actionBar);
     pasteItem = menu.getByTestId('menu-entry-paste-clipboard-attachment');
@@ -202,7 +214,7 @@ Its markdown renders just like any other file. Here is the "Pasted Note One" hea
 This time the attachments folder already exists, so the new file simply joins the first one.`
     );
 
-    await demoClick(pasteItem);
+    await pasteClipboardText(electronApp, pasteItem, clipText2);
 
     // Verify the attachments folder now holds two timestamped .md files, one
     // with each payload's distinctive content.
@@ -210,8 +222,8 @@ This time the attachments folder already exists, so the new file simply joins th
       const files = fs.readdirSync(attachFolderPath).filter((f) => TIMESTAMP_MD_RE.test(f));
       expect(files).toHaveLength(2);
       const contents = files.map((f) => fs.readFileSync(path.join(attachFolderPath, f), 'utf-8'));
-      expect(contents.some((c) => c.includes('Pasted Note One'))).toBe(true);
-      expect(contents.some((c) => c.includes('Pasted Note Two'))).toBe(true);
+      expect(contents).toContainEqual(expect.stringContaining('Pasted Note One'));
+      expect(contents).toContainEqual(expect.stringContaining('Pasted Note Two'));
     }).toPass({ timeout: 10000 });
 
     await takeScreenshot(mainWindow, null, screenshotDir, step++, 'second-attachment-added');

@@ -1,5 +1,6 @@
 import * as fs from 'fs';
 import * as path from 'path';
+import type { ElectronApplication, Locator } from '@playwright/test';
 import { test, expect } from './fixtures/electronApp';
 import {
   takeScreenshot,
@@ -64,6 +65,30 @@ const FIXTURE_IMAGE_2 = 'Firefox-logo.png';
 function isValidPng(filePath: string): boolean {
   const buf = fs.readFileSync(filePath);
   return buf.length > 8 && buf.subarray(0, 8).equals(PNG_MAGIC);
+}
+
+/**
+ * Puts the image at `imgPath` on the OS clipboard as a PNG, from Electron's main process
+ * (which can load it from disk), and resolves to whether the clipboard then holds one.
+ */
+function seedClipboardImage(electronApp: ElectronApplication, imgPath: string): Promise<boolean> {
+  return electronApp.evaluate(async ({ clipboard, ClipboardItem, nativeImage }, file) => {
+    const png = new Uint8Array(nativeImage.createFromPath(file).toPNG());
+    await clipboard.write([new ClipboardItem({ 'image/png': new Blob([png], { type: 'image/png' }) })]);
+    return clipboard.has('image/png');
+  }, imgPath);
+}
+
+/**
+ * Seeds the clipboard with the image and clicks `pasteItem` right away. Another program can
+ * replace the shared OS clipboard at any moment, so nothing slow may come between the two.
+ */
+async function pasteClipboardImage(electronApp: ElectronApplication, pasteItem: Locator, imgPath: string): Promise<void> {
+  await expect(async () => {
+    expect(await seedClipboardImage(electronApp, imgPath)).toBe(true);
+  }).toPass({ timeout: 5000 });
+  await pasteItem.click();
+  await pasteItem.page().waitForTimeout(1000);
 }
 
 test.describe('Private: Attach Image from Clipboard', () => {
@@ -136,15 +161,6 @@ We have placed an image on the system clipboard, as if we had just taken a scree
 Now we'll paste it as an attachment under our file.`
     );
 
-    // Seed the OS clipboard with a real PNG image via Electron's main-process
-    // clipboard + nativeImage modules. The main process has filesystem access,
-    // so we pass the absolute image path and load it there with createFromPath.
-    const seeded1 = await electronApp.evaluate(({ clipboard, nativeImage }, imgPath) => {
-      clipboard.writeImage(nativeImage.createFromPath(imgPath));
-      return !clipboard.readImage().isEmpty();
-    }, image1Path);
-    expect(seeded1).toBe(true);
-
     // Locate the file's hover-revealed action bar and open its hamburger menu,
     // where the paste-clipboard action now lives.
     let actionBar = findActionBarByFileName(mainContent, hostFileName);
@@ -160,7 +176,7 @@ Now we'll paste it as an attachment under our file.`
 "Attach: Clipboard" pastes whatever is on the clipboard as an attachment under this file, creating an attachments folder if one doesn't exist yet.`
     );
 
-    await demoClick(pasteItem);
+    await pasteClipboardImage(electronApp, pasteItem, image1Path);
 
     // Verify the attachments folder was created with exactly one timestamped
     // .png file that is a valid PNG (magic bytes + nonzero content).
@@ -219,14 +235,8 @@ It renders inline just like any other image in MK Browser. Here is the picture w
     await demoClick(mainWindow.getByTestId('navigate-up-button'));
     await expect(mainContent.getByText(hostFileName).first()).toBeVisible({ timeout: 10000 });
 
-    // Seed the clipboard with the second (different) fixture image and paste
-    // again onto the same file — it should reuse the existing attachments folder.
-    const seeded2 = await electronApp.evaluate(({ clipboard, nativeImage }, imgPath) => {
-      clipboard.writeImage(nativeImage.createFromPath(imgPath));
-      return !clipboard.readImage().isEmpty();
-    }, image2Path);
-    expect(seeded2).toBe(true);
-
+    // Paste the second (different) fixture image onto the same file — it should
+    // reuse the existing attachments folder.
     actionBar = findActionBarByFileName(mainContent, hostFileName);
     menu = await openEntryMenu(actionBar);
     pasteItem = menu.getByTestId('menu-entry-paste-clipboard-attachment');
@@ -240,7 +250,7 @@ It renders inline just like any other image in MK Browser. Here is the picture w
 This time the attachments folder already exists, so the new image simply joins the first one.`
     );
 
-    await demoClick(pasteItem);
+    await pasteClipboardImage(electronApp, pasteItem, image2Path);
 
     // Verify the attachments folder now holds two timestamped .png files, both
     // valid PNGs, and that the second is a newly-named file (not an overwrite).

@@ -144,7 +144,7 @@ A comprehensive list of what MkBrowser can do. See the [User Guide](USER_GUIDE.m
 
 ## Tech Stack
 
-- **Runtime**: Electron 43 (developed with Node.js 22)
+- **Runtime**: Electron 44 (developed with Node.js 22)
 - **Build tooling**: Electron Forge + Vite 8 (Rolldown)
 - **Language**: TypeScript
 - **UI**: React 19, with the React Compiler for automatic memoization
