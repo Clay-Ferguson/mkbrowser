@@ -1,6 +1,5 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import type { ElectronApplication, Locator } from '@playwright/test';
 import { test, expect } from './fixtures/electronApp';
 import {
   takeScreenshot,
@@ -14,6 +13,7 @@ import {
   openEntryMenu,
   demoRefresh,
 } from './helpers/mediaUtils';
+import { setPageClipboard } from './helpers/clipboard';
 
 /**
  * Private E2E Test: Attach: Clipboard
@@ -22,8 +22,8 @@ import {
  *
  * Exercises the "Attach: Clipboard" feature on a markdown entry:
  *   1. Seeds a subfolder with a single markdown file that has no attachments.
- *   2. Places a known markdown string on the OS clipboard (via Electron's
- *      main-process clipboard module).
+ *   2. Makes the app's clipboard hold a known markdown string (setPageClipboard,
+ *      which leaves the OS clipboard alone).
  *   3. Picks "Attach: Clipboard" from the hamburger menu on the
  *      file's action bar, which creates a `<name>.md.attach/` folder and writes
  *      the clipboard text into a timestamp-named `.md` file inside it.
@@ -44,27 +44,8 @@ import {
 // YYYY-MM-DD--HH-MM-SS-mmm.md
 const TIMESTAMP_MD_RE = /^\d{4}-\d{2}-\d{2}--\d{2}-\d{2}-\d{2}-\d{3}\.md$/;
 
-/**
- * Puts `text` on the OS clipboard (via Electron's main process) and clicks `pasteItem` right
- * away. The clipboard is shared with every other program: a clipboard manager, or a virtual
- * machine's window that shares it with its guest, can replace the text moments after it is
- * written, so nothing slow (a menu, a screenshot) may come between the two.
- */
-async function pasteClipboardText(electronApp: ElectronApplication, pasteItem: Locator, text: string): Promise<void> {
-  await expect(async () => {
-    const held = await electronApp.evaluate(async ({ clipboard }, t) => {
-      await clipboard.writeText(t);
-      return clipboard.readText();
-    }, text);
-    expect(held).toBe(text);
-  }).toPass({ timeout: 5000 });
-  await pasteItem.click();
-  await pasteItem.page().waitForTimeout(1000);
-}
-
 test.describe('Private: Attach: Clipboard', () => {
   test('paste clipboard text as an attachment under a markdown file', async ({
-    electronApp,
     mainWindow,
     testDataPath,
   }) => {
@@ -144,7 +125,8 @@ Now we'll paste it as an attachment under our file.`
 "Attach: Clipboard" pastes whatever is on the clipboard as an attachment under this file, creating an attachments folder if one doesn't exist yet.`
     );
 
-    await pasteClipboardText(electronApp, pasteItem, clipText1);
+    await setPageClipboard(mainWindow, 'text/plain', Buffer.from(clipText1));
+    await demoClick(pasteItem);
 
     // Verify the attachments folder was created with exactly one timestamped .md
     // file whose content is the pasted clipboard text.
@@ -214,7 +196,8 @@ Its markdown renders just like any other file. Here is the "Pasted Note One" hea
 This time the attachments folder already exists, so the new file simply joins the first one.`
     );
 
-    await pasteClipboardText(electronApp, pasteItem, clipText2);
+    await setPageClipboard(mainWindow, 'text/plain', Buffer.from(clipText2));
+    await demoClick(pasteItem);
 
     // Verify the attachments folder now holds two timestamped .md files, one
     // with each payload's distinctive content.
@@ -234,9 +217,7 @@ This time the attachments folder already exists, so the new file simply joins th
 That is how the "Attach: Clipboard" feature collects clipboard content under any file.`
     );
 
-    // Cleanup: clear the clipboard so later tests aren't affected by our seeded
-    // content, then remove the whole demo folder tree (including .attach).
-    await electronApp.evaluate(({ clipboard }) => clipboard.clear());
+    // Cleanup: remove the whole demo folder tree (including .attach).
     fs.rmSync(demoFolderPath, { recursive: true, force: true });
 
     logScreenshotSummary(screenshotDir);
