@@ -29,6 +29,7 @@ MkBrowser is a file explorer and Markdown editor that helps you manage Markdown 
   * [Navigating Folders](#navigating-folders)
     * [Recent Folders](#recent-folders)
     * [Up Level](#up-level)
+    * [Opening a Folder in Your System's File Manager](#opening-a-folder-in-your-systems-file-manager)
   * [Drag and Drop](#drag-and-drop)
 * [Bookmarks](#bookmarks)
   * [Adding a Bookmark](#adding-a-bookmark)
@@ -479,6 +480,13 @@ MkBrowser remembers up to 10 folders you have visited recently. Click the **appl
 ### Up Level
 
 When you have drilled into a subfolder, an **Up Level** button appears in the top-right of the tab bar. Clicking it navigates to the parent folder and highlights the subfolder you just came from, so you can see it in context.
+
+### Opening a Folder in Your System's File Manager
+
+There are two ways to open a folder in your operating system's own file manager (Nautilus on Ubuntu, for example):
+
+- **Browse view**: Hover over the folder, click its **More actions** (☰) button, and choose **Open with OS App**.
+- **Index Tree**: Right-click the folder, then hold **Ctrl** while clicking **Browse**. Without Ctrl, **Browse** shows the folder in MkBrowser as usual. Ctrl makes no difference when you right-click a file.
 
 ## Drag and Drop
 

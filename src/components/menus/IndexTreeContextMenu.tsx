@@ -6,8 +6,8 @@ interface IndexTreeContextMenuProps {
   /** True when the right-clicked node is a directory (reserved for future use). */
   isDirectory: boolean;
   onClose: () => void;
-  /** When provided, a "Browse" item is shown. */
-  onBrowse?: () => void;
+  /** When provided, a "Browse" item is shown. `ctrlKey` is true when it was Ctrl+clicked. */
+  onBrowse?: (ctrlKey: boolean) => void;
   /** When provided (symbolic links only), an "Open Symlink" item is shown. */
   onOpenSymlink?: () => void;
   /** When provided (shell scripts only), a "Run" item is shown. */
@@ -58,7 +58,7 @@ export default function IndexTreeContextMenu({ mousePosition, isDirectory: _isDi
       {onBrowse && (
         <PopupMenuItem
           label="Browse"
-          onClick={() => { onBrowse(); onClose(); }}
+          onClick={e => { onBrowse(e.ctrlKey); onClose(); }}
           data-testid="browse-to-folder"
         />
       )}

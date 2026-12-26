@@ -334,7 +334,7 @@ function IndexTreeView() {
     path: string;
     isDirectory: boolean;
     isSymlink: boolean;
-    onBrowse?: () => void;
+    onBrowse?: (ctrlKey: boolean) => void;
     onOpenSymlink?: () => void;
     onRun?: () => void;
     onNewFile?: () => void;
@@ -891,6 +891,10 @@ function IndexTreeView() {
    * Browse and Delete.
    *
    * "Browse" always lands in a folder listing, so it is also an exit from single-file mode.
+   * The exception is Ctrl+click on a folder's "Browse", which opens the folder in the OS file
+   * manager instead (same as the entry menu's "Open with OS App") and leaves the browse view
+   * alone. Nothing in the UI hints at this, by design; only the user guide mentions it.
+   * See: (USER_GUIDE.md#opening-a-folder-in-your-systems-file-manager)
    * See: (single_file_browsing.md#leaving-single-file-mode-the-index-tree)
    * See: (USER_GUIDE.md#creating-symbolic-links)
    * See: (USER_GUIDE.md#opening-a-links-original)
@@ -900,8 +904,10 @@ function IndexTreeView() {
   const handleFileNodeContextMenu = (node: FileNode, e: React.MouseEvent) => {
     e.preventDefault();
     const linkTarget = node.linkTarget;
-    const browse = () => {
-      if (node.isDirectory) {
+    const browse = (ctrlKey: boolean) => {
+      if (node.isDirectory && ctrlKey) {
+        void api.openExternal(node.path);
+      } else if (node.isDirectory) {
         navigateToBrowserPath(node.path);
       } else {
         const folderPath = getParentPath(node.path);

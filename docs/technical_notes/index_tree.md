@@ -142,7 +142,7 @@ The same width can be picked in Settings, which offers narrow, medium and wide. 
 
 | Item | Shown for | Behavior |
 |---|---|---|
-| Browse | all | A folder: browse to it. A file: browse to its parent folder, highlighted and scrolled to. Always lands in a folder listing, so it also exits single-file mode |
+| Browse | all | A folder: browse to it. A file: browse to its parent folder, highlighted and scrolled to. Always lands in a folder listing, so it also exits single-file mode. **Ctrl+click** on a folder's Browse instead calls `api.openExternal`, like the entry menu's "Open with OS App", and doesn't navigate. The UI deliberately gives no hint of this; only the user guide mentions it |
 | Open Symlink | links (`node.linkTarget`) | `openSymlinkTarget` (`src/renderer/symlinkOps.ts`): a folder link's target is browsed with `navigateToBrowserPath`, as Browse does; a file link's target opens in single-file mode with `setHighlightItem` + `setBrowseFile`, as a file click does. The tree doesn't move. A target outside `rootPath` is refused with `setAppError` |
 | Run | `.sh` files | `api.runShellScript`, with the row's green flash. Ignored while another script's flash is running |
 | New File | folders | Navigates to the folder and shows `CreateFileDialog`, then calls `createFileOp`, which opens the new file for editing. In a Document Mode folder (one with an `.INDEX.yaml`) the file is inserted at ordinal 0 |

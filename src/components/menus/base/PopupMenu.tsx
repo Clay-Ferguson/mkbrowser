@@ -286,7 +286,8 @@ export default function PopupMenu({ anchorRef, mousePosition, onClose, disableCl
 // Props of a single clickable menu row. See: (popup_menus.md#1-base-component--srccomponentsmenusbasepopupmenutsx)
 export interface PopupMenuItemProps {
   label: string;
-  onClick: () => void;
+  /** Gets the click event so an item can check modifier keys (e.g. Ctrl+click); most items ignore it. */
+  onClick: (e: React.MouseEvent<HTMLButtonElement>) => void;
   disabled?: boolean;
   /** If undefined: no checkbox area. If true: show checkmark. If false: show empty space (for alignment). */
   selected?: boolean;

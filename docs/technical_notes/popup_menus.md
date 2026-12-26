@@ -21,7 +21,7 @@ This is the shared, reusable foundation. **Do not duplicate this logic.** It exp
   - `children`
 - **`PopupMenuItem`**: a single clickable menu row, rendered as a `<button type="button">`. Props:
   - `label` (string)
-  - `onClick`
+  - `onClick`: receives the click event, for items that check a modifier key (`IndexTreeContextMenu`'s Ctrl+click on "Browse"). Most items ignore it.
   - `disabled?`
   - `selected?`: leave it `undefined` for a plain item with no check column. Set it to `true` to show a check mark, or `false` to keep the check column empty so the item lines up with its checked siblings. Single-choice menus such as `SortPopupMenu` and `ImageColsPopupMenu` use this.
   - `icon?`: an icon component shown to the left of the label. No current menu uses it.
