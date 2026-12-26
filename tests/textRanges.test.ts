@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { buildSearchPattern, findSpans } from '../src/renderer/textRanges';
 
 // findSpans maps matches in a run of text nodes (given here as plain strings) back to
-// (piece, offset) pairs; findTextRanges turns those into DOM Ranges. These pieces are how
-// "To remove the highlight, open the **Search** menu and click **Clear Highlight**." renders.
+// (piece, offset) pairs; findTextRanges turns those into DOM Ranges. These pieces are how a
+// sentence with two bold phrases renders: each bold phrase is a text node of its own.
 const PIECES = ['To remove the highlight, open the ', 'Search', ' menu and click ', 'Clear Highlight', '.'];
 
 function spans(pieces: string[], searchText: string) {

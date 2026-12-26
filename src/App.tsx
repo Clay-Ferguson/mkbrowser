@@ -56,6 +56,7 @@ import { isPathInside } from './renderer/pathUtil';
 import { loadDirectoryContents } from './renderer/directoryLoader';
 import { buildEntryHeaderId, getVisibleElementById } from './renderer/entryDom';
 import { isKeyForOverlay } from './renderer/overlayDom';
+import { watchDoubleEscape } from './renderer/globalHighlight';
 import { BUTTON_CLASS_LG_BLUE } from './renderer/styles';
 
 /**
@@ -198,6 +199,11 @@ function App() {
     // Returns the useEffect cleanup (an unsubscribe): removes the document 'keydown' listener on unmount.
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, []);
+
+  // Two quick Esc presses clear the search highlight, whatever else each press does.
+  // Returns the useEffect cleanup: removes the window 'keydown' listener on unmount.
+  // See: (USER_GUIDE.md#search-highlight)
+  useEffect(() => watchDoubleEscape(), []);
 
   // Update window title when rootPath changes
   useEffect(() => {

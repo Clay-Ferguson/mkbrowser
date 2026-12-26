@@ -9,6 +9,12 @@ let _highlightText: string | null = null;
 let _observer: MutationObserver | null = null;
 let _rafId: number | null = null;
 
+/** Two Escape presses at most this far apart clear the highlight. */
+const DOUBLE_ESCAPE_MS = 2000;
+
+/** `timeStamp` of the previous Escape press, or null when the next one starts a new pair. */
+let _lastEscapeTime: number | null = null;
+
 /** The active global search text, or null when no global highlight is in effect. */
 export function getGlobalHighlightText(): string | null {
   return _highlightText;
@@ -40,6 +46,38 @@ function isInsideEditor(node: Node): boolean {
  */
 function onMutations(records: MutationRecord[]) {
   if (records.some(r => !isInsideEditor(r.target))) scheduleHighlight();
+}
+
+/**
+ * Clears the highlight on the second of two quick Escape presses. It only watches: it never
+ * consumes the key, and it counts presses that other Escape handlers (editor, menus, dialogs)
+ * also act on, so both things happen.
+ */
+function onEscapeKeyDown(e: KeyboardEvent) {
+  // Auto-repeat from holding the key down is one press, not two.
+  if (e.key !== 'Escape' || e.repeat) return;
+  if (_lastEscapeTime !== null && e.timeStamp - _lastEscapeTime <= DOUBLE_ESCAPE_MS) {
+    _lastEscapeTime = null;
+    // Deferred until this press has had its other effects: closing the Search dialog sets
+    // the highlight to the dialog's text, which would otherwise undo the clear.
+    setTimeout(() => setGlobalHighlightText(null), 0);
+  } else {
+    _lastEscapeTime = e.timeStamp;
+  }
+}
+
+/**
+ * Starts watching for the double Escape that clears the highlight; returns a function that
+ * stops. App.tsx keeps this on for its whole lifetime, rather than only while a highlight is
+ * active, because the first press can itself set the highlight (by closing the Search dialog).
+ *
+ * See: (USER_GUIDE.md#search-highlight)
+ */
+export function watchDoubleEscape(): () => void {
+  // Capture phase on window, so this sees the key before any handler that stops its
+  // propagation (e.g. the rename box in SearchDefinitionsPanel).
+  window.addEventListener('keydown', onEscapeKeyDown, true);
+  return () => window.removeEventListener('keydown', onEscapeKeyDown, true);
 }
 
 /**

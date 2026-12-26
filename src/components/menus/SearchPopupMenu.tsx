@@ -1,7 +1,6 @@
 import { type RefObject } from 'react';
 import type { SearchDefinition } from '../../store';
 import PopupMenu, { PopupMenuItem, PopupMenuDivider } from './base/PopupMenu';
-import { getGlobalHighlightText, setGlobalHighlightText } from '../../renderer/globalHighlight';
 
 interface SearchPopupMenuProps {
   anchorRef: RefObject<HTMLElement | null>;
@@ -18,11 +17,9 @@ interface SearchPopupMenuProps {
 /**
  * Popup menu for the Search toolbar button. Lists saved search definitions
  * alphabetically (left-click to run, right-click to edit) and provides a
- * "New Search…" entry at the top. Also shows "Clear Highlight" when a
- * global text highlight is active.
+ * "New Search…" entry at the top.
  *
  * See: (USER_GUIDE.md#saving-search-definitions)
- * See: (USER_GUIDE.md#search-highlight)
  * See: (popup_menus.md#2-specific-menu-components--srccomponentsmenus)
  */
 export default function SearchPopupMenu({
@@ -45,12 +42,6 @@ export default function SearchPopupMenu({
         data-testid="menu-new-search"
         onClick={() => { onNewSearch(); onClose(); }}
       />
-      {getGlobalHighlightText() && (
-        <PopupMenuItem
-          label="Clear Highlight"
-          onClick={() => { setGlobalHighlightText(null); onClose(); }}
-        />
-      )}
       {sorted.length > 0 && (
         <>
           <PopupMenuDivider />

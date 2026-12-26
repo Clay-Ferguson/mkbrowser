@@ -1056,7 +1056,7 @@ Like tag category columns, property columns only add information. They never cha
 
 After a search, MkBrowser highlights every occurrence of the search term across all rendered Markdown content in the Browse view — not just in the Search Results tab. This makes it easy to spot matching text as you scroll through your files.
 
-To remove the highlight, open the **Search** menu and click **Clear Highlight**. The option only appears when a highlight is active.
+To remove the highlight, press `Esc` twice within two seconds. This works anywhere in the app. Each press also does whatever `Esc` normally does where you are, such as closing a menu, the editor's search panel, or an editor with no unsaved changes.
 
 ## Searching the Help Tab
 
