@@ -475,7 +475,7 @@ MkBrowser creates a new folder named after the file — without its extension �
 
 ### Recent Folders
 
-MkBrowser remembers up to 10 folders you have visited recently. Click the **application logo** (top-left corner) to open the File menu — recently visited folders are listed there. Click any entry to jump back to it immediately. If the folder is inside the current root it navigates there directly; otherwise it reopens MkBrowser with that folder as the new root.
+MkBrowser remembers the last 10 folders you opened with **Open Folder** in the File menu. Click the **application logo** (top-left corner) to open the File menu — those folders are listed there, most recently opened first. Only **Open Folder** adds to this list; simply browsing into a folder does not. The folder that is currently your root isn't shown. Click any entry to jump back to it immediately. If the folder is inside the current root it navigates there directly; otherwise it reopens MkBrowser with that folder as the new root.
 
 ### Up Level
 

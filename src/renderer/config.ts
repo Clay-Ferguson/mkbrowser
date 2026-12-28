@@ -42,6 +42,18 @@ async function defaultExportFolder(): Promise<string> {
   return joinPath(await api.getHomeDir(), EXPORTS_FOLDER_NAME);
 }
 
+const MAX_RECENT_FOLDERS = 10;
+
+/**
+ * Returns a new recents list with `folder` at the head, without duplicates and
+ * capped at MAX_RECENT_FOLDERS.
+ *
+ * See: (USER_GUIDE.md#recent-folders)
+ */
+export function addRecentFolder(recentFolders: string[], folder: string): string[] {
+  return [folder, ...recentFolders.filter(f => f !== folder)].slice(0, MAX_RECENT_FOLDERS);
+}
+
 export interface LoadConfigResult {
   rootPath: string | null;
   loaded: boolean;

@@ -45,9 +45,9 @@ import {
 } from './store';
 import type { AppView, SearchDefinition } from './shared/types';
 import { newSearchDefinition, exactHashtagQuery } from './shared/searchHelpers';
-import type { CalendarEventResult, AppConfig } from './shared/shared';
+import type { CalendarEventResult } from './shared/shared';
 import { toCalendarEvents } from './shared/calendarUtil';
-import { loadConfig } from './renderer/config';
+import { addRecentFolder, loadConfig } from './renderer/config';
 import { fetchTags } from './renderer/tagApi';
 import { logger } from './shared/logUtil';
 import { openFileSingle } from './renderer/linkRepair';
@@ -260,29 +260,37 @@ function App() {
     void loadDirectoryContents(currentPath, true);
   }, [currentPath, directoryRefreshNonce]);
 
-  // Keep the most-recently-visited folder at the head of the recents list.
-  // Adjusting this during render (rather than in an effect) avoids a cascading
-  // re-render; the head check keeps it from looping once it's already current.
-  if (currentPath && recentFolders[0] !== currentPath) {
-    setRecentFolders([currentPath, ...recentFolders.filter(f => f !== currentPath)].slice(0, 10));
-  }
-
-  // Persist current subfolder AND recent folders whenever navigation changes.
-  // Each is its own config key, sent via updateConfig so the main process
-  // merges them in without touching anything else — no whole-config rewrite,
-  // no clobbering of other settings written concurrently.
+  // Persist current subfolder whenever navigation changes. Sent via updateConfig
+  // so the main process merges it in without touching anything else — no
+  // whole-config rewrite, no clobbering of other settings written concurrently.
   useEffect(() => {
-    if (!currentPath) return;
-    const updates: Partial<AppConfig> = { recentFolders };
-    // Current subfolder (only meaningful once we have a root to compare against)
-    if (rootPath) {
-      updates.curSubFolder = currentPath === rootPath ? undefined : currentPath;
-    }
-    api.updateConfig(updates).catch(() => {
+    // Only meaningful once we have a root to compare against
+    if (!currentPath || !rootPath) return;
+    api.updateConfig({ curSubFolder: currentPath === rootPath ? undefined : currentPath }).catch(() => {
       // Non-critical — config will be updated on next navigation
     });
-  }, [currentPath, rootPath, recentFolders]);
+  }, [currentPath, rootPath]);
 
+  // The File menu's "Open Folder" item. This is the ONLY place a folder is added
+  // to the recents list; browsing around never adds to it.
+  // See: (USER_GUIDE.md#recent-folders)
+  const handleOpenFolder = () => {
+    void (async () => {
+      try {
+        const folder = await api.selectFolder();
+        if (folder) {
+          const updatedRecents = addRecentFolder(recentFolders, folder);
+          await api.updateConfig({ browseFolder: folder, curSubFolder: undefined, recentFolders: updatedRecents });
+          setRecentFolders(updatedRecents);
+          openRootFolder(folder);
+        }
+      } catch (err) {
+        setError('Failed to open folder: ' + errorMessage(err));
+      }
+    })();
+  };
+
+  // The welcome screen's "Select Folder" button (deliberately not added to recents).
   const handleSelectFolder = () => {
     void (async () => {
       try {
@@ -411,7 +419,7 @@ function App() {
   return (
     <>
       <ChatAvatarDefs />
-      <AppTabButtons onSelectFolder={handleSelectFolder} onQuit={handleQuit} recentFolders={recentFolders} onOpenRecentFolder={handleOpenRecentFolder} />
+      <AppTabButtons onSelectFolder={handleOpenFolder} onQuit={handleQuit} recentFolders={recentFolders} onOpenRecentFolder={handleOpenRecentFolder} />
 
       <div className="flex-1 flex flex-col min-h-0">
         {hasFolderGraph && (

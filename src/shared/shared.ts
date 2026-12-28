@@ -503,7 +503,7 @@ export interface AppConfig {
    */
   calendarViewType?: 'month' | 'week' | 'work_week' | 'day' | 'agenda';
   /**
-   * Recently browsed folders, most recent first, max 10.
+   * Folders opened with the File menu's "Open Folder" item, most recent first, max 10.
    *
    * See: (USER_GUIDE.md#recent-folders)
    */

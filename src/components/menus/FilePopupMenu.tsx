@@ -8,14 +8,14 @@ interface FilePopupMenuProps {
   onClose: () => void;
   onSelectFolder: () => void;
   onQuit: () => void;
-  /** Ordered list of recently visited folder paths (most-recent first). */
+  /** Folders previously opened with "Open Folder" (most-recent first). */
   recentFolders: string[];
   onOpenRecentFolder: (folder: string) => void;
 }
 
 /**
  * Popup menu for the app logo (File menu) button in AppTabButtons. Shows "Open
- * Folder", an optional list of recently visited folders, and "Quit". Recent folders
+ * Folder", the folders previously opened with that item, and "Quit". Recent folders
  * that resolve to the root ("/") are omitted since the root has its own dedicated nav icon.
  *
  * See: (USER_GUIDE.md#recent-folders)

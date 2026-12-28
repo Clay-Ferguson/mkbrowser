@@ -48,7 +48,7 @@ vi.mock('../src/renderer/api', () => ({
   },
 }));
 
-import { loadConfig, saveAiConfig } from '../src/renderer/config';
+import { addRecentFolder, loadConfig, saveAiConfig } from '../src/renderer/config';
 import { setCurrentPath, setSettings, setAiConfig, getAiConfig, setTypeDefs, defaultAiConfig, defaultSettings } from '../src/store';
 import { api } from '../src/renderer/api';
 
@@ -367,5 +367,22 @@ describe('saveAiConfig — optimistic mirror update', () => {
     await saveAiConfig({ browseFolder: '/some/path' } as never);
 
     expect(setAiConfig).not.toHaveBeenCalled();
+  });
+});
+
+describe('addRecentFolder', () => {
+  it('puts a new folder at the head without mutating the original list', () => {
+    const original = ['/a', '/b'];
+    expect(addRecentFolder(original, '/c')).toEqual(['/c', '/a', '/b']);
+    expect(original).toEqual(['/a', '/b']);
+  });
+
+  it('moves an already listed folder to the head instead of duplicating it', () => {
+    expect(addRecentFolder(['/a', '/b', '/c'], '/b')).toEqual(['/b', '/a', '/c']);
+  });
+
+  it('keeps only the 10 most recent folders', () => {
+    const full = Array.from({ length: 10 }, (_, i) => `/f${i}`);
+    expect(addRecentFolder(full, '/new')).toEqual(['/new', ...full.slice(0, 9)]);
   });
 });
