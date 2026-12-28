@@ -8,7 +8,7 @@ import {
   canDropInto,
   completeEntryDrop,
 } from '../renderer/dragAndDrop';
-import { BREADCRUMB_REVEAL_IDLE, BREADCRUMB_SEGMENT_IDLE, ENTRY_DROP_TARGET } from '../renderer/styles';
+import { BREADCRUMB_REVEAL_IDLE, BREADCRUMB_SEGMENT_IDLE, ENTRY_DROP_TARGET, STATUS_PILL } from '../renderer/styles';
 import { joinPath, splitPathSegments, isPathInside } from '../renderer/pathUtil';
 import { reconcileAndRefresh } from '../renderer/indexOrderOp';
 import { api } from '../renderer/api';
@@ -176,7 +176,7 @@ function PathBreadcrumb({ rootPath, currentPath, onNavigate }: PathBreadcrumbPro
 
       {hasIndexFile && (
         <span
-          className="shrink-0 ml-1 px-2 rounded-full bg-gray-300 text-slate-900 text-xs font-bold select-none"
+          className={`ml-1 ${STATUS_PILL}`}
           title="This folder is in Document Mode"
           data-testid="document-mode-pill"
         >

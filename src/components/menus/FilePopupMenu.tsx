@@ -1,7 +1,7 @@
 import type { RefObject } from 'react';
 import PopupMenu, { PopupMenuItem, PopupMenuDivider } from './base/PopupMenu';
 import { useAS } from '../../store';
-import { isPathInside } from '../../renderer/pathUtil';
+import { isPathInside, isSamePath } from '../../renderer/pathUtil';
 
 interface FilePopupMenuProps {
   anchorRef: RefObject<HTMLElement | null>;
@@ -15,8 +15,8 @@ interface FilePopupMenuProps {
 
 /**
  * Popup menu for the app logo (File menu) button in AppTabButtons. Shows "Open
- * Folder", the folders previously opened with that item, and "Quit". Recent folders
- * that resolve to the root ("/") are omitted since the root has its own dedicated nav icon.
+ * Folder", the folders previously opened with that item, and "Quit". The folder
+ * currently being browsed is listed too, disabled and marked with a "current" pill.
  *
  * See: (USER_GUIDE.md#recent-folders)
  * See: (popup_menus.md#2-specific-menu-components--srccomponentsmenus)
@@ -31,25 +31,28 @@ export default function FilePopupMenu({
   onOpenRecentFolder,
 }: FilePopupMenuProps) {
   const rootPath = useAS(s => s.rootPath);
+  const currentPath = useAS(s => s.currentPath);
 
   /**
-   * Returns a display label for a recent folder. When the folder is inside the
-   * current root, the label is the root-relative path; otherwise the full path
-   * is returned. Returns "/" when the folder equals the root itself.
+   * Returns a display label for a recent folder: the root-relative path when the
+   * folder is nested inside the current root, otherwise (including the root
+   * itself) the full path.
    */
   const folderLabel = (folder: string) => {
     if (rootPath && isPathInside(rootPath, folder)) {
       const rel = folder.slice(rootPath.length).replace(/^[/\\]/, '');
-      return rel || '/';
+      return rel || folder;
     }
     return folder;
   };
 
-  // Skip any recent item that resolves to the root ("/"). Navigating to root has its own
-  // dedicated icon, so it adds no value as a Recent Items entry.
-  const recentItems = recentFolders
-    .map((folder) => ({ folder, label: folderLabel(folder) }))
-    .filter(({ label }) => label !== '/');
+  // Every recent folder is listed, so the menu always shows the complete list. The
+  // one being browsed is disabled and marked, since picking it would do nothing.
+  const recentItems = recentFolders.map((folder) => ({
+    folder,
+    label: folderLabel(folder),
+    isCurrent: isSamePath(folder, currentPath),
+  }));
 
   return (
     // Recent-folder labels are full paths that can be very long. This menu always opens
@@ -64,10 +67,12 @@ export default function FilePopupMenu({
       {recentItems.length > 0 && (
         <>
           <PopupMenuDivider />
-          {recentItems.map(({ folder, label }) => (
+          {recentItems.map(({ folder, label, isCurrent }) => (
             <PopupMenuItem
               key={folder}
               label={label}
+              disabled={isCurrent}
+              pill={isCurrent ? 'current' : undefined}
               onClick={() => { onOpenRecentFolder(folder); onClose(); }}
             />
           ))}

@@ -25,6 +25,7 @@ This is the shared, reusable foundation. **Do not duplicate this logic.** It exp
   - `disabled?`
   - `selected?`: leave it `undefined` for a plain item with no check column. Set it to `true` to show a check mark, or `false` to keep the check column empty so the item lines up with its checked siblings. Single-choice menus such as `SortPopupMenu` and `ImageColsPopupMenu` use this.
   - `icon?`: an icon component shown to the left of the label. No current menu uses it.
+  - `pill?`: text shown in a small status pill (`STATUS_PILL` in `styles.ts`, the same style as the breadcrumb's "DOC" pill) to the right of the label. `FilePopupMenu` uses it to mark the current folder.
   - `data-testid?`
 - **`PopupMenuDivider`**: a horizontal separator line between groups of items.
 - **`PopupMenuComboBox`**: a menu row that holds a native `<select>`. It is for settings that choose one of several values instead of running an action. The row is not a button, so clicking inside it does not close the menu. The caller closes the menu (or leaves it open) from `onChange`. A native select is used on purpose: Chromium draws its dropdown as an OS-level widget, and clicking an option fires no document `mousedown`, so the menu's click-outside handler never sees that click. No live menu uses it today. The commented-out "Reference" blocks in `EditPopupMenu.tsx` are the worked example.
@@ -40,7 +41,7 @@ Each menu has its own component file in `src/components/menus/`. Each one builds
 | `SearchPopupMenu` | Magnifying-glass button in `BrowseToolbar` | Saved searches; right-click a search to edit it |
 | `SortPopupMenu` | Sort button in `BrowseToolbar` | Single-choice list using `selected` |
 | `ImageColsPopupMenu` | Image-columns button in `BrowseToolbar` | Single-choice list using `selected`; all items disabled in Document Mode |
-| `FilePopupMenu` | App logo in `AppTabButtons` | Recent folders; `style={{ maxWidth: '90vw' }}` for long paths |
+| `FilePopupMenu` | App logo in `AppTabButtons` | Recent folders, with the current one disabled and marked by a "current" `pill`; `style={{ maxWidth: '90vw' }}` for long paths |
 | `SystemPopupMenu` | Hamburger button in `AppTabButtons` | Opens settings/editor tabs |
 | `EntryPopupMenu` | Hamburger "More actions" button in `EntryActionBar` | `align="right"`; items hidden when their callback is omitted |
 | `ActiveEditPopupMenu` | Hamburger "Editing actions" button in `EntryEditToolbar`, left of Cancel/Save (edit mode only; hidden during an AI review) | `align="right"`; edit-mode counterpart of `EntryPopupMenu`; items disabled (not hidden) when their callback is omitted, so the menu is never empty; the Expanded Editor and Thesaurus items are checkable settings using `selected`, so every item sets `selected` to keep labels aligned |

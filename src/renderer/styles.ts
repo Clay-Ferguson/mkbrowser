@@ -39,6 +39,10 @@ export const MONO_FONT_STACK = 'ui-monospace, SFMono-Regular, "SF Mono", Menlo, 
 export const PILL_TEXT_TRIM = '[text-box:trim-both_cap_alphabetic]';
 export const PILL_PAD_Y = 'py-[calc((1.5rem_-_1cap)/2)]';
 
+// Small light-gray status pill: the breadcrumb's "DOC" pill and the "current" pill on a
+// popup menu item.
+export const STATUS_PILL = 'shrink-0 px-2 rounded-full bg-gray-300 text-slate-900 text-xs font-bold select-none';
+
 // Hashtag pills, shared by the read-only pills atop markdown entries (PropsDisplay) and the
 // checkable pills in TagsPicker so the two can't drift apart. Compose TAG_PILL_BASE with
 // TAG_PILL_SELECTED (a tag the file has — always the case in PropsDisplay) or

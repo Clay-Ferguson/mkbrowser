@@ -2,7 +2,7 @@
 import { useRef, useLayoutEffect, useEffect, useEffectEvent, useState, type ReactNode, type RefObject, type ComponentType } from 'react';
 import { clsx } from 'clsx';
 import { CheckIcon } from '@heroicons/react/24/solid';
-import { MENU_CONTAINER, MENU_ITEM_BASE, MENU_ITEM_ENABLED, MENU_ITEM_DISABLED, MENU_DIVIDER } from '../../../renderer/styles';
+import { MENU_CONTAINER, MENU_ITEM_BASE, MENU_ITEM_ENABLED, MENU_ITEM_DISABLED, MENU_DIVIDER, STATUS_PILL } from '../../../renderer/styles';
 
 /**
  * Gap in px between the anchor element (or cursor) and the menu.
@@ -293,6 +293,8 @@ export interface PopupMenuItemProps {
   selected?: boolean;
   /** Optional icon component to display to the left of the label. */
   icon?: ComponentType<{ className?: string }>;
+  /** Optional text shown in a small status pill to the right of the label. */
+  pill?: string;
   'data-testid'?: string;
 }
 
@@ -309,6 +311,7 @@ export function PopupMenuItem({
   disabled = false,
   selected,
   icon: Icon,
+  pill,
   'data-testid': dataTestId,
 }: PopupMenuItemProps) {
   // When selected is defined (true or false), we reserve space for the checkbox
@@ -333,6 +336,7 @@ export function PopupMenuItem({
       )}
       {Icon && <Icon className="w-4 h-4 flex-shrink-0" />}
       <span className="min-w-0 break-words">{label}</span>
+      {pill && <span className={STATUS_PILL}>{pill}</span>}
     </button>
   );
 }
