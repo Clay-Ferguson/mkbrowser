@@ -114,10 +114,11 @@ Every exit is a navigation, and **no exit-specific logic exists** — it all fal
 |---|---|
 | Any **breadcrumb segment** — home icon included, and the **rightmost** segment (the file's own folder), which is the in-pane way back to the listing | `navigateToBrowserPath(segmentPath, scrollToFile)` |
 | Tree context menu → **Browse** (on the file, or on any folder) | `navigateToBrowserPath` |
+| **Ctrl+click** on a folder row in the tree | `navigateToBrowserPath` |
 | A **folder** bookmark | `navigateToBrowserPath` |
 | Ending an `'expanded-edit'` session (save/cancel, or collapsing the toggle) | `setItemEditing` / `toggleExpandedEditor` — `'expanded-edit'` mode only |
 
-Note what is *not* an exit: clicking a folder row in the tree only expands/collapses it, and clicking another file swaps which file is browsed rather than leaving the mode.
+Note what is *not* an exit: a plain click on a folder row in the tree only expands/collapses it, and clicking another file swaps which file is browsed rather than leaving the mode.
 
 ## The Header: Breadcrumb + "Listing Hidden" Badge
 

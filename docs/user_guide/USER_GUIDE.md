@@ -29,6 +29,7 @@ MkBrowser is a file explorer and Markdown editor that helps you manage Markdown 
   * [Navigating Folders](#navigating-folders)
     * [Recent Folders](#recent-folders)
     * [Up Level](#up-level)
+    * [Browsing to a Folder from the Index Tree](#browsing-to-a-folder-from-the-index-tree)
     * [Opening a Folder in Your System's File Manager](#opening-a-folder-in-your-systems-file-manager)
   * [Drag and Drop](#drag-and-drop)
 * [Bookmarks](#bookmarks)
@@ -480,6 +481,13 @@ MkBrowser remembers the last 10 folders you opened with **Open Folder** in the F
 ### Up Level
 
 When you have drilled into a subfolder, an **Up Level** button appears in the top-right of the tab bar. Clicking it navigates to the parent folder and highlights the subfolder you just came from, so you can see it in context.
+
+### Browsing to a Folder from the Index Tree
+
+Clicking a folder in the **Index Tree** only expands or collapses it. To show the folder in the browse view, do either of these:
+
+- Hold **Ctrl** and click the folder. It stays expanded or collapsed as it was.
+- Right-click the folder and choose **Browse**.
 
 ### Opening a Folder in Your System's File Manager
 

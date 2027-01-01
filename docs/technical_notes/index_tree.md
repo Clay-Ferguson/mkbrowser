@@ -3,6 +3,7 @@
 The component `IndexTreeView.tsx` (`src/components/views/`) is the tree view panel on the left side of the Browse tab. It displays the file system hierarchy below `rootPath`: only files and folders. Folders can be expanded and collapsed, and so can a file that owns an attachment folder (`<name>.attach`), which is shown as that file's child.
 
 - **Clicking a folder** toggles it open or closed (reading its listing on first expand).
+- **Ctrl+clicking a folder** browses to it (`navigateToBrowserPath`, same as the context menu's Browse) without expanding or collapsing it. Ctrl makes no difference on a file.
 - **Clicking a file** highlights it, opens it on its own in single-file browsing (`setBrowseFile`, see `docs/technical_notes/single_file_browsing.md`), and toggles its attachment folder in the tree.
 - **Right-clicking any node** opens `IndexTreeContextMenu` (see [Context Menu](#context-menu)).
 

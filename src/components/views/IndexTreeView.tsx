@@ -153,7 +153,7 @@ interface TreeFileRowProps {
   isDragOver: boolean;
   isRunning: boolean;
   isContextTarget: boolean;
-  onNodeClick: (node: FileNode) => Promise<void>;
+  onNodeClick: (node: FileNode, ctrlKey: boolean) => Promise<void>;
   onContextMenu: (node: FileNode, e: React.MouseEvent) => void;
   onDragOverFolder: (node: FileNode, e: React.DragEvent) => void;
   onDragLeaveFolder: (path: string) => void;
@@ -247,7 +247,7 @@ function TreeFileRow({
       data-tree-path={node.path}
       className={className}
       style={rowStyle}
-      onClick={() => void onNodeClick(node)}
+      onClick={e => void onNodeClick(node, e.ctrlKey)}
       onContextMenu={e => onContextMenu(node, e)}
       {...(node.isDirectory ? {
         onDragOver: (e: React.DragEvent) => onDragOverFolder(node, e),
@@ -493,12 +493,14 @@ function IndexTreeView() {
    *   and toggles its attachment folder (if it has one) in the tree.
    * - Directory (including an attachment folder): toggles expansion; reads
    *   directory contents on first expand.
+   * - Ctrl+click on a directory: browses to it, same as the context menu's
+   *   "Browse", and leaves its expansion alone. Ctrl is ignored on files.
    *
    * See: (file_attachments.md#the-index-tree-shows-attach-folders-under-their-file)
    * See: (single_file_browsing.md#entering-single-file-mode-tree-click)
    * See: (index_tree.md#lazy-loading-and-child-building)
    */
-  const handleNodeClick = async (node: FileNode) => {
+  const handleNodeClick = async (node: FileNode, ctrlKey: boolean) => {
     // Every file — markdown or not — opens in single-file browsing, alongside
     // toggling its attachment folder in the tree.
     if (!node.isDirectory) {
@@ -509,6 +511,11 @@ function IndexTreeView() {
       } else {
         expandFileNode(node);
       }
+      return;
+    }
+
+    if (ctrlKey) {
+      navigateToBrowserPath(node.path);
       return;
     }
 
